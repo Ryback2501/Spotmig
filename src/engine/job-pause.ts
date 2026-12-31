@@ -4,6 +4,7 @@ import type { RequestOutcome } from '../spotify/request-retries.ts'
 import { SignInNeededError } from '../spotify/signed-in-account.ts'
 import { type Role, SpotifyRequestError } from '../spotify/spotify-request.ts'
 import { TokenRefreshError } from '../spotify/token-refresh.ts'
+import { ChoiceNeededError } from './edited-playlists.ts'
 
 export type JobPause =
   | {
@@ -38,6 +39,9 @@ function requestPause({ response, role, status }: SpotifyRequestError, now: numb
 }
 
 export function jobPause(error: unknown, now: number): JobPause | null {
+  if (error instanceof ChoiceNeededError) {
+    return { state: 'waiting-for-choice', playlistName: error.playlistName }
+  }
   if (error instanceof SignInNeededError) {
     return { state: 'sign-in-needed', role: error.role }
   }
