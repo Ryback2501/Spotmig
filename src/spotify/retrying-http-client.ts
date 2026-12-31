@@ -40,16 +40,16 @@ export class RetryingHttpClient implements HttpClient {
 
   async send(request: HttpRequest): Promise<HttpResponse> {
     for (let attempt = 1; attempt < MAXIMUM_ATTEMPTS; attempt += 1) {
-      const outcome = await this.outcome(request)
+      const outcome = await this.sendAfterWait(request)
       if (!canSendAgain(request.method, outcome)) {
         return responseOf(outcome)
       }
       await this.storedWait.start(this.waitAfter(outcome, attempt))
     }
-    return responseOf(await this.outcome(request))
+    return responseOf(await this.sendAfterWait(request))
   }
 
-  private async outcome(request: HttpRequest): Promise<Outcome> {
+  private async sendAfterWait(request: HttpRequest): Promise<Outcome> {
     await this.storedWait.waitOut()
     try {
       return await this.httpClient.send(request)

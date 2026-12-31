@@ -19,10 +19,10 @@ export class FailingHttpClient implements HttpClient {
   }
 
   send(request: HttpRequest): Promise<HttpResponse> {
-    return this.requestCounter.follow(request, () => this.outcome(request))
+    return this.requestCounter.follow(request, () => this.sendOrFail(request))
   }
 
-  private outcome(request: HttpRequest): Promise<HttpResponse> {
+  private sendOrFail(request: HttpRequest): Promise<HttpResponse> {
     const { selector, outcome, times } = this.injectedError
     if (this.failureCount === times || !this.requestCounter.isAt(selector)) {
       return this.httpClient.send(request)

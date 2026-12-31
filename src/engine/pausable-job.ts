@@ -27,10 +27,10 @@ export class PausableJob {
       return { status: 'refused', notBefore }
     }
     await this.jobStorage.clearPause()
-    return this.outcomeOf(work)
+    return this.runAndSavePause(work)
   }
 
-  private async outcomeOf(work: () => Promise<void>): Promise<JobOutcome> {
+  private async runAndSavePause(work: () => Promise<void>): Promise<JobOutcome> {
     try {
       await work()
       return { status: 'finished' }

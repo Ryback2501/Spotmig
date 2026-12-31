@@ -23,7 +23,7 @@ async function resultLines(
   return [...shownLines, `Snapshot exported to ${exportFile}`]
 }
 
-async function snapshotOutcome(
+async function takeSnapshot(
   simulatedSnapshot: SimulatedSnapshot,
   { interruptions, resumeAfterSeconds }: SnapshotOptions,
   { spotify, print }: SimulatedRun,
@@ -44,7 +44,7 @@ export async function snapshotReport(commandLine: readonly string[]): Promise<st
   const spotify = simulatedSpotify(options.readingOptions, options.errorOptions, print)
   const simulatedRun = { spotify, jobStorage: new MemoryJobStorage(), print }
   const simulatedSnapshot = new SimulatedSnapshot(simulatedRun)
-  const outcome = await snapshotOutcome(simulatedSnapshot, options, simulatedRun)
+  const outcome = await takeSnapshot(simulatedSnapshot, options, simulatedRun)
   lines.push(...outcomeLines(outcome))
   if (outcome.status === 'finished') {
     lines.push(...(await resultLines(await simulatedSnapshot.result(), options)))

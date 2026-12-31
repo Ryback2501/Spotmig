@@ -53,7 +53,7 @@ export class SimulatedSnapshot {
   private takeWith(httpClient: HttpClient): Promise<JobOutcome> {
     const sourceClient = new SourceClient(httpClient, demoAccount().accessToken)
     const { spotify, jobStorage } = this.simulatedRun
-    const job = new PausableJob(jobStorage, spotify.clock)
-    return job.run(() => takeSourceSnapshot(sourceClient, this.snapshotStorage))
+    const pausableJob = new PausableJob(jobStorage, spotify.clock)
+    return pausableJob.run(() => takeSourceSnapshot(sourceClient, this.snapshotStorage))
   }
 }
