@@ -6,7 +6,7 @@ import {
   playlistPageRequest,
   versionRequest,
 } from './playlist-requests.ts'
-import { isOwned } from './snapshot-playlists.ts'
+import { isOwned, listedPlaylists } from './snapshot-playlists.ts'
 import type { Page, Playlist, PlaylistReading, SnapshotStorage } from './snapshot-storage.ts'
 
 const MAXIMUM_READS = 3
@@ -40,8 +40,7 @@ export class PlaylistSnapshot {
       (await this.storage.account()) ?? sourceAccount(await this.client.send(ACCOUNT_REQUEST))
     await this.storage.saveAccount(account)
     await this.readPlaylistList()
-    const pages = await this.storage.playlistPages()
-    const playlists = pages.flatMap((page) => page.values)
+    const playlists = await listedPlaylists(this.storage)
     for (const playlist of playlists.filter((listed) => isOwned(listed, account))) {
       await this.readPlaylist(playlist)
     }

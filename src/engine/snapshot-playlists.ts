@@ -19,6 +19,18 @@ export function isOwned(playlist: Playlist, account: SourceAccount): boolean {
   return playlist.owner.id === account.userId
 }
 
+export async function listedPlaylists(storage: SnapshotStorage): Promise<readonly Playlist[]> {
+  const pages = await storage.playlistPages()
+  if (pages.at(-1)?.nextOffset !== null) {
+    throw new Error('the snapshot of the playlist list is not complete')
+  }
+  const playlistById = new Map<string, Playlist>()
+  for (const playlist of pages.flatMap((page) => page.values)) {
+    playlistById.set(playlist.id, playlistById.get(playlist.id) ?? playlist)
+  }
+  return [...playlistById.values()]
+}
+
 async function ownedPlaylist(
   playlist: Playlist,
   storage: SnapshotStorage,
@@ -41,17 +53,12 @@ export async function snapshotPlaylists(
   if (account === null) {
     throw new Error('the snapshot has not been started')
   }
-  const pages = await storage.playlistPages()
-  if (pages.at(-1)?.nextOffset !== null) {
-    throw new Error('the snapshot of the playlist list is not complete')
-  }
+  const playlists = await listedPlaylists(storage)
   return Promise.all(
-    pages
-      .flatMap((page) => page.values)
-      .map((playlist) =>
-        isOwned(playlist, account)
-          ? ownedPlaylist(playlist, storage)
-          : Promise.resolve<SnapshotPlaylist>({ kind: 'to-follow', playlist }),
-      ),
+    playlists.map((playlist) =>
+      isOwned(playlist, account)
+        ? ownedPlaylist(playlist, storage)
+        : Promise.resolve<SnapshotPlaylist>({ kind: 'to-follow', playlist }),
+    ),
   )
 }
