@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest'
+
+import { simulationReport } from '../scripts/sim/simulation.ts'
+
+const FOCUS_COPIED = 'Focus: 12 entries copied, 0 skipped'
+const SHORT_LIST_COPIED = 'Short list: 5 entries copied, 0 skipped'
+const ROAD_TRIP_COPIED = 'Road trip: 248 entries copied, 2 skipped'
+
+async function migrateLines(...options: readonly string[]): Promise<readonly string[]> {
+  return (await simulationReport(['migrate', ...options])).split('\n')
+}
+
+function requestsIn(lines: readonly string[]): readonly string[] {
+  return lines
+    .filter((line) => line.startsWith('#'))
+    .map((line) => line.replace(/^#\d+ {2}\d+ ms {2}/, ''))
+}
+
+function sentBody(request: string | undefined): unknown {
+  return JSON.parse(/\{.*\}/.exec(request ?? '')?.[0] ?? 'null')
+}
+
+describe('sim migrate', () => {
+  it('copies the owned playlists from last to first, and nothing else', async () => {
+    const copiedLines = [FOCUS_COPIED, SHORT_LIST_COPIED, ROAD_TRIP_COPIED]
+
+    expect(await migrateLines('--select', 'playlists')).toEqual(copiedLines)
+    expect(await migrateLines()).toEqual(copiedLines)
+  })
+
+  it.each(['none', 'liked', 'followed'])(
+    'says there is nothing to migrate for %s, and does not read DESTINATION',
+    async (selection) => {
+      const lines = await migrateLines('--select', selection, '--log-requests')
+
+      expect(requestsIn(lines)).toHaveLength(19)
+      expect(lines.slice(19)).toEqual(['Nothing to migrate'])
+    },
+  )
+
+  it('does not create a playlist that keeps changing', async () => {
+    const changing = ['--change-during-read', 'Short list', '--changes', '5']
+
+    expect(await migrateLines('--select', 'playlists', ...changing)).toEqual([
+      FOCUS_COPIED,
+      'Short list: skipped (source-changing)',
+      ROAD_TRIP_COPIED,
+    ])
+  })
+
+  it('refuses a wrong selection, and is named among the commands', async () => {
+    await expect(migrateLines('--select', 'songs')).rejects.toThrow(/"songs"/)
+    await expect(simulationReport([])).rejects.toThrow(/\bmigrate\b/)
+  })
+})
+
+describe('sim migrate --show-destination', () => {
+  it('shows the copy with the entries of SOURCE in order, without the skipped ones', async () => {
+    const sourceReport = await simulationReport(['snapshot', '--show', 'Road trip'])
+    const sourceEntries = sourceReport
+      .split('\n')
+      .slice(1)
+      .filter((line) => !line.endsWith(']'))
+      .map((line) => line.slice(5))
+
+    const lines = await migrateLines('--select', 'playlists', '--show-destination', 'Road trip')
+
+    const copiedEntries = lines.slice(4)
+    expect(lines[3]).toBe('Road trip: 248 entries')
+    expect(copiedEntries.map((line) => line.slice(5))).toEqual(sourceEntries)
+    expect(copiedEntries.map((line) => Number.parseInt(line, 10))).toEqual(
+      Array.from({ length: 248 }, (_, position) => position),
+    )
+    expect(sourceEntries.filter((entry) => entry === sourceEntries[10])).toHaveLength(3)
+    expect(copiedEntries.at(-1)).toMatch(/^247 {2}episode {2}Songs for the Open Road - -$/)
+  })
+
+  it('refuses a name DESTINATION does not have', async () => {
+    const options = ['--select', 'playlists:Focus', '--show-destination', 'Short list']
+
+    await expect(migrateLines(...options)).rejects.toThrow(/DESTINATION.*"Short list"/)
+  })
+
+  it('logs no request for it', async () => {
+    const lines = await migrateLines('--log-requests', '--show-destination', 'Focus')
+
+    expect(requestsIn(lines)).toHaveLength(28)
+  })
+})
+
+describe('sim migrate --log-requests', () => {
+  it('logs one read of DESTINATION and 8 writes after the snapshot', async () => {
+    const requests = requestsIn(await migrateLines('--select', 'playlists', '--log-requests'))
+
+    const snapshotReport = await simulationReport(['snapshot', '--log-requests'])
+    expect(requests.slice(0, 19)).toEqual(requestsIn(snapshotReport.split('\n')))
+    expect(
+      requests
+        .slice(19)
+        .map((request) =>
+          request
+            .replace(/\{.*\}/, '{}')
+            .replace(/playlists\/[^/]+\/items/, 'playlists/<id>/items'),
+        ),
+    ).toEqual([
+      'GET /me/playlists?limit=50&offset=0  200',
+      'POST /me/playlists  {}  201',
+      'POST /playlists/<id>/items  12 uris  {}  201',
+      'POST /me/playlists  {}  201',
+      'POST /playlists/<id>/items  5 uris  {}  201',
+      'POST /me/playlists  {}  201',
+      'POST /playlists/<id>/items  100 uris  {}  201',
+      'POST /playlists/<id>/items  100 uris  {}  201',
+      'POST /playlists/<id>/items  48 uris  {}  201',
+    ])
+  })
+
+  it('logs the details each playlist is created with', async () => {
+    const requests = requestsIn(await migrateLines('--select', 'playlists', '--log-requests'))
+
+    const creations = requests.filter((request) => request.startsWith('POST /me/playlists'))
+    expect(creations.map(sentBody)).toEqual([
+      { name: 'Focus', public: false, collaborative: true, description: 'Rock & roll' },
+      { name: 'Short list', public: true, collaborative: false },
+      {
+        name: 'Road trip',
+        public: true,
+        collaborative: false,
+        description: 'Everything we sang on the way',
+      },
+    ])
+  })
+})
+
+describe('sim migrate --then-select', () => {
+  const laterRun = ['--select', 'playlists:Short list', '--then-select', 'playlists']
+
+  it('copies only what the first job did not, and reads DESTINATION once', async () => {
+    const lines = await migrateLines(...laterRun, '--log-requests')
+
+    expect(lines.filter((line) => !line.startsWith('#'))).toEqual([
+      SHORT_LIST_COPIED,
+      FOCUS_COPIED,
+      ROAD_TRIP_COPIED,
+    ])
+    expect(requestsIn(lines).filter((line) => line.startsWith('GET /me/playlists'))).toHaveLength(2)
+    expect(lines.indexOf(SHORT_LIST_COPIED)).toBe(22)
+  })
+
+  it('leaves exactly one copy of the playlist both jobs select', async () => {
+    const lines = await migrateLines(...laterRun, '--show-destination', 'Short list')
+
+    expect(lines.filter((line) => line === 'Short list: 5 entries')).toHaveLength(1)
+    expect(lines).toHaveLength(9)
+  })
+
+  it('says there is nothing to migrate when the first job did it all', async () => {
+    const lines = await migrateLines(
+      '--select',
+      'playlists:Focus',
+      '--then-select',
+      'playlists:Focus',
+    )
+
+    expect(lines).toEqual([FOCUS_COPIED, 'Nothing to migrate'])
+  })
+
+  it('refuses a wrong later selection before anything is copied', async () => {
+    const options = ['--select', 'playlists', '--then-select', 'songs', '--log-requests']
+
+    const refusal = await migrateLines(...options).catch((error: unknown) => String(error))
+
+    expect(refusal).toMatch(/"songs"/)
+    expect(refusal).not.toMatch(/copied|POST/)
+  })
+})
