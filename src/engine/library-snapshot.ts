@@ -1,4 +1,5 @@
-import { type SourceClient, SpotifyRequestError } from '../spotify/source-client.ts'
+import type { SourceClient } from '../spotify/source-client.ts'
+import { SpotifyRequestError } from '../spotify/spotify-request.ts'
 import { LIBRARY_CATEGORIES, type LibraryCategory } from './library-categories.ts'
 import type { SnapshotStorage } from './snapshot-storage.ts'
 

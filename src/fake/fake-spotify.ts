@@ -1,11 +1,13 @@
 import type { HttpClient, HttpRequest, HttpResponse } from '../spotify/http-client.ts'
-import type { FakeAccount, FakePlaylist } from './fake-account.ts'
+import { demoDestination } from './demo-destination.ts'
+import type { FakeAccount, FakeEntry, FakePlaylist } from './fake-account.ts'
+import { FakeDestination } from './fake-destination.ts'
 import { libraryResponse } from './fake-library.ts'
-import { pageOf, refusal } from './fake-responses.ts'
+import { playlistBody } from './fake-playlists.ts'
+import { pageOf, PLAYLISTS_MAXIMUM_LIMIT, refusal } from './fake-responses.ts'
 import { isRemovedEndpoint } from './removed-endpoints.ts'
 import { selectedFields } from './selected-fields.ts'
 
-const PLAYLISTS_MAXIMUM_LIMIT = 50
 const ITEMS_MAXIMUM_LIMIT = 100
 
 function withSelectedFields(response: HttpResponse, fields: string | null): HttpResponse {
@@ -15,14 +17,32 @@ function withSelectedFields(response: HttpResponse, fields: string | null): Http
   return { status: response.status, body: selectedFields(response.body, fields) }
 }
 
+function knownEntries(playlists: readonly FakePlaylist[]): ReadonlyMap<string, FakeEntry> {
+  const entryByUri = new Map<string, FakeEntry>()
+  for (const entry of playlists.flatMap(({ entries }) => entries)) {
+    if (entry.item !== null && !entry.is_local) {
+      entryByUri.set(entry.item.uri, entry)
+    }
+  }
+  return entryByUri
+}
+
 export class FakeSpotify implements HttpClient {
   private readonly source: FakeAccount
+  private readonly destinationAccessToken: string
+  private readonly destination: FakeDestination
   private readonly versionNumbers = new Map<string, number>()
   private readonly pendingChanges = new Map<string, number>()
   private readonly refusedReads = new Map<string, number>()
 
-  constructor(source: FakeAccount) {
+  constructor(source: FakeAccount, destination = demoDestination()) {
     this.source = source
+    this.destinationAccessToken = destination.accessToken
+    this.destination = new FakeDestination(destination, knownEntries(source.playlists))
+  }
+
+  destinationPlaylists(): readonly FakePlaylist[] {
+    return this.destination.playlists()
   }
 
   changeDuringReads(playlistName: string, changes: number): void {
@@ -41,11 +61,15 @@ export class FakeSpotify implements HttpClient {
     return Promise.resolve(this.response(request))
   }
 
-  private response({ method, url, accessToken }: HttpRequest): HttpResponse {
+  private response(request: HttpRequest): HttpResponse {
+    const { method, url, accessToken } = request
     const requestUrl = new URL(url)
     const path = requestUrl.pathname.replace(/^\/v1/, '')
     if (isRemovedEndpoint(method, path)) {
       return refusal(410, 'removed-endpoint')
+    }
+    if (accessToken === this.destinationAccessToken) {
+      return this.destination.response(request, path, requestUrl)
     }
     if (accessToken !== this.source.accessToken) {
       return refusal(401, 'unknown-token')
@@ -65,7 +89,7 @@ export class FakeSpotify implements HttpClient {
       return { status: 200, body: { account_id: this.source.accountId, id: this.source.userId } }
     }
     if (path === '/me/playlists') {
-      const playlists = this.source.playlists.map((playlist) => this.playlistBody(playlist))
+      const playlists = this.source.playlists.map((playlist) => this.sourcePlaylistBody(playlist))
       return pageOf(playlists, url, PLAYLISTS_MAXIMUM_LIMIT)
     }
     return libraryResponse(this.source.library, path, url) ?? this.playlistResponse(path, url)
@@ -79,18 +103,13 @@ export class FakeSpotify implements HttpClient {
     }
     const response =
       items === undefined
-        ? { status: 200, body: this.playlistBody(playlist) }
+        ? { status: 200, body: this.sourcePlaylistBody(playlist) }
         : this.responseWithItems(playlist, url)
     return withSelectedFields(response, url.searchParams.get('fields'))
   }
 
-  private playlistBody({ entries, ...details }: FakePlaylist): unknown {
-    const versionNumber = this.versionNumbers.get(details.id) ?? 1
-    return {
-      ...details,
-      snapshot_id: `${details.id}-version-${versionNumber}`,
-      items: { total: entries.length },
-    }
+  private sourcePlaylistBody(playlist: FakePlaylist): unknown {
+    return playlistBody(playlist, this.versionNumbers.get(playlist.id) ?? 1)
   }
 
   private responseWithItems({ id, entries }: FakePlaylist, url: URL): HttpResponse {

@@ -1,6 +1,7 @@
 import type { HttpResponse } from '../spotify/http-client.ts'
 
 export const DEFAULT_LIMIT = 20
+export const PLAYLISTS_MAXIMUM_LIMIT = 50
 
 export function refusal(status: number, reason: string): HttpResponse {
   return { status, body: { error: { status, reason } } }

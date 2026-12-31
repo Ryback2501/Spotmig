@@ -4,6 +4,7 @@ export interface HttpRequest {
   readonly method: HttpMethod
   readonly url: string
   readonly accessToken: string
+  readonly body?: unknown
 }
 
 export interface HttpResponse {
