@@ -1,5 +1,6 @@
 import { entryPage } from '../../src/engine/playlist-responses.ts'
 import { migratableCount } from '../../src/engine/snapshot-entries.ts'
+import type { PlaylistVerification } from '../../src/engine/playlist-verification.ts'
 import type { SnapshotPlaylist } from '../../src/engine/snapshot-playlists.ts'
 import type { FakePlaylist } from '../../src/fake/fake-account.ts'
 import { entryLine, playlistLine } from './snapshot-lines.ts'
@@ -12,6 +13,13 @@ function processedLine(snapshotPlaylist: SnapshotPlaylist): string {
   const copiedCount = migratableCount(entries)
   const skippedCount = entries.length - copiedCount
   return `${playlist.name}: ${copiedCount} entries copied, ${skippedCount} skipped`
+}
+
+export function verificationLines(
+  playlistName: string,
+  verification: PlaylistVerification,
+): readonly string[] {
+  throw new Error(`not implemented: ${verification.status} for "${playlistName}"`)
 }
 
 export function jobLines(
