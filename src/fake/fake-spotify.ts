@@ -47,6 +47,19 @@ export class FakeSpotify implements HttpClient {
     this.destinationLibrary.leaveUnsaved(uris)
   }
 
+  refuseAddition(playlistName: string, uri: string): void {
+    this.destination.refuseAddition(playlistName, uri)
+  }
+
+  refuseSave(uri: string): void {
+    this.destinationLibrary.refuseSave(uri)
+  }
+
+  acceptRefusedItems(): void {
+    this.destination.acceptRefusedItems()
+    this.destinationLibrary.acceptRefusedItems()
+  }
+
   createDestinationPlaylist(playlistName: string): void {
     this.destination.createEmptyPlaylist(playlistName)
   }

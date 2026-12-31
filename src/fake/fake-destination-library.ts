@@ -7,6 +7,7 @@ export class FakeDestinationLibrary {
   private readonly knownUris: ReadonlySet<string>
   private readonly currentUris = new Set<string>()
   private readonly leftUnsavedUris = new Set<string>()
+  private readonly refusedUris = new Set<string>()
 
   constructor(knownUris: ReadonlySet<string>) {
     this.knownUris = knownUris
@@ -20,6 +21,14 @@ export class FakeDestinationLibrary {
     for (const uri of uris) {
       this.leftUnsavedUris.add(uri)
     }
+  }
+
+  refuseSave(uri: string): void {
+    this.refusedUris.add(uri)
+  }
+
+  acceptRefusedItems(): void {
+    this.refusedUris.clear()
   }
 
   response({ method }: HttpRequest, path: string, url: URL): HttpResponse {
@@ -38,6 +47,9 @@ export class FakeDestinationLibrary {
   private saveResponse(uris: readonly string[]): HttpResponse {
     if (uris.some((uri) => !this.knownUris.has(uri))) {
       return refusal(400, 'unknown-item')
+    }
+    if (uris.some((uri) => this.refusedUris.has(uri))) {
+      return refusal(400, 'refused-item')
     }
     for (const uri of uris.filter((sentUri) => !this.leftUnsavedUris.has(sentUri))) {
       this.currentUris.add(uri)
