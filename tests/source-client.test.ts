@@ -53,4 +53,16 @@ describe('SourceClient', () => {
     await expect(answer).rejects.toThrow(SpotifyRequestError)
     await expect(answer).rejects.toThrow(/GET \/playlists\/missing.*404/)
   })
+
+  it('says that SOURCE was refused, and with which response', async () => {
+    const httpClient = new RecordingHttpClient({ status: 429, body: {}, retryAfter: '7' })
+    const client = new SourceClient(httpClient, 'source-token')
+
+    const response = client.send({ method: 'GET', path: '/me' })
+
+    await expect(response).rejects.toMatchObject({
+      role: 'SOURCE',
+      response: { status: 429, retryAfter: '7' },
+    })
+  })
 })

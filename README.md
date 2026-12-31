@@ -30,7 +30,9 @@ it needs no account. Its commands:
 - `snapshot` reads the demo library and lists its playlists and library categories. `--show "<playlist>"` prints every entry of
   one playlist, and `--log-requests` prints each request. `--change-during-read "<playlist>"` changes a
   playlist while it is read, as many times as `--changes <n>` says (once by default).
-  `--interrupt-at <n>` stops after the n-th request and continues with a fresh engine.
+  `--interrupt-at <n>` stops after the n-th request and continues with a fresh engine, and
+  `--interrupt-during-wait` does the same halfway through the first wait. `--resume-after <s>` resumes a
+  paused snapshot that many simulated seconds later, and is refused before the time Spotify gave.
   `--unavailable <podcasts|episodes|audiobooks>:<403|404>` makes Spotify refuse one category, and
   `--export <file>` writes the whole snapshot as JSON, replacing the file if it exists.
 - `plan` prints what a migration would copy and skip, how many requests it would need, and which playlist
@@ -57,6 +59,20 @@ it needs no account. Its commands:
   `--not-in-destination <podcasts|episodes|audiobooks>:<n>` leaves the first items of that category unsaved,
   as Spotify does with what is not available in the account's country.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
+
+`snapshot`, `plan` and `migrate` can also be told that a request fails. `<selector>` is the number of the
+request in the log, or `create:<n>`, `add:<n>` or `save:<n>` for the n-th playlist creation, add or library
+save:
+
+- `--rate-limit-at <selector>` answers with a rate limit, and `--quota-at <selector>` with an exhausted quota.
+  `--retry-after <s>` adds the waiting time Spotify may give.
+- `--inject <status|network>:<selector>` answers with that HTTP status, or as if the network were down.
+- `--times <n>` repeats a rate limit or an injected error, and `--gap <ms>` changes the time between requests,
+  100 ms by default.
+
+A request is sent at most 5 times. Reads are sent again after a rate limit, a network error or a `5xx`; writes
+only after a rate limit, because in the other cases Spotify may already have applied them. When a request
+cannot go on, the job pauses and the last line says why, for example `State: paused-connection`.
 
 The code has no comments: names, types and small functions explain it, and any other reasoning goes in
 this file. `npm run lint` fails on a comment in any `.ts`, `.js`, `.mjs`, `.cjs`, `.json`, `.css` or

@@ -1,17 +1,15 @@
 import type { HttpClient } from './http-client.ts'
-import { sendSpotifyRequest, type SpotifyRequest } from './spotify-request.ts'
+import { type AccountAccess, sendSpotifyRequest, type SpotifyRequest } from './spotify-request.ts'
 
 export class SourceWriteError extends Error {
   override readonly name = 'SourceWriteError'
 }
 
 export class SourceClient {
-  private readonly httpClient: HttpClient
-  private readonly accessToken: string
+  private readonly accountAccess: AccountAccess
 
   constructor(httpClient: HttpClient, accessToken: string) {
-    this.httpClient = httpClient
-    this.accessToken = accessToken
+    this.accountAccess = { role: 'SOURCE', httpClient, accessToken }
   }
 
   async send(request: SpotifyRequest): Promise<unknown> {
@@ -19,6 +17,6 @@ export class SourceClient {
     if (method !== 'GET') {
       throw new SourceWriteError(`${method} ${path} refused: the SOURCE account is never changed`)
     }
-    return sendSpotifyRequest(this.httpClient, this.accessToken, request)
+    return sendSpotifyRequest(this.accountAccess, request)
   }
 }

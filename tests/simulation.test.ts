@@ -201,7 +201,7 @@ describe('sim snapshot --interrupt-at', () => {
     )
   })
 
-  it.each(['0', 'four', '1.5'])('refuses %s as a request number', async (requestNumber) => {
+  it.each(['0', '04', 'four', '1.5'])('refuses %s as a request number', async (requestNumber) => {
     await expect(simulationReport(['snapshot', '--interrupt-at', requestNumber])).rejects.toThrow(
       /--interrupt-at/,
     )

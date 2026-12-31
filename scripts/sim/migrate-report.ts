@@ -89,8 +89,7 @@ export function jobLines(
     const result = resultByProcessedCategory.get(category.name)
     return result === undefined ? [] : savedCategoryLines(category, result)
   })
-  const lines = [...playlistLines, ...categoryLines]
-  return lines.length === 0 ? ['Nothing to migrate'] : lines
+  return [...playlistLines, ...categoryLines]
 }
 
 export function libraryLines(

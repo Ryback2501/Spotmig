@@ -10,6 +10,11 @@ export interface HttpRequest {
 export interface HttpResponse {
   readonly status: number
   readonly body: unknown
+  readonly retryAfter?: string
+}
+
+export class NetworkError extends Error {
+  override readonly name = 'NetworkError'
 }
 
 export interface HttpClient {
