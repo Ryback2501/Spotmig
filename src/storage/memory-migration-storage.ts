@@ -2,6 +2,7 @@ import type { AdditionProgress } from '../engine/addition-progress.ts'
 import type { CategoryResult } from '../engine/category-result.ts'
 import type { MigrationStorage } from '../engine/migration-storage.ts'
 import type { PlaylistVerification } from '../engine/playlist-verification.ts'
+import type { SavingProgress } from '../engine/saving-progress.ts'
 import type { CategoryName } from '../engine/source-snapshot.ts'
 
 export class MemoryMigrationStorage implements MigrationStorage {
@@ -12,7 +13,7 @@ export class MemoryMigrationStorage implements MigrationStorage {
   private readonly additionProgresses = new Map<string, AdditionProgress>()
   private readonly verifications = new Map<string, PlaylistVerification>()
   private readonly processedIds = new Set<string>()
-  private readonly savedItemCounts = new Map<CategoryName, number>()
+  private readonly savingProgresses = new Map<CategoryName, SavingProgress>()
   private readonly categoryResults = new Map<CategoryName, CategoryResult>()
 
   existingPlaylistIds(): Promise<readonly string[] | null> {
@@ -94,12 +95,12 @@ export class MemoryMigrationStorage implements MigrationStorage {
     return Promise.resolve()
   }
 
-  savedItemCount(category: CategoryName): Promise<number> {
-    return Promise.resolve(this.savedItemCounts.get(category) ?? 0)
+  savingProgress(category: CategoryName): Promise<SavingProgress | null> {
+    return Promise.resolve(structuredClone(this.savingProgresses.get(category) ?? null))
   }
 
-  saveSavedItemCount(category: CategoryName, itemCount: number): Promise<void> {
-    this.savedItemCounts.set(category, itemCount)
+  saveSavingProgress(category: CategoryName, progress: SavingProgress): Promise<void> {
+    this.savingProgresses.set(category, structuredClone(progress))
     return Promise.resolve()
   }
 

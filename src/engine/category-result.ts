@@ -1,10 +1,13 @@
 import type { LibraryItem } from './snapshot-storage.ts'
 
-export interface FailedItem {
+interface FailedEntry {
   readonly position: number
-  readonly reason: 'not-available-in-destination-country'
   readonly item: LibraryItem
 }
+
+export type FailedItem =
+  | (FailedEntry & { readonly reason: 'not-available-in-destination-country' })
+  | (FailedEntry & { readonly reason: 'rejected-by-spotify'; readonly status: number })
 
 export type CategoryResult =
   | { readonly status: 'unavailable' }

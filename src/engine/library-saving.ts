@@ -1,11 +1,24 @@
 import type { Clock } from '../spotify/clock.ts'
-import { batchesOf } from './batches.ts'
 import { SAVED_ITEMS_LIMIT, saveRequest } from './destination-requests.ts'
 import type { DestinationWrites } from './destination-writes.ts'
 import type { MigrationStorage } from './migration-storage.ts'
+import { isRefusedBatch } from './refused-batch.ts'
+import {
+  NOTHING_SAVED,
+  progressAfterRefusal,
+  progressAfterSave,
+  type RefusedItem,
+  type SavingProgress,
+} from './saving-progress.ts'
 import type { CategoryName } from './source-snapshot.ts'
 
-const EXACT_ORDER_GAP_MILLISECONDS = 1100
+interface SavingPace {
+  readonly batchSize: number
+  readonly gapMilliseconds: number
+}
+
+const FAST_PACE: SavingPace = { batchSize: SAVED_ITEMS_LIMIT, gapMilliseconds: 0 }
+const EXACT_ORDER_PACE: SavingPace = { batchSize: 1, gapMilliseconds: 1100 }
 
 export class LibrarySaving {
   private readonly destinationWrites: DestinationWrites
@@ -22,34 +35,51 @@ export class LibrarySaving {
     this.clock = clock
   }
 
-  async saveInBatches(category: CategoryName, uris: readonly string[]): Promise<void> {
-    let savedCount = await this.migrationStorage.savedItemCount(category)
-    for (const batch of batchesOf(uris.slice(savedCount), SAVED_ITEMS_LIMIT)) {
-      savedCount += batch.length
-      await this.save(category, batch, savedCount)
-    }
+  saveInBatches(category: CategoryName, uris: readonly string[]): Promise<readonly RefusedItem[]> {
+    return this.save(category, uris, FAST_PACE)
   }
 
-  async saveOneByOne(category: CategoryName, uris: readonly string[]): Promise<void> {
-    const savedCount = await this.migrationStorage.savedItemCount(category)
-    for (const [index, uri] of uris.slice(savedCount).entries()) {
-      const earlierCount = savedCount + index
-      if (earlierCount > 0) {
-        await this.clock.sleep(EXACT_ORDER_GAP_MILLISECONDS)
-      }
-      await this.save(category, [uri], earlierCount + 1)
-    }
+  saveOneByOne(category: CategoryName, uris: readonly string[]): Promise<readonly RefusedItem[]> {
+    return this.save(category, uris, EXACT_ORDER_PACE)
+  }
+
+  startAgain(category: CategoryName): Promise<void> {
+    return this.migrationStorage.saveSavingProgress(category, NOTHING_SAVED)
   }
 
   private async save(
     category: CategoryName,
     uris: readonly string[],
-    savedCountAfter: number,
-  ): Promise<void> {
-    await this.destinationWrites.send(saveRequest(uris), {
-      confirmedResult: () => 'saved',
-      findResult: () => Promise.resolve(null),
-    })
-    await this.migrationStorage.saveSavedItemCount(category, savedCountAfter)
+    { batchSize, gapMilliseconds }: SavingPace,
+  ): Promise<readonly RefusedItem[]> {
+    let progress = (await this.migrationStorage.savingProgress(category)) ?? NOTHING_SAVED
+    while (progress.processedCount < uris.length) {
+      const { processedCount, splitSizes } = progress
+      if (processedCount > 0 && gapMilliseconds > 0) {
+        await this.clock.sleep(gapMilliseconds)
+      }
+      const batchEnd = processedCount + (splitSizes[0] ?? batchSize)
+      progress = await this.progressAfterSending(progress, uris.slice(processedCount, batchEnd))
+      await this.migrationStorage.saveSavingProgress(category, progress)
+    }
+    return progress.refusedItems
+  }
+
+  private async progressAfterSending(
+    progress: SavingProgress,
+    batch: readonly string[],
+  ): Promise<SavingProgress> {
+    try {
+      await this.destinationWrites.send(saveRequest(batch), {
+        confirmedResult: () => 'saved',
+        findResult: () => Promise.resolve(null),
+      })
+      return progressAfterSave(progress, batch)
+    } catch (error) {
+      if (isRefusedBatch(error)) {
+        return progressAfterRefusal(progress, batch, error.status)
+      }
+      throw error
+    }
   }
 }
