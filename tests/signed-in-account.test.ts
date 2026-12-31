@@ -118,6 +118,21 @@ describe('SignedInAccount with several requests at the same moment', () => {
     expect(formClient.requests).toHaveLength(1)
   })
 
+  it('refreshes the newest token when an older one is refused at the same moment', async () => {
+    const thirdTokens = { status: 200, body: { access_token: 'access-3', expires_in: 3600 } }
+    const { formClient, signedInAccount } = signedInParts([REFRESHED, thirdTokens])
+    await signedInAccount.accessTokenAfterRefusal('access-1')
+
+    const accessTokens = await Promise.all([
+      signedInAccount.accessTokenAfterRefusal('access-1'),
+      signedInAccount.accessTokenAfterRefusal('access-2'),
+      signedInAccount.accessTokenAfterRefusal('access-2'),
+    ])
+
+    expect(accessTokens).toEqual(['access-2', 'access-3', 'access-3'])
+    expect(formClient.requests).toHaveLength(2)
+  })
+
   it('can refresh again after a refresh that failed', async () => {
     const { formClient, signedInAccount } = signedInParts([status(400)])
     await expect(signedInAccount.accessTokenAfterRefusal('access-1')).rejects.toThrow('400')
