@@ -11,7 +11,7 @@ import {
 import { additionRequest } from './destination-requests.ts'
 import type { DestinationWrites } from './destination-writes.ts'
 import type { MigrationStorage } from './migration-storage.ts'
-import { copyContent, type PlaylistCopy } from './playlist-copy.ts'
+import { copyContent, type PlaylistCopy, storedProgress } from './playlist-copy.ts'
 import { isRefusedBatch } from './refused-batch.ts'
 import type { MigratableEntry } from './snapshot-entries.ts'
 import type { PlaylistItem } from './snapshot-storage.ts'
@@ -38,8 +38,8 @@ export class PlaylistAddition {
   }
 
   async resume(copy: PlaylistCopy, entries: PlaylistEntries): Promise<CopyEdit | null> {
-    const storedProgress = await this.migrationStorage.additionProgress(copy.sourcePlaylistId)
-    const progress = await this.checkedProgress(storedProgress ?? NOTHING_ADDED, copy, entries)
+    const lastProgress = await storedProgress(this.migrationStorage, copy.sourcePlaylistId)
+    const progress = await this.checkedProgress(lastProgress, copy, entries)
     return isEdit(progress) ? progress : this.addAfter(progress, copy, entries)
   }
 

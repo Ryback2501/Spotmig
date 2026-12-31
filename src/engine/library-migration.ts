@@ -6,7 +6,7 @@ import type { PlannedCategory } from './migration-plan.ts'
 import type { MigrationStorage } from './migration-storage.ts'
 import type { RefusedItem } from './saving-progress.ts'
 import { entriesInSavingOrder } from './saving-order.ts'
-import { type MigratableEntry, migratableEntries } from './snapshot-entries.ts'
+import { inSourceOrder, type MigratableEntry, migratableEntries } from './snapshot-entries.ts'
 import type { CategoryEntry, LibraryItem } from './snapshot-storage.ts'
 import type { CategoryName } from './source-snapshot.ts'
 
@@ -110,8 +110,6 @@ export class LibraryMigration {
     const missingItems = CHECKED_CATEGORY_NAMES.has(name)
       ? await unsavedItems(this.destinationClient, acceptedEntries)
       : []
-    return [...refusedEntries(sentEntries, refusedItems), ...missingItems].toSorted(
-      (one, other) => one.position - other.position,
-    )
+    return inSourceOrder([...refusedEntries(sentEntries, refusedItems), ...missingItems])
   }
 }

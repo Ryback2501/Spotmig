@@ -1,5 +1,5 @@
 import type { DestinationClient } from '../spotify/destination-client.ts'
-import { type AdditionProgress, type CopyEdit, isEdit, NOTHING_ADDED } from './addition-progress.ts'
+import { type AdditionProgress, type CopyEdit, isEdit } from './addition-progress.ts'
 import { insertionRequest } from './destination-requests.ts'
 import type { DestinationWrites } from './destination-writes.ts'
 import {
@@ -10,7 +10,7 @@ import {
   progressFromContent,
 } from './insertion-progress.ts'
 import type { MigrationStorage } from './migration-storage.ts'
-import { copyContent, type PlaylistCopy } from './playlist-copy.ts'
+import { copyContent, type PlaylistCopy, storedProgress } from './playlist-copy.ts'
 import { isRefusedBatch } from './refused-batch.ts'
 import type { MigratableEntry } from './snapshot-entries.ts'
 import type { PlaylistItem } from './snapshot-storage.ts'
@@ -36,8 +36,7 @@ export class PlaylistInsertion {
     copy: PlaylistCopy,
     entries: PlaylistEntries,
   ): Promise<CopyEdit | null> {
-    const progress =
-      (await this.migrationStorage.additionProgress(copy.sourcePlaylistId)) ?? NOTHING_ADDED
+    const progress = await storedProgress(this.migrationStorage, copy.sourcePlaylistId)
     const { refusedEntries, pendingPosition } = progress
     const nextEntry =
       refusedEntries.find(({ position }) => position === pendingPosition) ?? refusedEntries[0]

@@ -1,7 +1,7 @@
-import { type CopyEdit, NOTHING_ADDED } from './addition-progress.ts'
+import type { CopyEdit } from './addition-progress.ts'
 import type { DestinationPlaylists } from './destination-playlists.ts'
 import type { MigrationStorage } from './migration-storage.ts'
-import type { PlaylistCopy } from './playlist-copy.ts'
+import { type PlaylistCopy, storedProgress } from './playlist-copy.ts'
 import { type PlaylistVerification, playlistVerification } from './playlist-verification.ts'
 import type { PlaylistEntry } from './snapshot-storage.ts'
 
@@ -30,8 +30,7 @@ export class CopyVerification {
     { sourcePlaylistId, destinationPlaylistId }: PlaylistCopy,
     entries: readonly PlaylistEntry[],
   ): Promise<PlaylistVerification> {
-    const progress = await this.migrationStorage.additionProgress(sourcePlaylistId)
-    const { refusedEntries } = progress ?? NOTHING_ADDED
+    const { refusedEntries } = await storedProgress(this.migrationStorage, sourcePlaylistId)
     const foundEntries = await this.destinationPlaylists.entries(destinationPlaylistId)
     return playlistVerification(entries, foundEntries, refusedEntries)
   }

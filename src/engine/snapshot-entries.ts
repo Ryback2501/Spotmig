@@ -21,6 +21,12 @@ export function migratableEntries<Item extends PlaylistItem | LibraryItem>(
   )
 }
 
+export function inSourceOrder<Entry extends { readonly position: number }>(
+  entries: readonly Entry[],
+): readonly Entry[] {
+  return entries.toSorted((one, other) => one.position - other.position)
+}
+
 export function migratableCount(entries: readonly SnapshotEntry[]): number {
   return entries.filter(({ skipReason }) => skipReason === null).length
 }

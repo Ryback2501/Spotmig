@@ -1,6 +1,6 @@
 import { acceptedEntries, type RefusedEntry } from './addition-progress.ts'
 import { isRegionalVersion } from './regional-version.ts'
-import { type MigratableEntry, migratableEntries } from './snapshot-entries.ts'
+import { inSourceOrder, type MigratableEntry, migratableEntries } from './snapshot-entries.ts'
 import type { PlaylistEntry, PlaylistItem } from './snapshot-storage.ts'
 
 export interface DifferingEntry {
@@ -68,8 +68,6 @@ export function playlistVerification(
     status: 'compared',
     matchCount: comparisons.filter((comparison) => comparison === 'match').length,
     regionalCount: comparisons.filter((comparison) => comparison === 'regional').length,
-    failedEntries: [...refusedEntries, ...differingEntries].toSorted(
-      (one, other) => one.position - other.position,
-    ),
+    failedEntries: inSourceOrder([...refusedEntries, ...differingEntries]),
   }
 }
