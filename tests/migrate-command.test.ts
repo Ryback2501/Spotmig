@@ -53,6 +53,14 @@ describe('sim migrate', () => {
     ])
   })
 
+  it('copies the playlists when a category is unavailable', async () => {
+    expect(await migrateLines('--unavailable', 'audiobooks:403')).toEqual([
+      FOCUS_COPIED,
+      SHORT_LIST_COPIED,
+      ROAD_TRIP_COPIED,
+    ])
+  })
+
   it('refuses a wrong selection, and is named among the commands', async () => {
     await expect(migrateLines('--select', 'songs')).rejects.toThrow(/"songs"/)
     await expect(simulationReport([])).rejects.toThrow(/\bmigrate\b/)

@@ -207,6 +207,28 @@ describe('PlaylistMigration storage', () => {
     expect(httpClient.requests[0]?.url).toContain('limit=50')
   })
 
+  it('has stored the existing ids when the first write is refused', async () => {
+    const destination = { ...demoDestination(), playlists: [named('existing')] }
+    const { playlists, fakeSpotify, migrationStorage } = await prepared(
+      [named('Rock')],
+      destination,
+    )
+    const refusingWrites: HttpClient = {
+      send: (request) =>
+        request.method === 'POST'
+          ? Promise.resolve({ status: 500, body: {} })
+          : fakeSpotify.send(request),
+    }
+    const migration = new PlaylistMigration(
+      new DestinationClient(refusingWrites, destination.accessToken),
+      migrationStorage,
+    )
+
+    await expect(migration.run(playlists)).rejects.toThrow(/POST.*500/)
+
+    expect(await migrationStorage.existingPlaylistIds()).toEqual(['existing'])
+  })
+
   it('stores which copy belongs to a playlist before its entries are added', async () => {
     const source = named('Rock', { entries: [trackEntry('a')] })
     const { playlists, fakeSpotify, migrationStorage } = await prepared([source])
