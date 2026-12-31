@@ -36,14 +36,14 @@ export class PlaylistMigration {
   }
 
   private async copy({ playlist, entries }: PlaylistToCopy): Promise<void> {
-    await this.storeExistingPlaylistIds()
+    await this.readExistingPlaylistIds()
     const createdPlaylist = await this.destinationClient.send(creationRequest(playlist))
     const destinationPlaylistId = textField(createdPlaylist, 'id')
     await this.migrationStorage.saveDestinationPlaylistId(playlist.id, destinationPlaylistId)
     await this.add(migratableUris(entries), destinationPlaylistId)
   }
 
-  private async storeExistingPlaylistIds(): Promise<void> {
+  private async readExistingPlaylistIds(): Promise<void> {
     if ((await this.migrationStorage.existingPlaylistIds()) !== null) {
       return
     }

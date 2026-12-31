@@ -51,7 +51,8 @@ async function runJobs(
     const earlierIds = await migrationStorage.processedPlaylistIds()
     await playlistMigration.run(playlists)
     const processedIds = await migrationStorage.processedPlaylistIds()
-    jobLines(playlists, processedIds.slice(earlierIds.length)).forEach(print)
+    const newIds = processedIds.filter((id) => !earlierIds.includes(id))
+    jobLines(playlists, newIds).forEach(print)
   }
 }
 

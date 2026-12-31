@@ -4,7 +4,7 @@ import type { FakeAccount, FakeEntry, FakePlaylist } from './fake-account.ts'
 import { playlistBody, playlistVersion } from './fake-playlists.ts'
 import { pageOf, PLAYLISTS_MAXIMUM_LIMIT, refusal } from './fake-responses.ts'
 
-const ADDED_ITEMS_MAXIMUM = 100
+const ADDED_ITEMS_MAXIMUM_LIMIT = 100
 
 export class FakeDestination {
   private readonly account: FakeAccount
@@ -57,7 +57,7 @@ export class FakeDestination {
   }
 
   private additionResponse(playlist: FakePlaylist, uris: readonly unknown[]): HttpResponse {
-    if (uris.length > ADDED_ITEMS_MAXIMUM) {
+    if (uris.length > ADDED_ITEMS_MAXIMUM_LIMIT) {
       return refusal(400, 'over-limit')
     }
     const addedEntries = uris.flatMap((uri) => this.knownEntries.get(String(uri)) ?? [])
