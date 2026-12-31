@@ -7,12 +7,16 @@ import type { Clock } from '../../src/spotify/clock.ts'
 import type { FormClient } from '../../src/spotify/form-client.ts'
 import type { HttpClient } from '../../src/spotify/http-client.ts'
 import { PacedHttpClient } from '../../src/spotify/paced-http-client.ts'
+import { ExpiringHttpClient } from './expiring-http-client.ts'
+import { FailingFormClient } from './failing-form-client.ts'
 import { FailingHttpClient } from './failing-http-client.ts'
 import { LoggingFormClient } from './logging-form-client.ts'
 import { LoggingHttpClient } from './logging-http-client.ts'
 import type { ReadingOptions } from './reading-options.ts'
+import { RejectingHttpClient } from './rejecting-http-client.ts'
 import type { RunOptions } from './run-options.ts'
 import { SimulatedClock } from './simulated-clock.ts'
+import type { TokenOptions } from './token-options.ts'
 
 export type Print = (line: string) => void
 
@@ -39,22 +43,35 @@ function demoSpotify(options: ReadingOptions): FakeSpotify {
 function answeringHttpClient(
   fakeSpotify: FakeSpotify,
   fakeTokens: FakeTokens,
-  { errorOptions }: RunOptions,
+  { errorOptions, tokenOptions }: RunOptions,
 ): HttpClient {
   const { injectedError } = errorOptions
+  const { expirySelectors, rejectedRole } = tokenOptions
   const checkingHttpClient = new TokenCheckingHttpClient(fakeSpotify, fakeTokens)
-  return injectedError === undefined
-    ? checkingHttpClient
-    : new FailingHttpClient(checkingHttpClient, injectedError)
+  const failingHttpClient =
+    injectedError === undefined
+      ? checkingHttpClient
+      : new FailingHttpClient(checkingHttpClient, injectedError)
+  const expiringHttpClient = new ExpiringHttpClient(failingHttpClient, fakeTokens, expirySelectors)
+  return rejectedRole === undefined
+    ? expiringHttpClient
+    : new RejectingHttpClient(expiringHttpClient, fakeTokens, rejectedRole)
+}
+
+function answeringFormClient(fakeTokens: FakeTokens, { refreshError }: TokenOptions): FormClient {
+  const tokenEndpoint = new FakeTokenEndpoint(fakeTokens)
+  return refreshError === undefined
+    ? tokenEndpoint
+    : new FailingFormClient(tokenEndpoint, refreshError)
 }
 
 export function simulatedSpotify(options: RunOptions, print: Print): SimulatedSpotify {
-  const { readingOptions, errorOptions } = options
+  const { readingOptions, errorOptions, tokenOptions } = options
   const clock = new SimulatedClock()
   const fakeSpotify = demoSpotify(readingOptions)
-  const fakeTokens = new FakeTokens(clock, 'kept')
+  const fakeTokens = new FakeTokens(clock, tokenOptions.refreshTokenUse)
   const httpClient = answeringHttpClient(fakeSpotify, fakeTokens, options)
-  const formClient = new FakeTokenEndpoint(fakeTokens)
+  const formClient = answeringFormClient(fakeTokens, tokenOptions)
   const { logsRequests } = readingOptions
   return {
     fakeSpotify,
