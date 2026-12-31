@@ -65,6 +65,11 @@ it needs no account. Its commands:
   `--pause-at <selector>` pauses the job as the user would, while that request is on its way, and
   `--then-resume` continues it. `--resume-after <s>` continues a job that paused, as in `snapshot`.
   `--destination-has "<name>"` gives DESTINATION an empty playlist of that name before the job starts.
+  `--reject-item "<playlist>":<position>` makes Spotify refuse every add to that playlist which holds the item at
+  that position, and `--reject-item <category>:<position>` every save of that category which holds it. The
+  categories have the same names as in `--select`, and positions start at 0.
+  `--then-retry-failed` tries the failed items of the last job again once it has finished, and prints the lines
+  of their playlists and categories again. `--accept-on-retry` makes Spotify accept the refused item by then.
 - `interrupt-everywhere` migrates the whole demo library once for each request and mode: it stops at that
   request, either before Spotify applies it or before its response arrives, continues with a fresh engine, and
   compares DESTINATION with an uninterrupted run. It prints every run that differs.
@@ -74,7 +79,7 @@ it needs no account. Its commands:
 
 `snapshot`, `plan` and `migrate` can also be told that a request fails. `<selector>` is the number of the
 request in the log, or `create:<n>`, `add:<n>` or `save:<n>` for the n-th playlist creation, add or library
-save, or `add:"<playlist>":<n>` for the n-th add to that playlist:
+save, `add:"<playlist>":<n>` for the n-th add to that playlist, or `retry:<n>` for the n-th write of the retry:
 
 - `--rate-limit-at <selector>` answers with a rate limit, and `--quota-at <selector>` with an exhausted quota.
   `--retry-after <s>` adds the waiting time Spotify may give.
@@ -101,6 +106,18 @@ a job continues, the engine first reads how many entries the playlist has, which
 It then sends the batch again, only the rest of it, or nothing. Any other number, or a part that is not the
 start of the batch, means that somebody edited the playlist: it stops with `edited-in-destination`, and nothing
 in it is deleted or overwritten.
+
+A batch can also be refused because of one item in it, with a `4xx` other than `401`, `403` and `429`. The engine
+then sends its two halves, one after the other, and splits a refused half again, until the refused item is
+alone. That item fails as `rejected-by-spotify`, with the status, and all the others are copied in their order.
+In a playlist it leaves a gap, which the comparison names instead of calling the later entries different. A
+playlist that cannot be created still pauses the job.
+
+A retry saves the failed library items again, and inserts each refused playlist entry at its own place. Before
+that, the engine reads how many entries the copy has, and after an uncertain insertion it reads them again. The
+same number means that the entry is missing, and one more, with the right item in that place, that it is there.
+Anything else means that somebody edited the playlist, so nothing is inserted. Entries that differ, and copies
+that were edited, are never retried.
 
 A job can stop at any request and continue from the last write that was confirmed. When the user pauses it, the
 request on its way finishes first, and so does the check after an uncertain write; then nothing more is sent.
