@@ -45,6 +45,10 @@ it needs no account. Its commands:
   `--select <list>` works as in `plan`, and `--then-select <list>` runs a second job that copies only what
   the first one did not. `--show-destination "<playlist>"` prints the copies with that name.
   `--log-requests`, `--change-during-read`, `--changes` and `--unavailable` work as in `snapshot`.
+  Three options change a copy just before it is read back, to see what the comparison says:
+  `--regional "<playlist>":<n>` turns its first tracks into other regional versions,
+  `--corrupt-destination "<playlist>":<position>` replaces the entry copied from that position, and
+  `--add-to-destination "<playlist>"` adds a track at the end.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
 
 The code has no comments: names, types and small functions explain it, and any other reasoning goes in

@@ -7,6 +7,7 @@ import { demoDestination } from '../../src/fake/demo-destination.ts'
 import { DestinationClient } from '../../src/spotify/destination-client.ts'
 import type { HttpClient } from '../../src/spotify/http-client.ts'
 import { MemoryMigrationStorage } from '../../src/storage/memory-migration-storage.ts'
+import { CHANGE_OPTIONS, type ChangeValues, destinationChanges } from './destination-changes.ts'
 import { destinationLines, jobLines } from './migrate-report.ts'
 import { READING_OPTIONS, type ReadingOptions, readingOptions } from './reading-options.ts'
 import { selectionFrom } from './selection-option.ts'
@@ -16,6 +17,7 @@ import { type Print, simulatedSpotify } from './simulated-spotify.ts'
 interface MigrateOptions {
   readonly readingOptions: ReadingOptions
   readonly selections: readonly string[]
+  readonly changeValues: ChangeValues
   readonly shownPlaylistName: string | undefined
 }
 
@@ -26,6 +28,7 @@ function migrateOptions(commandLine: readonly string[]): MigrateOptions {
     args: [...commandLine],
     options: {
       ...READING_OPTIONS,
+      ...CHANGE_OPTIONS,
       select: { type: 'string', default: 'all' },
       'then-select': { type: 'string' },
       'show-destination': { type: 'string' },
@@ -35,6 +38,7 @@ function migrateOptions(commandLine: readonly string[]): MigrateOptions {
   return {
     readingOptions: readingOptions(values),
     selections: laterSelect === undefined ? [select] : [select, laterSelect],
+    changeValues: values,
     shownPlaylistName: values['show-destination'],
   }
 }
@@ -60,7 +64,8 @@ async function runJobs(
 }
 
 export async function migrateReport(commandLine: readonly string[]): Promise<string> {
-  const { readingOptions, selections, shownPlaylistName } = migrateOptions(commandLine)
+  const { readingOptions, selections, changeValues, shownPlaylistName } =
+    migrateOptions(commandLine)
   const lines: string[] = []
   const print: Print = (line) => lines.push(line)
   const { fakeSpotify, httpClient } = simulatedSpotify(readingOptions, print)
@@ -68,6 +73,10 @@ export async function migrateReport(commandLine: readonly string[]): Promise<str
   const jobs = selections.map(
     (text) => migrationPlan(snapshot, selectionFrom(text, snapshot.playlists)).playlists,
   )
+  const copiedPlaylists = jobs.flat().filter((playlist) => playlist.kind === 'to-copy')
+  for (const { playlistName, entriesChange } of destinationChanges(changeValues, copiedPlaylists)) {
+    fakeSpotify.changeBeforeReadBack(playlistName, entriesChange)
+  }
   await runJobs(jobs, httpClient, print)
   if (shownPlaylistName !== undefined) {
     lines.push(...destinationLines(fakeSpotify.destinationPlaylists(), shownPlaylistName))
