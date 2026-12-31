@@ -1,14 +1,7 @@
-import type { FakeTokens } from '../../src/fake/fake-tokens.ts'
-import type { Clock } from '../../src/spotify/clock.ts'
 import type { FormClient, FormRequest } from '../../src/spotify/form-client.ts'
 import { type HttpResponse, NetworkError } from '../../src/spotify/http-client.ts'
 import { optionalField } from '../../src/spotify/json-fields.ts'
-
-export interface RefreshLog {
-  readonly fakeTokens: FakeTokens
-  readonly clock: Clock
-  readonly print: (line: string) => void
-}
+import type { RequestLog } from './request-log.ts'
 
 function responseText({ status, body }: HttpResponse): string {
   const reason = optionalField(body, 'error')
@@ -17,15 +10,15 @@ function responseText({ status, body }: HttpResponse): string {
 
 export class LoggingFormClient implements FormClient {
   private readonly formClient: FormClient
-  private readonly refreshLog: RefreshLog
+  private readonly requestLog: RequestLog
 
-  constructor(formClient: FormClient, refreshLog: RefreshLog) {
+  constructor(formClient: FormClient, requestLog: RequestLog) {
     this.formClient = formClient
-    this.refreshLog = refreshLog
+    this.requestLog = requestLog
   }
 
   async post(request: FormRequest): Promise<HttpResponse> {
-    const startedAt = this.refreshLog.clock.now()
+    const startedAt = this.requestLog.clock.now()
     try {
       const response = await this.formClient.post(request)
       this.printRefresh(request, startedAt, responseText(response))
@@ -39,7 +32,7 @@ export class LoggingFormClient implements FormClient {
   }
 
   private printRefresh({ form }: FormRequest, startedAt: number, outcome: string): void {
-    const { fakeTokens, print } = this.refreshLog
+    const { fakeTokens, print } = this.requestLog
     const owner = fakeTokens.refreshTokenOwner(form['refresh_token'] ?? '')
     const ownerText =
       owner === null

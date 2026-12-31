@@ -1,4 +1,4 @@
-import type { Clock } from '../../src/spotify/clock.ts'
+import { ACCOUNT_REQUEST } from '../../src/spotify/account-ids.ts'
 import {
   type HttpClient,
   type HttpRequest,
@@ -7,6 +7,7 @@ import {
 } from '../../src/spotify/http-client.ts'
 import { field } from '../../src/spotify/json-fields.ts'
 import { RequestCounter } from './request-counter.ts'
+import type { RequestLog } from './request-log.ts'
 
 function uriCount(searchParams: URLSearchParams, body: unknown): number {
   const uris = body === undefined ? searchParams.get('uris')?.split(',') : field(body, 'uris')
@@ -19,20 +20,22 @@ function contentText(searchParams: URLSearchParams, body: unknown): string {
   return body === undefined ? countText : `${countText}  ${JSON.stringify(body)}`
 }
 
+function apiPath(url: string): string {
+  return new URL(url).pathname.replace(/^\/v1/, '')
+}
+
 export class LoggingHttpClient implements HttpClient {
   private readonly httpClient: HttpClient
-  private readonly clock: Clock
-  private readonly print: (line: string) => void
+  private readonly requestLog: RequestLog
   private readonly requestCounter = new RequestCounter()
 
-  constructor(httpClient: HttpClient, clock: Clock, print: (line: string) => void) {
+  constructor(httpClient: HttpClient, requestLog: RequestLog) {
     this.httpClient = httpClient
-    this.clock = clock
-    this.print = print
+    this.requestLog = requestLog
   }
 
   async send(request: HttpRequest): Promise<HttpResponse> {
-    const startedAt = this.clock.now()
+    const startedAt = this.requestLog.clock.now()
     try {
       const response = await this.requestCounter.follow(request, () =>
         this.httpClient.send(request),
@@ -47,14 +50,17 @@ export class LoggingHttpClient implements HttpClient {
     }
   }
 
-  private printRequest(
-    { method, url, body }: HttpRequest,
-    startedAt: number,
-    outcome: string,
-  ): void {
-    const { pathname, search, searchParams } = new URL(url)
-    const target = pathname.replace(/^\/v1/, '') + decodeURIComponent(search)
-    const start = `#${this.requestCounter.requestNumber()}  ${startedAt} ms  ${method} ${target}`
-    this.print(`${start}${contentText(searchParams, body)}  ${outcome}`)
+  private printRequest(request: HttpRequest, startedAt: number, outcome: string): void {
+    const { method, url, body } = request
+    const { search, searchParams } = new URL(url)
+    const target = `${method} ${apiPath(url)}${decodeURIComponent(search)}`
+    const content = `${this.accountText(request)}${contentText(searchParams, body)}`
+    const requestNumber = this.requestCounter.requestNumber()
+    this.requestLog.print(`#${requestNumber}  ${startedAt} ms  ${target}${content}  ${outcome}`)
+  }
+
+  private accountText({ url, accessToken }: HttpRequest): string {
+    const isAccountRequest = apiPath(url) === ACCOUNT_REQUEST.path
+    return isAccountRequest ? ` (${this.requestLog.fakeTokens.accountRole(accessToken)})` : ''
   }
 }
