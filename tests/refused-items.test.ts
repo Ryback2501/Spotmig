@@ -42,7 +42,7 @@ describe('sim migrate --reject-item in a playlist', () => {
     expect(additionSizes(lines)).toEqual([
       100, 50, 50, 25, 13, 7, 6, 3, 2, 1, 1, 1, 3, 12, 25, 100, 48,
     ])
-    expect(additions(lines).filter(({ outcome }) => outcome === '400')).toHaveLength(7)
+    expect(additions(lines).filter(({ outcome }) => outcome === '400')).toHaveLength(8)
     expect(printedLines(lines).slice(0, 4)).toEqual([...REFUSED_LINES, 'Road trip: 247 entries'])
     expect(shownItems(lines)).toEqual(completeItems.toSpliced(57, 1))
   })
