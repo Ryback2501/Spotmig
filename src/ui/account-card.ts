@@ -39,7 +39,7 @@ export class AccountCard {
   show(state: CardState): void {
     this.state = state
     this.statusLine.textContent = this.statusText()
-    this.statusLine.classList.toggle('is-refused', state.status === 'same-account')
+    this.statusLine.classList.toggle('is-error', state.status === 'same-account')
     this.connectButton.ariaDisabled = state.status === 'connecting' ? 'true' : null
     this.connectButton.hidden = state.status === 'connected'
   }

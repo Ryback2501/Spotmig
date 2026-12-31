@@ -177,7 +177,7 @@ button[aria-disabled='true'] {
   color: var(--primary-text);
 }
 
-.panel .account-status.is-refused {
+.panel .is-error {
   color: var(--error);
 }
 

@@ -39,6 +39,7 @@ export const ENGLISH = {
   'snapshot.list.label': 'Already read',
   'snapshot.review': 'Continue to the review',
   'snapshot.download': 'Download the snapshot',
+  'snapshot.downloadFailed': 'The snapshot could not be downloaded ({message}). Try again.',
   'review.heading': 'Review',
   'review.explanation': 'You will choose here what to copy. This part is not ready yet.',
   'row.playlist': 'Playlist',

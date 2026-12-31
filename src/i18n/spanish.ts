@@ -41,6 +41,8 @@ export const SPANISH: Dictionary = {
   'snapshot.list.label': 'Ya leído',
   'snapshot.review': 'Continuar a la revisión',
   'snapshot.download': 'Descargar la lectura',
+  'snapshot.downloadFailed':
+    'No se ha podido descargar la lectura ({message}). Inténtalo de nuevo.',
   'review.heading': 'Revisión',
   'review.explanation': 'Aquí elegirás qué copiar. Esta parte todavía no está lista.',
   'row.playlist': 'Playlist',
