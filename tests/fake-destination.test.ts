@@ -149,6 +149,16 @@ describe('FakeSpotify reading a playlist of DESTINATION back', () => {
     expect(unknownPlaylist).toMatchObject({ status: 404, body: { error: { reason: 'not-found' } } })
   })
 
+  it.each(['PUT', 'DELETE'] as const)('answers no %s on its items', async (method) => {
+    const fakeSpotify = smallSpotify()
+    const path = await newPlaylistPath(fakeSpotify, 'Mix', uris)
+
+    const response = await send(fakeSpotify, [method, path], { uris: [] })
+
+    expect(response).toMatchObject({ status: 404, body: { error: { reason: 'not-found' } } })
+    expect(fakeSpotify.destinationPlaylists()[0]?.entries).toHaveLength(3)
+  })
+
   it('makes each change once, just before the playlist with that name is first read', async () => {
     const fakeSpotify = smallSpotify()
     fakeSpotify.changeBeforeReadBack('Mix', (entries) => entries.slice(1))

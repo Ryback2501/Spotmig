@@ -40,12 +40,12 @@ export class FakeDestination {
     }
     const [, playlistId] = /^\/playlists\/([^/]+)\/items$/.exec(path) ?? []
     const playlist = this.currentPlaylists.find(({ id }) => id === playlistId)
-    if (playlist === undefined) {
+    if (playlist === undefined || (method !== 'GET' && method !== 'POST')) {
       return refusal(404, 'not-found')
     }
-    return method === 'POST'
-      ? this.additionResponse(playlist, listField(body, 'uris'))
-      : this.itemsResponse(playlist, url)
+    return method === 'GET'
+      ? this.itemsResponse(playlist, url)
+      : this.additionResponse(playlist, listField(body, 'uris'))
   }
 
   private playlistsResponse(url: URL): HttpResponse {
