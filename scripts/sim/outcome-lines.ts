@@ -45,6 +45,8 @@ export function outcomeLines(outcome: JobOutcome): readonly string[] {
       return []
     case 'paused':
       return [`State: ${stateText(outcome.pause)}`]
+    case 'version-refused':
+      return ['Resume refused: saved-by-newer-version']
     case 'refused':
       return [`Resume refused: not before ${outcome.notBefore} ms`]
     case 'accounts-refused':
