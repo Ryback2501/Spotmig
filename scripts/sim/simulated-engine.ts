@@ -11,12 +11,12 @@ import type { SimulatedRun } from './simulated-run.ts'
 
 const DEMO_CLIENT_ID = 'demo-client-id'
 
-function signedInAccount(
-  { spotify, tokenStorageByRole }: SimulatedRun,
+export function signedInAccount(
+  { spotify, jobStorage, tokenStorageByRole }: SimulatedRun,
   role: Role,
-  storedWait: StoredWait,
+  waitClock = spotify.clock,
 ): SignedInAccount {
-  const requestRetries = new RequestRetries(storedWait, seededRandom())
+  const requestRetries = new RequestRetries(new StoredWait(waitClock, jobStorage), seededRandom())
   const tokenRefresh = new TokenRefresh(spotify.formClient, DEMO_CLIENT_ID, requestRetries)
   return new SignedInAccount(tokenStorageByRole[role], tokenRefresh, spotify.clock)
 }
@@ -28,7 +28,7 @@ export function engineHttpClient(
 ): AccountHttpClient {
   const { spotify, jobStorage } = simulatedRun
   const storedWait = new StoredWait(waitClock, jobStorage)
-  const account = signedInAccount(simulatedRun, role, storedWait)
+  const account = signedInAccount(simulatedRun, role, waitClock)
   const signedInHttpClient = new SignedInHttpClient(spotify.httpClient, account)
   return new RetryingHttpClient(signedInHttpClient, storedWait, seededRandom())
 }

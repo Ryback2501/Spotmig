@@ -1,6 +1,7 @@
 import { forbiddenReport } from './forbidden-command.ts'
 import { migrateReport } from './migrate-command.ts'
 import { planReport } from './plan-command.ts'
+import { refreshRaceReport } from './refresh-race-command.ts'
 import { snapshotReport } from './snapshot-command.ts'
 
 type Command = (commandLine: readonly string[]) => Promise<string>
@@ -10,6 +11,7 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
   ['plan', planReport],
   ['migrate', migrateReport],
   ['forbidden', forbiddenReport],
+  ['refresh-race', refreshRaceReport],
 ])
 
 export async function simulationReport(commandLine: readonly string[]): Promise<string> {

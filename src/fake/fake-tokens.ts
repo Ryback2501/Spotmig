@@ -2,7 +2,7 @@ import type { Clock } from '../spotify/clock.ts'
 import type { Role } from '../spotify/spotify-request.ts'
 import type { AccountTokens } from '../spotify/token-storage.ts'
 
-const ACCESS_TOKEN_LIFETIME_SECONDS = 3600
+export const ACCESS_TOKEN_LIFETIME_SECONDS = 3600
 
 interface FakeSignIn {
   readonly role: Role
