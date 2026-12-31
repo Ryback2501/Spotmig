@@ -79,6 +79,14 @@ describe('sim migrate --progress', () => {
     ).not.toContain('finished')
   })
 
+  it('prints the same figures only once', async () => {
+    const lines = await linesOf('migrate', '--progress')
+
+    expect(lines.filter((line) => line === 'Focus: 12 migrated, 0 skipped of 12 · 100%')).toEqual([
+      'Focus: 12 migrated, 0 skipped of 12 · 100%',
+    ])
+  })
+
   it('shows every playlist and category as its own step', async () => {
     const lines = await linesOf('migrate', '--progress')
 
