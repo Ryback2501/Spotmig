@@ -125,6 +125,20 @@ describe('PlaylistInsertion', () => {
     expect(namesInCopy(fakeSpotify)).toEqual(NAMES)
   })
 
+  it('does not take a refused check for a refused entry', async () => {
+    const { insertion, copy, entries, fakeSpotify, httpClient } = await preparedInsertion(
+      [1, 3],
+      ['confirmed', 'response lost'],
+    )
+    httpClient.statusByReadNumber.set(2, 404)
+    await expect(insertion.insertRefusedEntries(copy, entries)).rejects.toThrow(/GET.*404/)
+
+    expect(await insertion.insertRefusedEntries(copy, entries)).toBeNull()
+
+    expect(httpClient.additionSizes).toEqual([1, 1])
+    expect(namesInCopy(fakeSpotify)).toEqual(NAMES)
+  })
+
   it('goes on after an interruption that hid an applied insertion', async () => {
     const { insertion, copy, entries, fakeSpotify, httpClient, migrationStorage, progress } =
       await preparedInsertion([1, 3])

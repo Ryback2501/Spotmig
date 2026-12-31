@@ -95,6 +95,29 @@ describe('FailedItemsRetry', () => {
     ])
   })
 
+  it('still reports an entry that differed when the copy was edited since', async () => {
+    const { failedItemsRetry, editedPlaylists, fakeSpotify, job, migration, migrationStorage } =
+      await migratedJob([], [])
+    const playlists = [playlistToCopy('Rock', SONG_NAMES.map(songEntry))]
+    fakeSpotify.refuseAddition('Rock', REFUSED_URI)
+    fakeSpotify.changeBeforeReadBack('Rock', (entries) => entries.with(0, trackEntry('x')))
+    await migration.run({ ...job, playlists }, 'fast')
+    fakeSpotify.editDestination('Rock', (entries) => [...entries, trackEntry('y')])
+
+    await expect(failedItemsRetry.run({ ...job, playlists }, 'fast')).rejects.toThrow(
+      ChoiceNeededError,
+    )
+    await Promise.all(playlists.map((playlist) => editedPlaylists.skip(playlist)))
+
+    expect(await migrationStorage.playlistVerification('Rock')).toMatchObject({
+      status: 'left-edited',
+      failedEntries: [
+        { position: 0, reason: 'differs-in-destination' },
+        { position: 1, reason: 'rejected-by-spotify' },
+      ],
+    })
+  })
+
   it('makes the fresh copy that was chosen for an edited one', async () => {
     const { failedItemsRetry, editedPlaylists, fakeSpotify, job, playlists } = await migratedJob(
       ['Rock'],

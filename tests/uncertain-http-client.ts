@@ -18,6 +18,7 @@ export type AdditionFate =
 export class UncertainHttpClient implements HttpClient {
   readonly additionSizes: number[] = []
   readonly readUrls: string[] = []
+  readonly statusByReadNumber = new Map<number, number>()
   private readonly fakeSpotify: FakeSpotify
   private readonly additionFates: readonly AdditionFate[]
 
@@ -32,6 +33,10 @@ export class UncertainHttpClient implements HttpClient {
     }
     if (request.method === 'GET' && request.url.includes('/items')) {
       this.readUrls.push(request.url)
+      const status = this.statusByReadNumber.get(this.readUrls.length)
+      if (status !== undefined) {
+        return Promise.resolve({ status, body: {} })
+      }
     }
     return this.fakeSpotify.send(request)
   }

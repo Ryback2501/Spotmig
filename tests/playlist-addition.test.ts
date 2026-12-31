@@ -313,6 +313,20 @@ describe('PlaylistAddition with a refused item', () => {
     expect(copiedNames(fakeSpotify)).toEqual(names)
   })
 
+  it('sends nothing twice when the check of an uncertain batch is refused', async () => {
+    const names = songNames(4)
+    const { addition, copy, entries, httpClient, fakeSpotify } = await preparedAddition(names, [
+      'response lost',
+    ])
+    httpClient.statusByReadNumber.set(1, 404)
+
+    await expect(addition.start(copy, entries)).rejects.toThrow(/GET.*404/)
+    expect(await addition.resume(copy, entries)).toBeNull()
+
+    expect(httpClient.additionSizes).toEqual([4])
+    expect(copiedNames(fakeSpotify)).toEqual(names)
+  })
+
   it('continues with the halves that were left when it is resumed', async () => {
     const names = songNames(110)
     const { addition, copy, entries, httpClient, fakeSpotify } = await preparedAddition(names, [

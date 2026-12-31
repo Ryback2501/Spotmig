@@ -19,6 +19,7 @@ interface SentRequest {
 class LibraryHttpClient implements HttpClient {
   readonly requests: SentRequest[] = []
   readonly refusedUris = new Set<string>()
+  readonly forbiddenUris = new Set<string>()
   readonly unsavedUris: Set<string>
   private readonly clock: SimulatedClock
 
@@ -33,6 +34,9 @@ class LibraryHttpClient implements HttpClient {
     this.requests.push({ target: `${method} ${pathname}`, uris, sentAt: this.clock.now() })
     if (method === 'PUT' && uris.some((sentUri) => this.refusedUris.has(sentUri))) {
       return Promise.resolve({ status: 400, body: {} })
+    }
+    if (uris.some((sentUri) => this.forbiddenUris.has(sentUri))) {
+      return Promise.resolve({ status: 403, body: {} })
     }
     const body = method === 'GET' ? uris.map((uri) => !this.unsavedUris.has(uri)) : null
     return Promise.resolve({ status: 200, body })
@@ -309,6 +313,26 @@ describe('LibraryMigration retrying failed items', () => {
       savedCount: 2,
       failedItems: [{ position: 1, reason: 'rejected-by-spotify' }],
     })
+  })
+
+  it('continues a paused retry after the last confirmed save', async () => {
+    const { httpClient, migrationStorage, migration } = preparedMigration()
+    const songUris = [2, 1, 0].map((position) => uri('likedSongs', position))
+    songUris.forEach((songUri) => httpClient.refusedUris.add(songUri))
+    const categories = [plannedCategory('likedSongs', 3)]
+    await migration.run(categories, 'exact')
+    httpClient.refusedUris.clear()
+    httpClient.forbiddenUris.add(uri('likedSongs', 1))
+    const earlierRequestCount = httpClient.requests.length
+    await expect(migration.retryFailedItems(categories, 'exact')).rejects.toThrow('403')
+    httpClient.forbiddenUris.clear()
+
+    await migration.retryFailedItems(categories, 'exact')
+
+    const [first, second, third] = songUris
+    const sentUris = httpClient.requests.slice(earlierRequestCount).flatMap(({ uris }) => uris)
+    expect(sentUris).toEqual([first, second, second, third])
+    expect(await migrationStorage.categoryResult('likedSongs')).toMatchObject({ savedCount: 3 })
   })
 
   it('saves failed songs one by one in exact order', async () => {
