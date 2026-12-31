@@ -1,26 +1,27 @@
 import { ObservedSnapshotStorage } from '../../src/engine/observed-snapshot-storage.ts'
-import type { JobOutcome } from '../../src/engine/pausable-job.ts'
-import type { ProgressListener } from '../../src/engine/progress-update.ts'
 import { SnapshotProgress } from '../../src/engine/snapshot-progress.ts'
+import type { SnapshotStorage } from '../../src/engine/snapshot-storage.ts'
 import {
   sourceSnapshot,
   type SourceSnapshot,
   takeSourceSnapshot,
 } from '../../src/engine/source-snapshot.ts'
-import { MemorySnapshotStorage } from '../../src/storage/memory-snapshot-storage.ts'
+import type { SimulatedOutcome } from './outcome-lines.ts'
 import type { SimulatedJob } from './simulated-job.ts'
+import type { SimulatedRun } from './simulated-run.ts'
 
 export class SimulatedSnapshot {
   private readonly simulatedJob: SimulatedJob
-  private readonly snapshotStorage = new MemorySnapshotStorage()
+  private readonly snapshotStorage: SnapshotStorage
   private readonly snapshotProgress: SnapshotProgress
 
-  constructor(simulatedJob: SimulatedJob, progressListener: ProgressListener) {
+  constructor(simulatedJob: SimulatedJob, { jobStore, progressListener }: SimulatedRun) {
     this.simulatedJob = simulatedJob
+    this.snapshotStorage = jobStore.snapshotStorage
     this.snapshotProgress = new SnapshotProgress(this.snapshotStorage, progressListener)
   }
 
-  take(): Promise<JobOutcome> {
+  take(): Promise<SimulatedOutcome> {
     const observedStorage = new ObservedSnapshotStorage(this.snapshotStorage, this.snapshotProgress)
     return this.simulatedJob.run({
       jobProgress: this.snapshotProgress,

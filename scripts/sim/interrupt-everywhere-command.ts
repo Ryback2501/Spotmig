@@ -1,28 +1,28 @@
 import { parseArgs } from 'node:util'
 
 import { migrationPlan } from '../../src/engine/migration-plan.ts'
-import type { JobOutcome } from '../../src/engine/pausable-job.ts'
 import { type DestinationContent, destinationDifference } from './destination-difference.ts'
 import type { Interruption, InterruptionMode } from './interruption-point.ts'
-import { outcomeLines } from './outcome-lines.ts'
-import { RUN_OPTIONS, runOptions } from './run-options.ts'
+import { outcomeLines, type SimulatedOutcome } from './outcome-lines.ts'
+import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
 import { selectionFrom } from './selection-option.ts'
 import { SimulatedJob } from './simulated-job.ts'
 import { SimulatedMigration } from './simulated-migration.ts'
 import { type SimulatedRun, simulatedRun } from './simulated-run.ts'
 import { SimulatedSnapshot } from './simulated-snapshot.ts'
+import { STORE_OPTIONS } from './storage-options.ts'
 
 const MODES: readonly InterruptionMode[] = ['not applied', 'applied without a response']
 
 interface FinalState {
-  readonly outcome: JobOutcome
+  readonly outcome: SimulatedOutcome
   readonly content: DestinationContent
   readonly requestCount: number
 }
 
-async function migrateEverything(run: SimulatedRun): Promise<JobOutcome> {
+async function migrateEverything(run: SimulatedRun): Promise<SimulatedOutcome> {
   const simulatedJob = new SimulatedJob(run)
-  const simulatedSnapshot = new SimulatedSnapshot(simulatedJob, run.progressListener)
+  const simulatedSnapshot = new SimulatedSnapshot(simulatedJob, run)
   const snapshotOutcome = await simulatedSnapshot.take()
   if (snapshotOutcome.status !== 'finished') {
     return snapshotOutcome
@@ -32,9 +32,8 @@ async function migrateEverything(run: SimulatedRun): Promise<JobOutcome> {
   return new SimulatedMigration(run, simulatedJob, { likedOrder: 'fast' }).run([job])
 }
 
-async function finalState(interruption?: Interruption): Promise<FinalState> {
-  const { values } = parseArgs({ args: [], options: RUN_OPTIONS })
-  const run = simulatedRun(runOptions(values), () => undefined, { interruption })
+async function finalState(options: RunOptions, interruption?: Interruption): Promise<FinalState> {
+  const run = await simulatedRun(options, () => undefined, { interruption })
   const outcome = await migrateEverything(run)
   const { fakeSpotify } = run.spotify
   const content = {
@@ -52,11 +51,12 @@ function differenceText(expectedContent: DestinationContent, state: FinalState):
 
 async function differenceLinesAt(
   number: number,
+  options: RunOptions,
   expectedContent: DestinationContent,
 ): Promise<readonly string[]> {
   const lines: string[] = []
   for (const mode of MODES) {
-    const state = await finalState({ selector: { kind: 'any', number }, mode })
+    const state = await finalState(options, { selector: { kind: 'any', number }, mode })
     const difference = differenceText(expectedContent, state)
     if (difference !== null) {
       lines.push(`Request ${number}, ${mode}: ${difference}`)
@@ -65,11 +65,14 @@ async function differenceLinesAt(
   return lines
 }
 
-export async function interruptEverywhereReport(): Promise<string> {
-  const { content: expectedContent, requestCount } = await finalState()
+export async function interruptEverywhereReport(commandLine: readonly string[]): Promise<string> {
+  const { values: storeValues } = parseArgs({ args: [...commandLine], options: STORE_OPTIONS })
+  const { values } = parseArgs({ args: [], options: RUN_OPTIONS })
+  const options = runOptions({ ...values, ...storeValues })
+  const { content: expectedContent, requestCount } = await finalState(options)
   const differenceLines: string[] = []
   for (let number = 1; number <= requestCount; number += 1) {
-    differenceLines.push(...(await differenceLinesAt(number, expectedContent)))
+    differenceLines.push(...(await differenceLinesAt(number, options, expectedContent)))
   }
   const runCount = requestCount * MODES.length
   const result =

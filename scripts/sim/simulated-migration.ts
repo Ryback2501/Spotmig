@@ -3,12 +3,12 @@ import { finalReport } from '../../src/engine/final-report.ts'
 import type { LikedOrder } from '../../src/engine/library-migration.ts'
 import { MigrationProgress } from '../../src/engine/migration-progress.ts'
 import type { MigrationJob } from '../../src/engine/migration.ts'
+import type { MigrationStorage } from '../../src/engine/migration-storage.ts'
 import { ObservedMigrationStorage } from '../../src/engine/observed-migration-storage.ts'
-import type { JobOutcome } from '../../src/engine/pausable-job.ts'
 import { UserPause } from '../../src/spotify/user-pause.ts'
-import { MemoryMigrationStorage } from '../../src/storage/memory-migration-storage.ts'
 import type { DestinationChange } from './destination-changes.ts'
 import { type MigrationParts, migrationParts } from './migration-parts.ts'
+import type { SimulatedOutcome } from './outcome-lines.ts'
 import { newLines, processedLines, processedWork } from './processed-work.ts'
 import { type ReportOptions, writeReport } from './report-options.ts'
 import type { RetryOptions } from './retry-options.ts'
@@ -26,7 +26,7 @@ interface MigrationChoices {
 
 type JobRun = (parts: MigrationParts) => Promise<void>
 
-function waitsForChoice(outcome: JobOutcome): boolean {
+function waitsForChoice(outcome: SimulatedOutcome): boolean {
   return outcome.status === 'paused' && outcome.pause.state === 'waiting-for-choice'
 }
 
@@ -34,8 +34,8 @@ export class SimulatedMigration {
   private readonly simulatedRun: SimulatedRun
   private readonly simulatedJob: SimulatedJob
   private readonly migrationChoices: MigrationChoices
-  private readonly migrationStorage = new MemoryMigrationStorage()
-  private readonly editedPlaylists = new EditedPlaylists(this.migrationStorage)
+  private readonly migrationStorage: MigrationStorage
+  private readonly editedPlaylists: EditedPlaylists
   private readonly migrationProgress: MigrationProgress
 
   constructor(
@@ -44,6 +44,8 @@ export class SimulatedMigration {
     migrationChoices: MigrationChoices,
   ) {
     this.simulatedRun = simulatedRun
+    this.migrationStorage = simulatedRun.jobStore.migrationStorage
+    this.editedPlaylists = new EditedPlaylists(this.migrationStorage)
     this.migrationProgress = new MigrationProgress(
       this.migrationStorage,
       simulatedRun.progressListener,
@@ -52,7 +54,7 @@ export class SimulatedMigration {
     this.migrationChoices = migrationChoices
   }
 
-  async run(jobs: readonly MigrationJob[]): Promise<JobOutcome> {
+  async run(jobs: readonly MigrationJob[]): Promise<SimulatedOutcome> {
     for (const job of jobs) {
       const outcome = await this.migrate(job)
       if (outcome.status !== 'finished') {
@@ -66,7 +68,7 @@ export class SimulatedMigration {
       : { status: 'finished' }
   }
 
-  private async migrate(job: MigrationJob): Promise<JobOutcome> {
+  private async migrate(job: MigrationJob): Promise<SimulatedOutcome> {
     const { print } = this.simulatedRun
     const { likedOrder } = this.migrationChoices
     await this.migrationProgress.start(job)
@@ -83,7 +85,10 @@ export class SimulatedMigration {
     return outcome
   }
 
-  private async retry(job: MigrationJob, { acceptsOnRetry }: RetryOptions): Promise<JobOutcome> {
+  private async retry(
+    job: MigrationJob,
+    { acceptsOnRetry }: RetryOptions,
+  ): Promise<SimulatedOutcome> {
     const { spotify, print } = this.simulatedRun
     const { likedOrder } = this.migrationChoices
     spotify.runPhase.startRetry()
@@ -107,7 +112,7 @@ export class SimulatedMigration {
     return outcome
   }
 
-  private async report(job: MigrationJob, outcome: JobOutcome): Promise<void> {
+  private async report(job: MigrationJob, outcome: SimulatedOutcome): Promise<void> {
     const { reportOptions } = this.migrationChoices
     if (reportOptions !== undefined && outcome.status === 'finished') {
       const report = await finalReport(job, this.migrationStorage)
@@ -115,7 +120,7 @@ export class SimulatedMigration {
     }
   }
 
-  private async runWithChoices(job: MigrationJob, jobRun: JobRun): Promise<JobOutcome> {
+  private async runWithChoices(job: MigrationJob, jobRun: JobRun): Promise<SimulatedOutcome> {
     const { editChoice } = this.migrationChoices
     let outcome = await this.runResumably(jobRun)
     while (editChoice !== undefined && waitsForChoice(outcome)) {
@@ -133,7 +138,7 @@ export class SimulatedMigration {
     }
   }
 
-  private runResumably(jobRun: JobRun): Promise<JobOutcome> {
+  private runResumably(jobRun: JobRun): Promise<SimulatedOutcome> {
     return this.simulatedJob.run({
       jobProgress: this.migrationProgress,
       attempt: (engine) => engine.reportedJob.run(() => jobRun(this.partsWith(engine))),

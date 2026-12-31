@@ -1,14 +1,13 @@
-import type { JobStorage } from '../../src/engine/job-storage.ts'
 import type { ProgressListener } from '../../src/engine/progress-update.ts'
 import { demoAccount } from '../../src/fake/demo-account.ts'
 import { demoDestination } from '../../src/fake/demo-destination.ts'
 import type { FakeAccount } from '../../src/fake/fake-account.ts'
 import type { Role } from '../../src/spotify/spotify-request.ts'
 import type { TokenStorage } from '../../src/spotify/token-storage.ts'
-import { MemoryJobStorage } from '../../src/storage/memory-job-storage.ts'
 import { MemoryTokenStorage } from '../../src/storage/memory-token-storage.ts'
 import { InterruptingClock } from './interrupting-clock.ts'
 import { type Interruption, InterruptionPoint } from './interruption-point.ts'
+import { type JobStore, openedJobStore } from './job-store.ts'
 import { PausePoint } from './pause-point.ts'
 import { progressLines } from './progress-lines.ts'
 import type { RequestSelector } from './request-counter.ts'
@@ -17,7 +16,7 @@ import { type Print, type SimulatedSpotify, simulatedSpotify } from './simulated
 
 export interface SimulatedRun {
   readonly spotify: SimulatedSpotify
-  readonly jobStorage: JobStorage
+  readonly jobStore: JobStore
   readonly tokenStorageByRole: Readonly<Record<Role, TokenStorage>>
   readonly interruptionPoint: InterruptionPoint
   readonly interruptingClock: InterruptingClock | undefined
@@ -41,17 +40,22 @@ export async function signInAgain(
   await tokenStorageByRole[role].saveTokens(spotify.fakeTokens.signIn(role, accessToken))
 }
 
+export async function printRecords({ jobStore, print }: SimulatedRun): Promise<void> {
+  const recordLines = (await jobStore.simulatedDatabase?.recordLines()) ?? []
+  recordLines.forEach(print)
+}
+
 function progressPrinter(print: Print): ProgressListener {
   return (update) => {
     progressLines(update).forEach(print)
   }
 }
 
-export function simulatedRun(
+export async function simulatedRun(
   options: RunOptions,
   print: Print,
   { interruption, isInterruptedDuringWait = false, pauseSelector }: RunStops = {},
-): SimulatedRun {
+): Promise<SimulatedRun> {
   const spotify = simulatedSpotify(options, print)
   const source = demoAccount()
   const destination = options.usesSameAccount ? source : demoDestination()
@@ -59,7 +63,7 @@ export function simulatedRun(
     new MemoryTokenStorage(role, spotify.fakeTokens.signIn(role, accessToken))
   return {
     spotify,
-    jobStorage: new MemoryJobStorage(),
+    jobStore: await openedJobStore(options.storeKind),
     tokenStorageByRole: {
       SOURCE: signInAccount('SOURCE', source.accessToken),
       DESTINATION: signInAccount('DESTINATION', destination.accessToken),
