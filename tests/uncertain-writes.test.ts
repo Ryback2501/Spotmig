@@ -150,9 +150,12 @@ describe('sim migrate --interrupt-at', () => {
   })
 
   it('goes on with the library after an interruption at a save', async () => {
-    const lines = await linesOf('migrate', '--select', 'albums', '--interrupt-at', 'save:1')
+    const lines = await linesOf('migrate', '--select', 'liked', '--interrupt-at', 'save:1')
 
-    expect(lines.slice(1)).toEqual(['Albums: 30 saved, 0 skipped, 0 failed'])
+    expect(lines).toEqual([
+      'Interrupted after request save:1: a fresh engine continues',
+      'Liked Songs: 119 saved, 1 skipped, 0 failed',
+    ])
   })
 
   it('takes the playlist name without its quotes too', async () => {
