@@ -1,7 +1,7 @@
+import { ADDED_ENTRIES_LIMIT } from './destination-requests.ts'
 import { migratableCount, type SnapshotEntry } from './snapshot-entries.ts'
 import type { CategoryName } from './source-snapshot.ts'
 
-const PLAYLIST_REQUEST_LIMIT = 100
 const LIBRARY_REQUEST_LIMIT = 40
 const CHECKED_CATEGORY_NAMES: ReadonlySet<CategoryName> = new Set([
   'podcasts',
@@ -16,7 +16,7 @@ export interface RequestEstimate {
 
 export function playlistRequestEstimate(entries: readonly SnapshotEntry[]): RequestEstimate {
   const creationCount = 1
-  const addCount = Math.ceil(migratableCount(entries) / PLAYLIST_REQUEST_LIMIT)
+  const addCount = Math.ceil(migratableCount(entries) / ADDED_ENTRIES_LIMIT)
   const verificationReadCount = addCount
   const requestCount = creationCount + addCount + verificationReadCount
   return { fast: requestCount, exactOrder: requestCount }
