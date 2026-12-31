@@ -171,6 +171,15 @@ describe('MigrationProgress for an edited playlist', () => {
     ])
   })
 
+  it('is still part of a job that starts while the choice is pending', async () => {
+    const { progress, updates } = await editedPlaylist()
+
+    await progress.start({ ...JOB, categories: [] })
+    await progress.report(RUNNING)
+
+    expect(shownFigures(updates).at(-1)).toEqual({ job: [5, 0, 0, 10], step: null })
+  })
+
   it('counts the rest as failed after Skip', async () => {
     const { editedPlaylists, progress, updates } = await editedPlaylist()
 
@@ -298,6 +307,25 @@ describe('MigrationProgress of a job', () => {
     await progress.report(RUNNING)
 
     expect(shownFigures(updates).at(-1)).toEqual({ job: [0, 0, 0, 13], step: null })
+  })
+
+  it('adds what a retry repeats from an earlier job', async () => {
+    const { observedStorage, progress, updates } = await startedProgress()
+    const refusedEntries = [refusedAt(0)]
+    const addition = { ...NOTHING_ADDED, confirmedCount: 7, refusedEntries }
+    await observedStorage.saveAdditionProgress('Rock', addition)
+    await observedStorage.markPlaylistProcessed('Rock')
+    await progress.start(JOB)
+
+    await progress.startRetry({ ...JOB, categories: [] })
+    await progress.report(RUNNING)
+    await progress.startRetry(JOB)
+    await observedStorage.saveAdditionProgress('Rock', { ...NOTHING_ADDED, confirmedCount: 8 })
+
+    expect(shownFigures(updates).slice(-2)).toEqual([
+      { job: [7, 2, 1, 20], step: null },
+      { job: [8, 2, 0, 20], step: [8, 2, 0, 10] },
+    ])
   })
 
   it('says nothing about a playlist that is not in the job', async () => {
