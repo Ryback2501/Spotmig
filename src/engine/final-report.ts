@@ -1,5 +1,5 @@
 import type { RefusedEntry } from './addition-progress.ts'
-import type { FailedItem } from './category-result.ts'
+import { type FailedItem, failedItemsIn } from './category-result.ts'
 import type { EditChoice } from './edited-playlists.ts'
 import type { MigrationJob } from './migration.ts'
 import type { PlannedCategory } from './migration-plan.ts'
@@ -168,18 +168,20 @@ async function endedJob(
   }
 }
 
-async function hasRetryablePlaylist(
-  playlists: readonly SnapshotPlaylist[],
+async function canRetry(
+  { playlists, categories }: MigrationJob,
   migrationStorage: MigrationStorage,
 ): Promise<boolean> {
   const verifications = await Promise.all(
     playlists.map(({ playlist }) => migrationStorage.playlistVerification(playlist.id)),
   )
-  return verifications.some(hasRetryableEntry)
-}
-
-function hasFailedItem(category: ReportedCategory): boolean {
-  return category.status === 'processed' && category.figures.failedCount > 0
+  const results = await Promise.all(
+    categories.map(({ name }) => migrationStorage.categoryResult(name)),
+  )
+  return (
+    verifications.some(hasRetryableEntry) ||
+    results.some((result) => failedItemsIn(result).length > 0)
+  )
 }
 
 export async function finalReport(
@@ -197,8 +199,6 @@ export async function finalReport(
     playlists: reportedPlaylists.flat(),
     categories: reportedCategories,
     notes: REPORT_NOTES,
-    canRetry:
-      reportedCategories.some(hasFailedItem) ||
-      (await hasRetryablePlaylist(playlists, migrationStorage)),
+    canRetry: await canRetry(job, migrationStorage),
   }
 }

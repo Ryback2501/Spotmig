@@ -141,7 +141,7 @@ failed, and lists every entry that was not migrated with its position in SOURCE,
 made from what the engine stored, so its counts always match the entries it lists, and only once the job has
 ended: a job that is paused or waits for a choice has none. A playlist that somebody edited carries the choice
 made, and after a fresh copy the report says that the edited one is still there. A retry is offered only when it
-would try something again. Two notes are always there, because the engine cannot do either: the listening
+would try something again, also for items that failed in an earlier job. Two notes are always there, because the engine cannot do either: the listening
 progress of podcasts is not transferred, and the app's access has to be removed from both accounts by hand.
 
 A job can stop at any request and continue from the last write that was confirmed. When the user pauses it, the
