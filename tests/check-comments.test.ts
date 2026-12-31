@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { projectFiles } from '../scripts/project-files.ts'
 
-const CHECK_COMMENTS = fileURLToPath(new URL('../scripts/check-comments.ts', import.meta.url))
+const CHECK_COMMENTS_SCRIPT = fileURLToPath(
+  new URL('../scripts/check-comments.ts', import.meta.url),
+)
 
 let repository: string
 
@@ -18,7 +20,10 @@ function writeProjectFile(path: string, source: string): void {
 }
 
 function runCheck(): { readonly status: number | null; readonly output: string } {
-  const run = spawnSync(process.execPath, [CHECK_COMMENTS], { cwd: repository, encoding: 'utf8' })
+  const run = spawnSync(process.execPath, [CHECK_COMMENTS_SCRIPT], {
+    cwd: repository,
+    encoding: 'utf8',
+  })
   return { status: run.status, output: run.stdout + run.stderr }
 }
 
