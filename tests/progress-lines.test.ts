@@ -17,6 +17,7 @@ const FIGURES_LINE =
 const ROAD_TRIP_INTERRUPTED = ['migrate', '--interrupt-at', 'add:"Road trip":1', '--progress']
 const EDITED = [...ROAD_TRIP_INTERRUPTED, '--edit-destination', 'Road trip']
 const JOB = 'job'
+const FIGURE_KEYS = ['migrated', 'skipped', 'failed', 'percentage'] as const
 
 function shownFigures(lines: readonly string[]): readonly ShownFigures[] {
   return lines.flatMap((line) => {
@@ -39,6 +40,16 @@ function shownFigures(lines: readonly string[]): readonly ShownFigures[] {
 
 function jobFigures(lines: readonly string[]): readonly ShownFigures[] {
   return shownFigures(lines).filter(({ name }) => name === JOB)
+}
+
+function goesDown(
+  everyFigure: readonly ShownFigures[],
+  key: (typeof FIGURE_KEYS)[number],
+): boolean {
+  return everyFigure.some((figures, index) => {
+    const nextFigures = everyFigure[index + 1]
+    return nextFigures !== undefined && nextFigures[key] < figures[key]
+  })
 }
 
 function backwardSteps(lines: readonly string[]): readonly ShownFigures[] {
@@ -146,10 +157,7 @@ describe('sim migrate --progress', () => {
 
     const everyFigure = jobFigures(lines)
     expect(everyFigure.at(-1)).toMatchObject({ ...figures, percentage: 100, state: 'finished' })
-    for (const key of ['migrated', 'skipped', 'failed', 'percentage'] as const) {
-      const values = everyFigure.map((shown) => shown[key])
-      expect(values).toEqual(values.toSorted((one, other) => one - other))
-    }
+    expect(FIGURE_KEYS.filter((key) => goesDown(everyFigure, key))).toEqual([])
     expect(backwardSteps(lines)).toEqual([])
   })
 
