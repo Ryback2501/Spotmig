@@ -23,8 +23,8 @@ export function unknownProblemScreen(problemName: string, pageLanguage: PageLang
   return screen
 }
 
-export function reviewScreen(pageLanguage: PageLanguage): HTMLElement {
-  const screen = screenPanel('review.heading', pageLanguage)
-  screen.append(localizedElement('p', 'review.explanation', pageLanguage))
+export function migrationScreen(pageLanguage: PageLanguage): HTMLElement {
+  const screen = screenPanel('migration.heading', pageLanguage)
+  screen.append(localizedElement('p', 'migration.explanation', pageLanguage))
   return screen
 }

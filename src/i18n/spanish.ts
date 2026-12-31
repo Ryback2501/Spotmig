@@ -44,7 +44,6 @@ export const SPANISH: Dictionary = {
   'snapshot.downloadFailed':
     'No se ha podido descargar la lectura ({message}). Inténtalo de nuevo.',
   'review.heading': 'Elige qué migrar',
-  'review.explanation': 'Aquí elegirás qué copiar. Esta parte todavía no está lista.',
   'review.choices': 'Tu biblioteca',
   'review.allPlaylists': 'Mis playlists',
   'review.unavailable': 'No disponible: Spotify no ha permitido leerla',

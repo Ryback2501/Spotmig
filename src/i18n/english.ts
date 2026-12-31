@@ -41,7 +41,6 @@ export const ENGLISH = {
   'snapshot.download': 'Download the snapshot',
   'snapshot.downloadFailed': 'The snapshot could not be downloaded ({message}). Try again.',
   'review.heading': 'Choose what to migrate',
-  'review.explanation': 'You will choose here what to copy. This part is not ready yet.',
   'review.choices': 'Your library',
   'review.allPlaylists': 'My playlists',
   'review.unavailable': 'Unavailable: Spotify refused to read it',
