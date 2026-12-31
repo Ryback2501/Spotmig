@@ -48,7 +48,7 @@ export const SPANISH: Dictionary = {
   'review.allPlaylists': 'Mis playlists',
   'review.unavailable': 'No disponible: Spotify no ha permitido leerla',
   'review.total': '{items}: {migratable}, {skipped}',
-  'review.requests': 'Unas {requests} a Spotify',
+  'review.requests': 'Aproximadamente {requests} a Spotify',
   'review.nothing': 'No hay nada que migrar. Elige algo que tenga elementos.',
   'review.start': 'Empezar la migración',
   'suggestion.heading': 'Prueba primero con una pequeña',
