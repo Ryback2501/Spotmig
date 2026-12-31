@@ -10,8 +10,8 @@ export class PausableHttpClient implements AccountHttpClient {
     this.userPause = userPause
   }
 
-  send(request: AccountRequest): Promise<HttpResponse> {
-    const parts = [this.httpClient, this.userPause, request].length
-    return Promise.reject(new Error(`not implemented: a pausable request with ${parts} parts`))
+  async send(request: AccountRequest): Promise<HttpResponse> {
+    this.userPause.stopIfRequested()
+    return this.httpClient.send(request)
   }
 }

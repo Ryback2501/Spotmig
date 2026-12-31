@@ -7,15 +7,25 @@ export class PausedByUserError extends Error {
 }
 
 export class UserPause {
+  private isRequested = false
+  private isPostponed = false
+
   request(): void {
-    throw new Error('not implemented: requesting a pause')
+    this.isRequested = true
   }
 
   stopIfRequested(): void {
-    throw new Error('not implemented: stopping for a pause')
+    if (this.isRequested && !this.isPostponed) {
+      throw new PausedByUserError()
+    }
   }
 
-  postponeDuring<Result>(work: () => Promise<Result>): Promise<Result> {
-    return Promise.reject(new Error(`not implemented: postponing a pause during ${work.name}`))
+  async postponeDuring<Result>(work: () => Promise<Result>): Promise<Result> {
+    this.isPostponed = true
+    try {
+      return await work()
+    } finally {
+      this.isPostponed = false
+    }
   }
 }

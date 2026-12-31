@@ -1,6 +1,8 @@
 import type { Clock } from './clock.ts'
 import type { UserPause } from './user-pause.ts'
 
+const LONGEST_SLEEP_MILLISECONDS = 1000
+
 export class PausableClock implements Clock {
   private readonly clock: Clock
   private readonly userPause: UserPause
@@ -14,8 +16,11 @@ export class PausableClock implements Clock {
     return this.clock.now()
   }
 
-  sleep(milliseconds: number): Promise<void> {
-    const parts = [this.userPause, milliseconds].length
-    return Promise.reject(new Error(`not implemented: a pausable wait with ${parts} parts`))
+  async sleep(milliseconds: number): Promise<void> {
+    const sleepEnd = this.now() + milliseconds
+    while (this.now() < sleepEnd) {
+      this.userPause.stopIfRequested()
+      await this.clock.sleep(Math.min(sleepEnd - this.now(), LONGEST_SLEEP_MILLISECONDS))
+    }
   }
 }
