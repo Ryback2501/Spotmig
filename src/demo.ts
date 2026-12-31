@@ -32,7 +32,10 @@ export async function startDemo(
   })
   const connectScreen = new ConnectScreen(pageLanguage, accountConnections, async () => {
     page.show('snapshot', snapshotScreen.element)
-    await snapshotJob.run()
+    const { status } = await snapshotJob.run()
+    if (status !== 'finished') {
+      throw new Error(`the snapshot did not finish: ${status}`)
+    }
   })
   page.show('connect', connectScreen.element)
 }

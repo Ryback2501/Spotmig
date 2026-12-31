@@ -1,5 +1,6 @@
 import { APP_NAME } from '../app-name.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
+import { failureScreen } from './failure-screen.ts'
 import { languageSelector } from './language-selector.ts'
 import { localizedElement } from './localized-element.ts'
 import { type PageStep, StepList } from './step-list.ts'
@@ -31,8 +32,16 @@ export class Page {
   }
 
   show(pageStep: PageStep, screen: HTMLElement): void {
-    const isFirstScreen = !this.screenArea.hasChildNodes()
     this.stepList.mark(pageStep)
+    this.replaceScreen(screen)
+  }
+
+  showFailure(message: string): void {
+    this.replaceScreen(failureScreen(message, this.pageLanguage))
+  }
+
+  private replaceScreen(screen: HTMLElement): void {
+    const isFirstScreen = !this.screenArea.hasChildNodes()
     this.screenArea.replaceChildren(screen)
     const heading = screen.querySelector('h2')
     if (heading !== null && !isFirstScreen) {

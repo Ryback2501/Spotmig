@@ -15,6 +15,9 @@ export const ENGLISH = {
     'Your own playlists keep their exact order. The playlists you follow, Liked Songs, albums, artists, podcasts, episodes and audiobooks are copied too.',
   'introduction.safety':
     'Everything happens in this browser, with no server in between. The account you copy from is never changed.',
+  'failure.heading': 'Something went wrong',
+  'failure.explanation': 'The page has stopped. Reload it to start again.',
+  'failure.detail': 'Detail: {message}',
   'demo.label': 'Demo mode',
   'demo.unknownProblem.heading': 'This demo cannot start',
   'demo.unknownProblem.explanation': 'There is no demo problem called “{name}”.',

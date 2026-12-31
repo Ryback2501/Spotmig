@@ -10,6 +10,12 @@ const languageStorage = new LanguageStorage(() => localStorage)
 const firstLanguage = languageStorage.language() ?? preferredLanguage(navigator.languages)
 const pageLanguage = new PageLanguage(firstLanguage, languageStorage)
 const page = new Page(pageLanguage)
+window.addEventListener('error', ({ message }) => {
+  page.showFailure(message)
+})
+window.addEventListener('unhandledrejection', ({ reason }) => {
+  page.showFailure(String(reason))
+})
 const address = demoAddress(new URLSearchParams(location.search))
 if (address.kind !== 'no-demo') {
   page.showDemoLabel()

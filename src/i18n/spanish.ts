@@ -17,6 +17,9 @@ export const SPANISH: Dictionary = {
     'Tus playlists conservan su orden exacto. También se copian las playlists que sigues, las canciones que te gustan, los álbumes, los artistas, los podcasts, los episodios y los audiolibros.',
   'introduction.safety':
     'Todo ocurre en este navegador, sin ningún servidor de por medio. La cuenta de la que copias nunca se modifica.',
+  'failure.heading': 'Algo ha fallado',
+  'failure.explanation': 'La página se ha detenido. Vuelve a cargarla para empezar de nuevo.',
+  'failure.detail': 'Detalle: {message}',
   'demo.label': 'Modo demo',
   'demo.unknownProblem.heading': 'Esta demo no puede empezar',
   'demo.unknownProblem.explanation': 'No existe ningún problema de la demo llamado «{name}».',
