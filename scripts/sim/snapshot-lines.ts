@@ -13,9 +13,9 @@ export const CATEGORY_LABELS: Readonly<Record<CategoryName, string>> = {
 }
 
 function countsLine(name: string, entries: readonly SnapshotEntry[]): string {
-  const migratable = migratableCount(entries)
-  const skipped = entries.length - migratable
-  return `${name}: ${entries.length} entries, ${migratable} migratable, ${skipped} skipped`
+  const migratableEntryCount = migratableCount(entries)
+  const skippedEntryCount = entries.length - migratableEntryCount
+  return `${name}: ${entries.length} entries, ${migratableEntryCount} migratable, ${skippedEntryCount} skipped`
 }
 
 export function playlistLine(snapshotPlaylist: SnapshotPlaylist): string {

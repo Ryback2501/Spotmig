@@ -8,7 +8,7 @@ import {
 } from './reading-options.ts'
 
 export interface SnapshotOptions {
-  readonly reading: ReadingOptions
+  readonly readingOptions: ReadingOptions
   readonly shownPlaylistName: string | undefined
   readonly lastRequestNumber: number | undefined
   readonly exportFile: string | undefined
@@ -26,7 +26,7 @@ export function snapshotOptions(commandLine: readonly string[]): SnapshotOptions
   })
   const { 'interrupt-at': interruptAt } = values
   return {
-    reading: readingOptions(values),
+    readingOptions: readingOptions(values),
     shownPlaylistName: values.show,
     lastRequestNumber:
       interruptAt === undefined ? undefined : wholeNumber(interruptAt, '--interrupt-at'),

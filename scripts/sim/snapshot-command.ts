@@ -4,9 +4,14 @@ import { snapshotOptions } from './snapshot-options.ts'
 import { entryLines, summaryLines } from './snapshot-report.ts'
 
 export async function snapshotReport(commandLine: readonly string[]): Promise<string> {
-  const { reading, shownPlaylistName, lastRequestNumber, exportFile } = snapshotOptions(commandLine)
+  const { readingOptions, shownPlaylistName, lastRequestNumber, exportFile } =
+    snapshotOptions(commandLine)
   const lines: string[] = []
-  const snapshot = await simulatedSnapshot(reading, (line) => lines.push(line), lastRequestNumber)
+  const snapshot = await simulatedSnapshot(
+    readingOptions,
+    (line) => lines.push(line),
+    lastRequestNumber,
+  )
   lines.push(
     ...(shownPlaylistName === undefined
       ? summaryLines(snapshot)

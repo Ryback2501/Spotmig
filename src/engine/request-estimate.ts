@@ -26,10 +26,10 @@ export function categoryRequestEstimate(
   name: CategoryName,
   entries: readonly SnapshotEntry[],
 ): RequestEstimate {
-  const itemCount = migratableCount(entries)
-  const saveCount = Math.ceil(itemCount / LIBRARY_REQUEST_LIMIT)
+  const migratableItemCount = migratableCount(entries)
+  const saveCount = Math.ceil(migratableItemCount / LIBRARY_REQUEST_LIMIT)
   if (name === 'likedSongs') {
-    return { fast: saveCount, exactOrder: itemCount }
+    return { fast: saveCount, exactOrder: migratableItemCount }
   }
   const checkCount = CHECKED_CATEGORY_NAMES.has(name) ? saveCount : 0
   const requestCount = saveCount + checkCount
