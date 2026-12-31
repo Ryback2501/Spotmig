@@ -3,6 +3,7 @@ import { type LikedOrder, LibraryMigration } from '../../src/engine/library-migr
 import type { PlannedCategory } from '../../src/engine/migration-plan.ts'
 import type { MigrationStorage } from '../../src/engine/migration-storage.ts'
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
+import { PlaylistAddition } from '../../src/engine/playlist-addition.ts'
 import { PlaylistMigration } from '../../src/engine/playlist-migration.ts'
 import type { PlaylistVerification } from '../../src/engine/playlist-verification.ts'
 import type { CategoryName } from '../../src/engine/source-snapshot.ts'
@@ -72,9 +73,13 @@ async function newLines(
 function migrationWork(
   likedOrder: LikedOrder,
   migrationStorage: MigrationStorage,
-  { destinationClient, clock }: SimulatedEngine,
+  { destinationClient, backoff, clock }: SimulatedEngine,
 ): (job: MigrationJob) => Promise<void> {
-  const playlistMigration = new PlaylistMigration(destinationClient, migrationStorage)
+  const playlistMigration = new PlaylistMigration(
+    destinationClient,
+    migrationStorage,
+    new PlaylistAddition(destinationClient, migrationStorage, backoff),
+  )
   const libraryMigration = new LibraryMigration(destinationClient, migrationStorage, clock)
   return async ({ playlists, categories }) => {
     await playlistMigration.run(playlists)

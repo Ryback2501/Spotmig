@@ -1,6 +1,7 @@
 import { JobAccounts } from '../../src/engine/job-accounts.ts'
 import { PausableJob } from '../../src/engine/pausable-job.ts'
 import { AccountIdsReader } from '../../src/spotify/account-ids.ts'
+import { Backoff } from '../../src/spotify/backoff.ts'
 import type { Clock } from '../../src/spotify/clock.ts'
 import { DestinationClient } from '../../src/spotify/destination-client.ts'
 import type { AccountHttpClient } from '../../src/spotify/http-client.ts'
@@ -23,6 +24,7 @@ export interface SimulatedEngine {
   readonly sourceClient: SourceClient
   readonly destinationClient: DestinationClient
   readonly pausableJob: PausableJob
+  readonly backoff: Backoff
   readonly clock: Clock
 }
 
@@ -64,5 +66,6 @@ export function simulatedEngine(
   }
   const jobAccounts = new JobAccounts(accountIdsReaderByRole, jobStorage)
   const pausableJob = new PausableJob(jobStorage, clock, jobAccounts)
-  return { sourceClient, destinationClient, pausableJob, clock }
+  const backoff = new Backoff(new StoredWait(clock, jobStorage), seededRandom())
+  return { sourceClient, destinationClient, pausableJob, backoff, clock }
 }

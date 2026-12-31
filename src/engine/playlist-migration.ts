@@ -1,26 +1,25 @@
 import type { DestinationClient } from '../spotify/destination-client.ts'
 import { textField } from '../spotify/json-fields.ts'
 import type { SpotifyRequest } from '../spotify/spotify-request.ts'
-import { batchesOf } from './batches.ts'
-import { ADDED_ENTRIES_LIMIT, additionRequest, creationRequest } from './destination-requests.ts'
+import { creationRequest } from './destination-requests.ts'
 import type { MigrationStorage } from './migration-storage.ts'
+import type { PlaylistAddition } from './playlist-addition.ts'
 import { entryPageRequest, playlistPageRequest } from './playlist-requests.ts'
 import { entryPage, playlistPage } from './playlist-responses.ts'
-import type { PlaylistAddition } from './playlist-addition.ts'
-import { playlistVerification } from './playlist-verification.ts'
+import { type PlaylistVerification, playlistVerification } from './playlist-verification.ts'
 import { migratableEntries } from './snapshot-entries.ts'
 import type { PlaylistToCopy, SnapshotPlaylist } from './snapshot-playlists.ts'
-import type { Page, PlaylistEntry } from './snapshot-storage.ts'
+import type { Page, Playlist, PlaylistEntry } from './snapshot-storage.ts'
 
 export class PlaylistMigration {
   private readonly destinationClient: DestinationClient
   private readonly migrationStorage: MigrationStorage
-  private readonly playlistAddition: PlaylistAddition | undefined
+  private readonly playlistAddition: PlaylistAddition
 
   constructor(
     destinationClient: DestinationClient,
     migrationStorage: MigrationStorage,
-    playlistAddition?: PlaylistAddition,
+    playlistAddition: PlaylistAddition,
   ) {
     this.destinationClient = destinationClient
     this.migrationStorage = migrationStorage
@@ -42,20 +41,29 @@ export class PlaylistMigration {
 
   private async copy({ playlist, entries }: PlaylistToCopy): Promise<void> {
     const storedId = await this.migrationStorage.destinationPlaylistId(playlist.id)
-    if (this.playlistAddition !== undefined && storedId !== null) {
-      throw new Error('not implemented: resuming a copy')
+    const destinationPlaylistId = storedId ?? (await this.createCopy(playlist))
+    const items = migratableEntries(entries).map(({ item }) => item)
+    if (items.length === 0) {
+      return
     }
+    const copy = { sourcePlaylistId: playlist.id, destinationPlaylistId }
+    const copyEdit =
+      storedId === null
+        ? await this.playlistAddition.start(copy, items)
+        : await this.playlistAddition.resume(copy, items)
+    const verification: PlaylistVerification =
+      copyEdit === null
+        ? playlistVerification(entries, await this.destinationEntries(destinationPlaylistId))
+        : { status: 'edited-in-destination', ...copyEdit }
+    await this.migrationStorage.savePlaylistVerification(playlist.id, verification)
+  }
+
+  private async createCopy(playlist: Playlist): Promise<string> {
     await this.readExistingPlaylistIds()
     const createdPlaylist = await this.destinationClient.send(creationRequest(playlist))
     const destinationPlaylistId = textField(createdPlaylist, 'id')
     await this.migrationStorage.saveDestinationPlaylistId(playlist.id, destinationPlaylistId)
-    const uris = migratableEntries(entries).map(({ item }) => item.uri)
-    if (uris.length > 0) {
-      await this.add(uris, destinationPlaylistId)
-      const foundEntries = await this.destinationEntries(destinationPlaylistId)
-      const verification = playlistVerification(entries, foundEntries)
-      await this.migrationStorage.savePlaylistVerification(playlist.id, verification)
-    }
+    return destinationPlaylistId
   }
 
   private async readExistingPlaylistIds(): Promise<void> {
@@ -85,11 +93,5 @@ export class PlaylistMigration {
       offset = page.nextOffset
     }
     return values
-  }
-
-  private async add(uris: readonly string[], destinationPlaylistId: string): Promise<void> {
-    for (const addedUris of batchesOf(uris, ADDED_ENTRIES_LIMIT)) {
-      await this.destinationClient.send(additionRequest(destinationPlaylistId, addedUris))
-    }
   }
 }
