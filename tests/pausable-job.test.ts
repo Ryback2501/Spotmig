@@ -1,0 +1,158 @@
+import { describe, expect, it, vi } from 'vitest'
+
+import { SimulatedClock } from '../scripts/sim/simulated-clock.ts'
+import { PausableJob } from '../src/engine/pausable-job.ts'
+import { DestinationClient } from '../src/spotify/destination-client.ts'
+import { type HttpResponse, NetworkError } from '../src/spotify/http-client.ts'
+import { SourceClient } from '../src/spotify/source-client.ts'
+import { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
+
+const RATE_LIMIT: HttpResponse = { status: 429, body: { error: { status: 429 } } }
+const QUOTA_EXHAUSTED: HttpResponse = {
+  status: 429,
+  body: { error: { status: 429, reason: 'QUOTA_EXCEEDED' } },
+}
+
+function preparedJob() {
+  const clock = new SimulatedClock()
+  const jobStorage = new MemoryJobStorage()
+  return { clock, jobStorage, job: new PausableJob(jobStorage, clock) }
+}
+
+function readAnswered(response: HttpResponse): () => Promise<void> {
+  const sourceClient = new SourceClient({ send: () => Promise.resolve(response) }, 'source-token')
+  return async () => {
+    await sourceClient.send({ method: 'GET', path: '/me' })
+  }
+}
+
+function writeAnswered(response: HttpResponse): () => Promise<void> {
+  const httpClient = { send: () => Promise.resolve(response) }
+  const destinationClient = new DestinationClient(httpClient, 'destination-token')
+  return async () => {
+    await destinationClient.send({ method: 'PUT', path: '/me/library' })
+  }
+}
+
+describe('PausableJob runs', () => {
+  it('finishes when the work does, and stores no pause', async () => {
+    const { jobStorage, job } = preparedJob()
+    const work = vi.fn(() => Promise.resolve())
+
+    expect(await job.run(work)).toEqual({ status: 'finished' })
+
+    expect(work).toHaveBeenCalledOnce()
+    expect(await jobStorage.pause()).toBeNull()
+  })
+
+  it.each([
+    ['a rate limit', readAnswered(RATE_LIMIT), { state: 'paused-rate-limit', notBefore: null }],
+    [
+      'a rate limit with a time',
+      writeAnswered({ ...RATE_LIMIT, retryAfter: '600' }),
+      { state: 'paused-rate-limit', notBefore: 600_200 },
+    ],
+    [
+      'a 429 with another reason',
+      readAnswered({ status: 429, body: { error: { reason: 'SLOW_DOWN' } } }),
+      { state: 'paused-rate-limit', notBefore: null },
+    ],
+    [
+      'a 429 whose body is not an object',
+      readAnswered({ status: 429, body: 'Too many requests' }),
+      { state: 'paused-rate-limit', notBefore: null },
+    ],
+    [
+      'an exhausted quota',
+      readAnswered(QUOTA_EXHAUSTED),
+      { state: 'quota-exhausted', notBefore: null },
+    ],
+    [
+      'an exhausted quota with a time',
+      readAnswered({ ...QUOTA_EXHAUSTED, retryAfter: '7200' }),
+      { state: 'quota-exhausted', notBefore: 7_200_200 },
+    ],
+    [
+      'an exhausted quota with a time it cannot read',
+      readAnswered({ ...QUOTA_EXHAUSTED, retryAfter: 'tomorrow' }),
+      { state: 'quota-exhausted', notBefore: null },
+    ],
+    ['a 503', readAnswered({ status: 503, body: {} }), { state: 'paused-connection' }],
+    [
+      'a network error',
+      () => Promise.reject(new NetworkError('network down')),
+      { state: 'paused-connection' },
+    ],
+    [
+      'a 403 for SOURCE',
+      readAnswered({ status: 403, body: {} }),
+      { state: 'paused-forbidden', role: 'SOURCE' },
+    ],
+    [
+      'a 403 for DESTINATION',
+      writeAnswered({ status: 403, body: {} }),
+      { state: 'paused-forbidden', role: 'DESTINATION' },
+    ],
+    ['a 400', writeAnswered({ status: 400, body: {} }), { state: 'paused-error', status: 400 }],
+    ['a 401', readAnswered({ status: 401, body: {} }), { state: 'paused-error', status: 401 }],
+  ])('pauses after %s, and stores why', async (_name, work, pause) => {
+    const { clock, jobStorage, job } = preparedJob()
+    await clock.sleep(200)
+
+    expect(await job.run(work)).toEqual({ status: 'paused', pause })
+
+    expect(await jobStorage.pause()).toEqual(pause)
+  })
+
+  it('lets any other error through, and stores no pause', async () => {
+    const { jobStorage, job } = preparedJob()
+
+    await expect(job.run(() => Promise.reject(new Error('a bug')))).rejects.toThrow('a bug')
+
+    expect(await jobStorage.pause()).toBeNull()
+  })
+})
+
+describe('PausableJob resumes', () => {
+  it.each(['paused-rate-limit', 'quota-exhausted'] as const)(
+    'refuses to run a %s job before its time, and keeps the pause',
+    async (state) => {
+      const { clock, jobStorage, job } = preparedJob()
+      const pause = { state, notBefore: 1000 }
+      await jobStorage.savePause(pause)
+      await clock.sleep(999)
+      const work = vi.fn(() => Promise.resolve())
+
+      expect(await job.run(work)).toEqual({ status: 'refused', notBefore: 1000 })
+
+      expect(work).not.toHaveBeenCalled()
+      expect(await jobStorage.pause()).toEqual(pause)
+    },
+  )
+
+  it('runs at that time, and forgets the pause before it starts', async () => {
+    const { clock, jobStorage, job } = preparedJob()
+    await jobStorage.savePause({ state: 'quota-exhausted', notBefore: 1000 })
+    await clock.sleep(1000)
+    const pausesDuringWork: unknown[] = []
+
+    const outcome = await job.run(async () => {
+      pausesDuringWork.push(await jobStorage.pause())
+    })
+
+    expect(outcome).toEqual({ status: 'finished' })
+    expect(pausesDuringWork).toEqual([null])
+  })
+
+  it.each([
+    { state: 'quota-exhausted', notBefore: null },
+    { state: 'paused-connection' },
+    { state: 'paused-forbidden', role: 'SOURCE' },
+    { state: 'paused-error', status: 400 },
+  ] as const)('runs at once after $state without a time', async (pause) => {
+    const { jobStorage, job } = preparedJob()
+    await jobStorage.savePause(pause)
+
+    expect(await job.run(() => Promise.resolve())).toEqual({ status: 'finished' })
+  })
+})

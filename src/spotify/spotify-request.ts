@@ -2,6 +2,8 @@ import type { HttpClient, HttpMethod } from './http-client.ts'
 
 export const API_URL = 'https://api.spotify.com/v1'
 
+export type Role = 'SOURCE' | 'DESTINATION'
+
 export interface SpotifyRequest {
   readonly method: HttpMethod
   readonly path: string
