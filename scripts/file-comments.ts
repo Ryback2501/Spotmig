@@ -2,7 +2,7 @@ import { extname } from 'node:path'
 
 import { cssCommentOffsets } from './css-comments.ts'
 import { htmlCommentOffsets } from './html-comments.ts'
-import { scriptCommentOffsets } from './script-comments.ts'
+import { jsonCommentOffsets, scriptCommentOffsets } from './script-comments.ts'
 
 type CommentOffsets = (path: string, source: string) => readonly number[]
 
@@ -11,7 +11,7 @@ const COMMENT_OFFSETS_BY_EXTENSION: ReadonlyMap<string, CommentOffsets> = new Ma
   ['.js', scriptCommentOffsets],
   ['.mjs', scriptCommentOffsets],
   ['.cjs', scriptCommentOffsets],
-  ['.json', scriptCommentOffsets],
+  ['.json', (_path, source) => jsonCommentOffsets(source)],
   ['.css', (_path, source) => cssCommentOffsets(source)],
   ['.html', (_path, source) => htmlCommentOffsets(source)],
 ])

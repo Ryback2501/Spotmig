@@ -6,8 +6,8 @@ function isComment(kind: ts.SyntaxKind): boolean {
   )
 }
 
-function commentOffsetsBetweenTokens(gap: string): readonly number[] {
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, gap)
+function commentOffsetsAmongTokens(text: string): readonly number[] {
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, text)
   const offsets: number[] = []
   while (scanner.scan() !== ts.SyntaxKind.EndOfFileToken) {
     if (isComment(scanner.getToken())) {
@@ -27,6 +27,10 @@ export function scriptCommentOffsets(path: string, source: string): readonly num
   return tokensIn(sourceFile, sourceFile).flatMap((token) => {
     const gapStart = token.getFullStart()
     const gap = source.slice(gapStart, token.getStart(sourceFile))
-    return commentOffsetsBetweenTokens(gap).map((offset) => gapStart + offset)
+    return commentOffsetsAmongTokens(gap).map((offset) => gapStart + offset)
   })
+}
+
+export function jsonCommentOffsets(source: string): readonly number[] {
+  return commentOffsetsAmongTokens(source)
 }
