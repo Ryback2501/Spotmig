@@ -24,6 +24,16 @@ function send(
   })
 }
 
+async function newPlaylistPath(
+  fakeSpotify: FakeSpotify,
+  name: string,
+  uris: readonly string[],
+): Promise<string> {
+  const path = `/playlists/${await newPlaylistId(fakeSpotify, name)}/items`
+  await send(fakeSpotify, ['POST', path], { uris })
+  return path
+}
+
 async function newPlaylistId(fakeSpotify: FakeSpotify, name: string): Promise<string> {
   return textField((await send(fakeSpotify, ['POST', '/me/playlists'], { name })).body, 'id')
 }
@@ -102,5 +112,59 @@ describe('FakeSpotify for DESTINATION', () => {
 
     expect(unknownItem).toMatchObject({ status: 400, body: { error: { reason: 'unknown-item' } } })
     expect(unknownPlaylist).toMatchObject({ status: 404, body: { error: { reason: 'not-found' } } })
+  })
+})
+
+describe('FakeSpotify reading a playlist of DESTINATION back', () => {
+  const uris = ['spotify:track:b', 'spotify:track:a', 'spotify:track:b']
+
+  it('answers with its items by pages, and only the fields asked for', async () => {
+    const fakeSpotify = smallSpotify()
+    const path = await newPlaylistPath(fakeSpotify, 'Mix', uris)
+
+    const firstPage = await send(fakeSpotify, [
+      'GET',
+      `${path}?limit=2&fields=next,items(item(uri))`,
+    ])
+    const lastPage = await send(fakeSpotify, ['GET', `${path}?limit=2&offset=2`])
+
+    expect(firstPage).toEqual({
+      status: 200,
+      body: {
+        items: [{ item: { uri: 'spotify:track:b' } }, { item: { uri: 'spotify:track:a' } }],
+        next: expect.stringContaining('offset=2') as unknown,
+      },
+    })
+    expect(lastPage.body).toMatchObject({ items: [{ item: { name: 'b' } }], total: 3, next: null })
+  })
+
+  it('refuses more than 100 items at once, and a playlist that is not there', async () => {
+    const fakeSpotify = smallSpotify()
+    const path = await newPlaylistPath(fakeSpotify, 'Mix', uris)
+
+    const overLimit = await send(fakeSpotify, ['GET', `${path}?limit=101`])
+    const unknownPlaylist = await send(fakeSpotify, ['GET', '/playlists/mix/items'])
+
+    expect(overLimit).toMatchObject({ status: 400, body: { error: { reason: 'over-limit' } } })
+    expect(unknownPlaylist).toMatchObject({ status: 404, body: { error: { reason: 'not-found' } } })
+  })
+
+  it('makes each change once, just before the playlist with that name is first read', async () => {
+    const fakeSpotify = smallSpotify()
+    fakeSpotify.changeBeforeReadBack('Mix', (entries) => entries.slice(1))
+    fakeSpotify.changeBeforeReadBack('Mix', (entries) => [...entries, trackEntry('new')])
+    const path = await newPlaylistPath(fakeSpotify, 'Mix', uris)
+    const otherPath = await newPlaylistPath(fakeSpotify, 'Other', uris)
+    expect(fakeSpotify.destinationPlaylists()[0]?.entries).toHaveLength(3)
+
+    const otherResponse = await send(fakeSpotify, ['GET', otherPath])
+    const firstResponse = await send(fakeSpotify, ['GET', path])
+    const secondResponse = await send(fakeSpotify, ['GET', path])
+
+    expect(otherResponse.body).toMatchObject({ total: 3 })
+    expect(firstResponse.body).toMatchObject({
+      items: [{ item: { name: 'a' } }, { item: { name: 'b' } }, { item: { name: 'new' } }],
+    })
+    expect(secondResponse).toEqual(firstResponse)
   })
 })

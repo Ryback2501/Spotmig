@@ -1,5 +1,6 @@
 import type { HttpClient, HttpRequest, HttpResponse } from '../spotify/http-client.ts'
 import { demoDestination } from './demo-destination.ts'
+import type { EntriesChange } from './entry-changes.ts'
 import type { FakeAccount, FakeEntry, FakePlaylist } from './fake-account.ts'
 import { FakeDestination } from './fake-destination.ts'
 import { libraryResponse } from './fake-library.ts'
@@ -43,6 +44,10 @@ export class FakeSpotify implements HttpClient {
 
   destinationPlaylists(): readonly FakePlaylist[] {
     return this.destination.playlists()
+  }
+
+  changeBeforeReadBack(playlistName: string, entriesChange: EntriesChange): void {
+    throw new Error(`not implemented: change of "${playlistName}" to ${entriesChange([]).length}`)
   }
 
   changeDuringReads(playlistName: string, changes: number): void {
