@@ -41,7 +41,7 @@ function preparedSnapshot() {
 
 function readCounts(updates: readonly ProgressUpdate[]) {
   return updates.map((update) =>
-    update.phase === 'snapshot' ? [update.readCount, update.totalCount] : null,
+    update.phase === 'snapshot' ? [update.readParts.length, update.totalCount] : null,
   )
 }
 
@@ -55,7 +55,33 @@ it('counts the owned playlists and the library categories that were read', async
     [0, null],
     ...Array.from({ length: 9 }, (_, readCount) => [readCount, 8]),
   ])
-  expect(updates.at(-1)).toEqual({ phase: 'snapshot', state: RUNNING, readCount: 8, totalCount: 8 })
+  expect(updates.at(-1)).toMatchObject({ phase: 'snapshot', state: RUNNING, totalCount: 8 })
+})
+
+it('names each playlist and category once it was read, in that order', async () => {
+  const { take, updates } = preparedSnapshot()
+
+  await take()
+
+  expect(updates.at(3)).toMatchObject({
+    readParts: [
+      { kind: 'playlist', playlist: { id: 'mix', name: 'Mix', coverUrl: null } },
+      { kind: 'playlist', playlist: { id: 'jazz', name: 'Jazz' } },
+      { kind: 'category', name: 'likedSongs' },
+    ],
+  })
+  expect(updates.at(-1)).toMatchObject({
+    readParts: [
+      { playlist: { name: 'Mix' } },
+      { playlist: { name: 'Jazz' } },
+      { name: 'likedSongs' },
+      { name: 'albums' },
+      { name: 'artists' },
+      { name: 'podcasts' },
+      { name: 'episodes' },
+      { name: 'audiobooks' },
+    ],
+  })
 })
 
 it('counts a category that is unavailable, and a playlist that kept changing', async () => {
