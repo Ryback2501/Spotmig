@@ -111,7 +111,7 @@ export async function migrateReport(commandLine: readonly string[]): Promise<str
   if (options.existingPlaylistName !== undefined) {
     run.spotify.fakeSpotify.createDestinationPlaylist(options.existingPlaylistName)
   }
-  const simulatedJob = new SimulatedJob(run, options.continueOptions)
+  const simulatedJob = new SimulatedJob(run, options.resumeOptions)
   const simulatedSnapshot = new SimulatedSnapshot(simulatedJob)
   const snapshotOutcome = await simulatedSnapshot.take()
   const outcome =

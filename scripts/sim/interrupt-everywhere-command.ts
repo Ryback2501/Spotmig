@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util'
 import { migrationPlan } from '../../src/engine/migration-plan.ts'
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
 import { type DestinationContent, destinationDifference } from './destination-difference.ts'
-import type { Interruption, InterruptionMoment } from './interruption-point.ts'
+import type { Interruption, InterruptionMode } from './interruption-point.ts'
 import { outcomeLines } from './outcome-lines.ts'
 import { RUN_OPTIONS, runOptions } from './run-options.ts'
 import { selectionFrom } from './selection-option.ts'
@@ -12,7 +12,7 @@ import { SimulatedMigration } from './simulated-migration.ts'
 import { type SimulatedRun, simulatedRun } from './simulated-run.ts'
 import { SimulatedSnapshot } from './simulated-snapshot.ts'
 
-const MOMENTS: readonly InterruptionMoment[] = ['not applied', 'applied without a response']
+const MODES: readonly InterruptionMode[] = ['not applied', 'applied without a response']
 
 interface FinalState {
   readonly outcome: JobOutcome
@@ -50,24 +50,32 @@ function differenceText(expectedContent: DestinationContent, state: FinalState):
     : outcomeLines(state.outcome).join(', ')
 }
 
-export async function interruptEverywhereReport(): Promise<string> {
-  const { content: expectedContent, requestCount } = await finalState()
-  const mismatchLines: string[] = []
-  for (let number = 1; number <= requestCount; number += 1) {
-    for (const moment of MOMENTS) {
-      const state = await finalState({ selector: { kind: 'any', number }, moment })
-      const difference = differenceText(expectedContent, state)
-      if (difference !== null) {
-        mismatchLines.push(`Request ${number}, ${moment}: ${difference}`)
-      }
+async function differenceLinesAt(
+  number: number,
+  expectedContent: DestinationContent,
+): Promise<readonly string[]> {
+  const lines: string[] = []
+  for (const mode of MODES) {
+    const state = await finalState({ selector: { kind: 'any', number }, mode })
+    const difference = differenceText(expectedContent, state)
+    if (difference !== null) {
+      lines.push(`Request ${number}, ${mode}: ${difference}`)
     }
   }
-  const runCount = requestCount * MOMENTS.length
+  return lines
+}
+
+export async function interruptEverywhereReport(): Promise<string> {
+  const { content: expectedContent, requestCount } = await finalState()
+  const differenceLines: string[] = []
+  for (let number = 1; number <= requestCount; number += 1) {
+    differenceLines.push(...(await differenceLinesAt(number, expectedContent)))
+  }
+  const runCount = requestCount * MODES.length
   const result =
-    mismatchLines.length === 0
+    differenceLines.length === 0
       ? `all ${runCount} runs equal the uninterrupted run`
-      : `${mismatchLines.length} of ${runCount} runs differ from the uninterrupted run`
-  return [...mismatchLines, `${requestCount} requests × ${MOMENTS.length} modes: ${result}`].join(
-    '\n',
-  )
+      : `${differenceLines.length} of ${runCount} runs differ from the uninterrupted run`
+  const summaryLine = `${requestCount} requests × ${MODES.length} modes: ${result}`
+  return [...differenceLines, summaryLine].join('\n')
 }

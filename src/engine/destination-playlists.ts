@@ -20,7 +20,7 @@ export class DestinationPlaylists {
     return playlists.map(({ id }) => id)
   }
 
-  async emptyOwned(): Promise<readonly Playlist[]> {
+  async emptyOwnedPlaylists(): Promise<readonly Playlist[]> {
     const accountIds = await this.accountIdsReader.accountIds()
     const emptyPlaylists = await this.everyPage(playlistPageRequest, emptyPlaylistPage)
     return emptyPlaylists.filter((playlist) => isOwned(playlist, accountIds))

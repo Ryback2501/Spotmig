@@ -1,15 +1,15 @@
 import { parseArgs } from 'node:util'
 
-import { checkResumeAs, CONTINUE_OPTIONS, continueOptions } from './continue-options.ts'
+import { checkResumeAs, RESUME_OPTIONS, resumeOptions } from './resume-options.ts'
 import type { Interruption } from './interruption-point.ts'
 import { wholeNumber } from './reading-options.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
-import type { ContinueOptions } from './simulated-job.ts'
+import type { ResumeOptions } from './simulated-job.ts'
 import type { RunStops } from './simulated-run.ts'
 
 const SNAPSHOT_OPTIONS = {
   ...RUN_OPTIONS,
-  ...CONTINUE_OPTIONS,
+  ...RESUME_OPTIONS,
   show: { type: 'string' },
   'interrupt-at': { type: 'string' },
   'interrupt-during-wait': { type: 'boolean', default: false },
@@ -20,13 +20,13 @@ export interface SnapshotOptions {
   readonly runOptions: RunOptions
   readonly shownPlaylistName: string | undefined
   readonly runStops: RunStops
-  readonly continueOptions: ContinueOptions
+  readonly resumeOptions: ResumeOptions
   readonly exportFile: string | undefined
 }
 
 function interruptionAt(text: string): Interruption {
   const selector = { kind: 'any', number: wholeNumber(text, '--interrupt-at') } as const
-  return { selector, moment: 'stored' }
+  return { selector, mode: 'stored' }
 }
 
 export function snapshotOptions(commandLine: readonly string[]): SnapshotOptions {
@@ -43,7 +43,7 @@ export function snapshotOptions(commandLine: readonly string[]): SnapshotOptions
       interruption: interruptAt === undefined ? undefined : interruptionAt(interruptAt),
       isInterruptedDuringWait,
     },
-    continueOptions: continueOptions(values),
+    resumeOptions: resumeOptions(values),
     exportFile: values.export,
   }
 }

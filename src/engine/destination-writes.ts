@@ -6,8 +6,8 @@ import { type SpotifyRequest, SpotifyRequestError } from '../spotify/spotify-req
 import type { UserPause } from '../spotify/user-pause.ts'
 
 export interface WriteResult<Result> {
-  confirmed(body: unknown): Result
-  found(): Promise<Result | null>
+  confirmedResult(body: unknown): Result
+  findResult(): Promise<Result | null>
 }
 
 type SendingOutcome =
@@ -34,10 +34,10 @@ export class DestinationWrites {
     for (let attemptNumber = 1; ; attemptNumber += 1) {
       const outcome = await this.sendingOutcome(request, attemptNumber)
       if (outcome.status === 'confirmed') {
-        return result.confirmed(outcome.body)
+        return result.confirmedResult(outcome.body)
       }
       await this.backoff.start(attemptNumber)
-      const foundResult = await this.userPause.postponeDuring(() => result.found())
+      const foundResult = await this.userPause.postponeDuring(() => result.findResult())
       if (foundResult !== null) {
         return foundResult
       }

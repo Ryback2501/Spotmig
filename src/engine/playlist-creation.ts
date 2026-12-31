@@ -29,8 +29,8 @@ export class PlaylistCreation {
     const copyId =
       adoptedId ??
       (await this.destinationWrites.send(creationRequest(playlist), {
-        confirmed: (body) => textField(body, 'id'),
-        found: lostCopyId,
+        confirmedResult: (body) => textField(body, 'id'),
+        findResult: lostCopyId,
       }))
     await this.migrationStorage.saveDestinationPlaylistId(playlist.id, copyId)
     return copyId
@@ -51,7 +51,7 @@ export class PlaylistCreation {
     existingIds: readonly string[],
   ): Promise<string | null> {
     const knownIds = new Set([...existingIds, ...(await this.migrationStorage.copyIds())])
-    const emptyPlaylists = await this.destinationPlaylists.emptyOwned()
+    const emptyPlaylists = await this.destinationPlaylists.emptyOwnedPlaylists()
     const lostCopy = emptyPlaylists.find(
       ({ id, name }) => name === playlistName && !knownIds.has(id),
     )

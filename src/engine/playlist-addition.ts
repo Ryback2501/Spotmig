@@ -110,8 +110,11 @@ export class PlaylistAddition {
     return this.destinationWrites.send<AdditionProgress | CopyEdit>(
       additionRequest(copy.destinationPlaylistId, pendingUris),
       {
-        confirmed: () => ({ confirmedCount: confirmedCount + pendingUris.length, pendingUris: [] }),
-        found: async () => {
+        confirmedResult: () => ({
+          confirmedCount: confirmedCount + pendingUris.length,
+          pendingUris: [],
+        }),
+        findResult: async () => {
           const newProgress = await this.checkedProgress(progress, copy, items)
           const isUnchanged = !isEdit(newProgress) && newProgress.confirmedCount === confirmedCount
           return isUnchanged ? null : newProgress

@@ -2,11 +2,11 @@ import type { AccountRequest, HttpResponse } from '../../src/spotify/http-client
 import { RequestCounter, type RequestSelector } from './request-counter.ts'
 import { selectorText } from './request-selector.ts'
 
-export type InterruptionMoment = 'not applied' | 'applied without a response' | 'stored'
+export type InterruptionMode = 'not applied' | 'applied without a response' | 'stored'
 
 export interface Interruption {
   readonly selector: RequestSelector
-  readonly moment: InterruptionMoment
+  readonly mode: InterruptionMode
 }
 
 export class SimulatedInterruption extends Error {
@@ -40,8 +40,8 @@ export class InterruptionPoint {
     })
   }
 
-  private interruptAt(moment: InterruptionMoment): void {
-    if (this.isPassed || this.interruption?.moment !== moment) {
+  private interruptAt(mode: InterruptionMode): void {
+    if (this.isPassed || this.interruption?.mode !== mode) {
       return
     }
     const { selector } = this.interruption

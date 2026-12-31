@@ -1,12 +1,12 @@
 import { parseArgs } from 'node:util'
 
 import type { LikedOrder } from '../../src/engine/library-migration.ts'
-import { checkResumeAs, CONTINUE_OPTIONS, continueOptions } from './continue-options.ts'
+import { checkResumeAs, RESUME_OPTIONS, resumeOptions } from './resume-options.ts'
 import { CHANGE_OPTIONS, type ChangeValues } from './destination-changes.ts'
 import { LIBRARY_OPTIONS, likedOrderFrom } from './library-options.ts'
 import { selectorFrom } from './request-selector.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
-import type { ContinueOptions } from './simulated-job.ts'
+import type { ResumeOptions } from './simulated-job.ts'
 import type { RunStops } from './simulated-run.ts'
 import type { EditChoice } from './simulated-migration.ts'
 
@@ -14,7 +14,7 @@ const MIGRATE_OPTIONS = {
   ...RUN_OPTIONS,
   ...CHANGE_OPTIONS,
   ...LIBRARY_OPTIONS,
-  ...CONTINUE_OPTIONS,
+  ...RESUME_OPTIONS,
   select: { type: 'string', default: 'all' },
   'then-select': { type: 'string' },
   'show-destination': { type: 'string' },
@@ -31,7 +31,7 @@ export interface MigrateOptions {
   readonly likedOrder: LikedOrder
   readonly changeValues: ChangeValues
   readonly runStops: RunStops
-  readonly continueOptions: ContinueOptions
+  readonly resumeOptions: ResumeOptions
   readonly editChoice: EditChoice | undefined
   readonly unsavedItemsText: string | undefined
   readonly shownName: string | undefined
@@ -71,10 +71,10 @@ export function migrateOptions(commandLine: readonly string[]): MigrateOptions {
       interruption:
         interruptAt === undefined
           ? undefined
-          : { selector: selectorFrom(interruptAt, '--interrupt-at'), moment: 'stored' },
+          : { selector: selectorFrom(interruptAt, '--interrupt-at'), mode: 'stored' },
       pauseSelector: pauseAt === undefined ? undefined : selectorFrom(pauseAt, '--pause-at'),
     },
-    continueOptions: { ...continueOptions(values), resumesAfterUserPause },
+    resumeOptions: { ...resumeOptions(values), resumesAfterUserPause },
     editChoice: onEdited === undefined ? undefined : editChoiceFrom(onEdited),
     unsavedItemsText: values['not-in-destination'],
     shownName: values['show-destination'],

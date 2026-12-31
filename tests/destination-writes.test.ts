@@ -22,8 +22,8 @@ function clientAnswering(...outcomes: readonly (HttpResponse | NetworkError)[]) 
 
 function resultFinding(foundValue: string | null) {
   return {
-    confirmed: (body: unknown) => `confirmed ${String(body)}`,
-    found: vi.fn(() => Promise.resolve(foundValue)),
+    confirmedResult: (body: unknown) => `confirmed ${String(body)}`,
+    findResult: vi.fn(() => Promise.resolve(foundValue)),
   }
 }
 
@@ -35,7 +35,7 @@ describe('DestinationWrites', () => {
     const written = await destinationParts(httpClient).destinationWrites.send(WRITE, result)
 
     expect(written).toBe('confirmed saved')
-    expect(result.found).not.toHaveBeenCalled()
+    expect(result.findResult).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -70,7 +70,7 @@ describe('DestinationWrites', () => {
 
     await expect(destinationWrites.send(WRITE, result)).rejects.toThrow(LOST)
     expect(httpClient.send).toHaveBeenCalledTimes(5)
-    expect(result.found).toHaveBeenCalledTimes(4)
+    expect(result.findResult).toHaveBeenCalledTimes(4)
   })
 
   it('looks for nothing after a refusal', async () => {
@@ -80,7 +80,7 @@ describe('DestinationWrites', () => {
     const { destinationWrites } = destinationParts(httpClient)
 
     await expect(destinationWrites.send(WRITE, result)).rejects.toThrow(/403/)
-    expect(result.found).not.toHaveBeenCalled()
+    expect(result.findResult).not.toHaveBeenCalled()
   })
 })
 
@@ -101,8 +101,8 @@ describe('DestinationWrites paused during a write whose response is lost', () =>
     const { destinationWrites, destinationClient, userPause } = pausedWrite()
 
     const written = await destinationWrites.send(WRITE, {
-      confirmed: String,
-      found: async () => String(await destinationClient.send({ method: 'GET', path: '/me' })),
+      confirmedResult: String,
+      findResult: async () => String(await destinationClient.send({ method: 'GET', path: '/me' })),
     })
 
     expect(written).toBe('read')

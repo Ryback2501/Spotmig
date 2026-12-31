@@ -1,14 +1,14 @@
 import type { Role } from '../../src/spotify/spotify-request.ts'
 import { wholeNumber } from './reading-options.ts'
 import { roleNamed } from './role-name.ts'
-import type { ContinueOptions } from './simulated-job.ts'
+import type { ResumeOptions } from './simulated-job.ts'
 
-export const CONTINUE_OPTIONS = {
+export const RESUME_OPTIONS = {
   'resume-after': { type: 'string' },
   'resume-as': { type: 'string' },
 } as const
 
-type ContinueValues = Readonly<Partial<Record<keyof typeof CONTINUE_OPTIONS, string | undefined>>>
+type ResumeValues = Readonly<Partial<Record<keyof typeof RESUME_OPTIONS, string | undefined>>>
 
 function otherAccountRoleFrom(text: string): Role {
   const [, roleName = ''] = /^(.*):other$/.exec(text) ?? []
@@ -21,17 +21,17 @@ function otherAccountRoleFrom(text: string): Role {
 
 export function checkResumeAs(
   values: Readonly<Record<string, unknown>>,
-  continuingOptionNames: readonly string[],
+  resumingOptionNames: readonly string[],
 ): void {
-  const continues = continuingOptionNames.some((name) => (values[name] ?? false) !== false)
-  if (values['resume-as'] !== undefined && !continues) {
-    const optionNames = continuingOptionNames.map((name) => `--${name}`)
+  const isResumed = resumingOptionNames.some((name) => (values[name] ?? false) !== false)
+  if (values['resume-as'] !== undefined && !isResumed) {
+    const optionNames = resumingOptionNames.map((name) => `--${name}`)
     const namesText = `${optionNames.slice(0, -1).join(', ')} or ${optionNames.at(-1)}`
     throw new Error(`--resume-as needs ${namesText}`)
   }
 }
 
-export function continueOptions(values: ContinueValues): ContinueOptions {
+export function resumeOptions(values: ResumeValues): ResumeOptions {
   const { 'resume-after': resumeAfter, 'resume-as': resumeAs } = values
   return {
     resumeAfterSeconds:

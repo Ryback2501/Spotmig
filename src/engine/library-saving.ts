@@ -47,8 +47,8 @@ export class LibrarySaving {
     savedCountAfter: number,
   ): Promise<void> {
     await this.destinationWrites.send(saveRequest(uris), {
-      confirmed: () => 'saved',
-      found: () => Promise.resolve(null),
+      confirmedResult: () => 'saved',
+      findResult: () => Promise.resolve(null),
     })
     await this.migrationStorage.saveSavedItemCount(category, savedCountAfter)
   }

@@ -27,7 +27,7 @@ export async function snapshotReport(commandLine: readonly string[]): Promise<st
   const lines: string[] = []
   const print = (line: string): number => lines.push(line)
   const run = simulatedRun(options.runOptions, print, options.runStops)
-  const simulatedSnapshot = new SimulatedSnapshot(new SimulatedJob(run, options.continueOptions))
+  const simulatedSnapshot = new SimulatedSnapshot(new SimulatedJob(run, options.resumeOptions))
   const outcome = await simulatedSnapshot.take()
   if (outcome.status === 'finished') {
     lines.push(...(await resultLines(await simulatedSnapshot.result(), options)))

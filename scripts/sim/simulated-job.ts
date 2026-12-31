@@ -9,7 +9,7 @@ import { outcomeLines } from './outcome-lines.ts'
 import { type SimulatedEngine, simulatedEngine } from './simulated-engine.ts'
 import { signInAgain, type SimulatedRun } from './simulated-run.ts'
 
-export interface ContinueOptions {
+export interface ResumeOptions {
   readonly resumeAfterSeconds?: number | undefined
   readonly resumesAfterUserPause?: boolean
   readonly otherAccountRole?: Role | undefined
@@ -22,31 +22,31 @@ export interface JobWork {
 
 export class SimulatedJob {
   private readonly simulatedRun: SimulatedRun
-  private readonly continueOptions: ContinueOptions
+  private readonly resumeOptions: ResumeOptions
   private userPause = new UserPause()
 
-  constructor(simulatedRun: SimulatedRun, continueOptions: ContinueOptions = {}) {
+  constructor(simulatedRun: SimulatedRun, resumeOptions: ResumeOptions = {}) {
     this.simulatedRun = simulatedRun
-    this.continueOptions = continueOptions
+    this.resumeOptions = resumeOptions
   }
 
   async run(work: JobWork): Promise<JobOutcome> {
     const outcome = await this.runWithFreshEngine(work)
-    if (!this.canContinue(outcome)) {
+    if (!this.canResume(outcome)) {
       return outcome
     }
     const { spotify, print } = this.simulatedRun
-    const { resumeAfterSeconds = 0 } = this.continueOptions
+    const { resumeAfterSeconds = 0 } = this.resumeOptions
     outcomeLines(outcome).forEach(print)
     await spotify.clock.sleep(resumeAfterSeconds * 1000)
     return this.resume(work)
   }
 
-  private canContinue(outcome: JobOutcome): boolean {
+  private canResume(outcome: JobOutcome): boolean {
     if (outcome.status !== 'paused' || outcome.pause.state === 'waiting-for-choice') {
       return false
     }
-    const { resumeAfterSeconds, resumesAfterUserPause = false } = this.continueOptions
+    const { resumeAfterSeconds, resumesAfterUserPause = false } = this.resumeOptions
     return outcome.pause.state === 'paused'
       ? resumesAfterUserPause
       : resumeAfterSeconds !== undefined
@@ -66,7 +66,7 @@ export class SimulatedJob {
   }
 
   private resume(work: JobWork): Promise<JobOutcome> {
-    const { otherAccountRole } = this.continueOptions
+    const { otherAccountRole } = this.resumeOptions
     this.userPause = new UserPause()
     return otherAccountRole === undefined
       ? this.runWithFreshEngine(work)
