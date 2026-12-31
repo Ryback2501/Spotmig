@@ -1,3 +1,5 @@
+import { demoTrack } from './demo-items.ts'
+import { demoLibrary } from './demo-library.ts'
 import type {
   FakeAccount,
   FakeEntry,
@@ -6,72 +8,7 @@ import type {
   FakeTrack,
 } from './fake-account.ts'
 
-const NAME_STARTS = [
-  'Midnight',
-  'Golden',
-  'Silent',
-  'Electric',
-  'Paper',
-  'Velvet',
-  'Broken',
-  'Distant',
-  'Crimson',
-  'Hollow',
-  'Restless',
-  'Silver',
-  'Burning',
-  'Frozen',
-  'Wild',
-  'Faded',
-]
-const NAME_ENDS = [
-  'Highway',
-  'River',
-  'Mirror',
-  'Summer',
-  'Letters',
-  'Harbour',
-  'Skyline',
-  'Garden',
-  'Thunder',
-  'Lullaby',
-  'Compass',
-  'Shadows',
-  'Carnival',
-  'Horizon',
-  'Embers',
-  'Tide',
-]
-const ARTIST_NAMES = [
-  'The Lanterns',
-  'Marla Voss',
-  'Northbound',
-  'Los Faroles',
-  'Ada & the Tides',
-  'Kite Season',
-  'Copper Fox',
-]
-
 const SOURCE_OWNER = { id: 'source', display_name: 'Demo Source' }
-
-function elementAt(values: readonly string[], index: number): string {
-  const element = values[index % values.length]
-  if (element === undefined) {
-    throw new Error('the demo library needs at least one name')
-  }
-  return element
-}
-
-function demoTrack(number: number): FakeTrack {
-  const nameEnd = elementAt(NAME_ENDS, number + Math.floor(number / NAME_STARTS.length))
-  return {
-    type: 'track',
-    uri: `spotify:track:demo${number}`,
-    name: `${elementAt(NAME_STARTS, number)} ${nameEnd}`,
-    artists: [{ name: elementAt(ARTIST_NAMES, number) }],
-    album: { images: [] },
-  }
-}
 
 function trackEntries(count: number): readonly FakeEntry[] {
   return Array.from({ length: count }, (_, number) => ({
@@ -152,10 +89,10 @@ function demoPlaylists(): readonly FakePlaylist[] {
 
 export function demoAccount(): FakeAccount {
   return {
-    accessToken: 'demo-source-token',
+    accessToken: 'fake-token-source',
     accountId: 'demo-source-account',
     userId: SOURCE_OWNER.id,
     playlists: demoPlaylists(),
-    library: { tracks: [], albums: [], artists: [], shows: [], episodes: [], audiobooks: [] },
+    library: demoLibrary(),
   }
 }

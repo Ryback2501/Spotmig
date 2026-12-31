@@ -1,33 +1,12 @@
 import type { HttpClient, HttpRequest, HttpResponse } from '../spotify/http-client.ts'
 import type { FakeAccount, FakePlaylist } from './fake-account.ts'
+import { libraryResponse } from './fake-library.ts'
+import { pageOf, refusal } from './fake-responses.ts'
 import { isRemovedEndpoint } from './removed-endpoints.ts'
 import { selectedFields } from './selected-fields.ts'
 
-const DEFAULT_LIMIT = 20
 const PLAYLISTS_MAXIMUM_LIMIT = 50
 const ITEMS_MAXIMUM_LIMIT = 100
-
-function refusal(status: number, reason: string): HttpResponse {
-  return { status, body: { error: { status, reason } } }
-}
-
-function pageOf(values: readonly unknown[], url: URL, maximumLimit: number): HttpResponse {
-  const limit = Number(url.searchParams.get('limit') ?? DEFAULT_LIMIT)
-  const offset = Number(url.searchParams.get('offset') ?? 0)
-  if (limit > maximumLimit) {
-    return refusal(400, 'over-limit')
-  }
-  const nextUrl = new URL(url)
-  nextUrl.searchParams.set('offset', String(offset + limit))
-  const body = {
-    items: values.slice(offset, offset + limit),
-    limit,
-    offset,
-    total: values.length,
-    next: offset + limit < values.length ? nextUrl.href : null,
-  }
-  return { status: 200, body }
-}
 
 function withSelectedFields(response: HttpResponse, fields: string | null): HttpResponse {
   if (fields === null || response.status !== 200) {
@@ -40,6 +19,7 @@ export class FakeSpotify implements HttpClient {
   private readonly source: FakeAccount
   private readonly versionNumbers = new Map<string, number>()
   private readonly pendingChanges = new Map<string, number>()
+  private readonly refusedReads = new Map<string, number>()
 
   constructor(source: FakeAccount) {
     this.source = source
@@ -54,7 +34,7 @@ export class FakeSpotify implements HttpClient {
   }
 
   refuseReads(path: string, status: number): void {
-    throw new Error(`not implemented: refuse ${path} with ${status}`)
+    this.refusedReads.set(path, status)
   }
 
   send(request: HttpRequest): Promise<HttpResponse> {
@@ -77,6 +57,10 @@ export class FakeSpotify implements HttpClient {
   }
 
   private readResponse(path: string, url: URL): HttpResponse {
+    const refusedStatus = this.refusedReads.get(path)
+    if (refusedStatus !== undefined) {
+      return refusal(refusedStatus, 'refused-read')
+    }
     if (path === '/me') {
       return { status: 200, body: { account_id: this.source.accountId, id: this.source.userId } }
     }
@@ -84,6 +68,10 @@ export class FakeSpotify implements HttpClient {
       const playlists = this.source.playlists.map((playlist) => this.playlistBody(playlist))
       return pageOf(playlists, url, PLAYLISTS_MAXIMUM_LIMIT)
     }
+    return libraryResponse(this.source.library, path, url) ?? this.playlistResponse(path, url)
+  }
+
+  private playlistResponse(path: string, url: URL): HttpResponse {
     const [, playlistId, items] = /^\/playlists\/([^/]+)(\/items)?$/.exec(path) ?? []
     const playlist = this.source.playlists.find(({ id }) => id === playlistId)
     if (playlist === undefined) {
