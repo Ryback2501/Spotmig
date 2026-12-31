@@ -36,8 +36,8 @@ export class Page {
     this.replaceScreen(screen)
   }
 
-  showFailure(message: string): void {
-    this.replaceScreen(failureScreen(message, this.pageLanguage))
+  showFailure(error: unknown): void {
+    this.replaceScreen(failureScreen(String(error), this.pageLanguage))
   }
 
   private replaceScreen(screen: HTMLElement): void {

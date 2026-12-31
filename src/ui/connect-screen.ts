@@ -5,6 +5,11 @@ import { AccountCard } from './account-card.ts'
 import { mainButton } from './buttons.ts'
 import { screenPanel } from './screen-panel.ts'
 
+interface ConnectActions {
+  startSnapshot(): void
+  showFailure(error: unknown): void
+}
+
 export class ConnectScreen {
   readonly element: HTMLElement
   private readonly accountConnections: AccountConnections
@@ -15,15 +20,17 @@ export class ConnectScreen {
   constructor(
     pageLanguage: PageLanguage,
     accountConnections: AccountConnections,
-    startSnapshot: () => void,
+    { startSnapshot, showFailure }: ConnectActions,
   ) {
     this.accountConnections = accountConnections
     this.startButton = mainButton('snapshot.start', pageLanguage, startSnapshot)
     this.startButton.disabled = true
-    this.sourceCard = new AccountCard('SOURCE', pageLanguage, () => this.connectSource())
-    this.destinationCard = new AccountCard('DESTINATION', pageLanguage, () =>
-      this.connectDestination(),
-    )
+    this.sourceCard = new AccountCard('SOURCE', pageLanguage, () => {
+      this.connectSource().catch(showFailure)
+    })
+    this.destinationCard = new AccountCard('DESTINATION', pageLanguage, () => {
+      this.connectDestination().catch(showFailure)
+    })
     this.destinationCard.connectButton.disabled = true
     const accountCards = document.createElement('div')
     accountCards.className = 'account-cards'
