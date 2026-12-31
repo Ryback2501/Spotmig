@@ -4,6 +4,11 @@ export function languageButton(page: Page, name: 'Español' | 'English'): Locato
   return page.getByRole('banner').getByRole('button', { name })
 }
 
+export async function textLines(page: Page): Promise<readonly string[]> {
+  const texts = await page.locator('main, footer').allInnerTexts()
+  return texts.flatMap((text) => text.split('\n')).filter((line) => line !== '')
+}
+
 export function overflowingElements(page: Page): Promise<readonly string[]> {
   return page.evaluate(() =>
     [document.documentElement, ...document.body.querySelectorAll('*')]
@@ -19,10 +24,13 @@ export function overflowingElements(page: Page): Promise<readonly string[]> {
 export function shownColours(page: Page): Promise<readonly string[]> {
   return page.evaluate(() => {
     const colours = [document.documentElement, ...document.body.querySelectorAll('*')].flatMap(
-      (element) => {
-        const style = getComputedStyle(element)
-        return [style.color, style.backgroundColor, style.borderTopColor, style.outlineColor]
-      },
+      (element) =>
+        [getComputedStyle(element), getComputedStyle(element, '::before')].flatMap((style) => [
+          style.color,
+          style.backgroundColor,
+          style.borderTopColor,
+          style.outlineColor,
+        ]),
     )
     return [...new Set(colours)]
   })

@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test'
 
-import { isGreen, languageButton, overflowingElements, shownColours } from './page-parts.ts'
+import {
+  isGreen,
+  languageButton,
+  overflowingElements,
+  shownColours,
+  textLines,
+} from './page-parts.ts'
 
 const ENGLISH_STEPS = ['Setup', 'Connect', 'Snapshot', 'Review', 'Migrate', 'Result']
 const SPANISH_STEPS = ['Preparación', 'Conexión', 'Lectura', 'Revisión', 'Migración', 'Resultado']
@@ -42,7 +48,7 @@ test('the page marks the current step', async ({ page }) => {
 
 test('the other language changes every text at once, without a reload', async ({ page }) => {
   await page.goto('./')
-  const englishTexts = await page.locator('main, footer').allInnerTexts()
+  const englishLines = await textLines(page)
   await page.evaluate(() => document.body.setAttribute('data-same-page', ''))
 
   await languageButton(page, 'Español').click()
@@ -55,8 +61,9 @@ test('the other language changes every text at once, without a reload', async ({
   await expect(languageButton(page, 'Español')).toHaveAttribute('aria-pressed', 'true')
   await expect(languageButton(page, 'English')).toHaveAttribute('aria-pressed', 'false')
   await expect(page.locator('body')).toHaveAttribute('data-same-page')
-  const spanishTexts = await page.locator('main, footer').allInnerTexts()
-  expect(spanishTexts.filter((text) => englishTexts.includes(text))).toEqual([])
+  const spanishLines = await textLines(page)
+  expect(spanishLines).toHaveLength(englishLines.length)
+  expect(spanishLines.filter((line) => englishLines.includes(line))).toEqual([])
 })
 
 test('a reload keeps the chosen language', async ({ page }) => {
