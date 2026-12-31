@@ -1,20 +1,113 @@
 import type { HttpClient, HttpRequest, HttpResponse } from '../spotify/http-client.ts'
-import type { FakeAccount } from './fake-account.ts'
+import type { FakeAccount, FakePlaylist } from './fake-account.ts'
+import { isRemovedEndpoint } from './removed-endpoints.ts'
+import { selectedFields } from './selected-fields.ts'
+
+const DEFAULT_LIMIT = 20
+const PLAYLISTS_MAXIMUM_LIMIT = 50
+const ITEMS_MAXIMUM_LIMIT = 100
+
+function refusal(status: number, reason: string): HttpResponse {
+  return { status, body: { error: { status, reason } } }
+}
+
+function pageOf(values: readonly unknown[], url: URL, maximumLimit: number): HttpResponse {
+  const limit = Number(url.searchParams.get('limit') ?? DEFAULT_LIMIT)
+  const offset = Number(url.searchParams.get('offset') ?? 0)
+  if (limit > maximumLimit) {
+    return refusal(400, 'over-limit')
+  }
+  const nextUrl = new URL(url)
+  nextUrl.searchParams.set('offset', String(offset + limit))
+  const body = {
+    items: values.slice(offset, offset + limit),
+    limit,
+    offset,
+    total: values.length,
+    next: offset + limit < values.length ? nextUrl.href : null,
+  }
+  return { status: 200, body }
+}
+
+function withSelectedFields(answer: HttpResponse, fields: string | null): HttpResponse {
+  if (fields === null || answer.status !== 200) {
+    return answer
+  }
+  return { status: answer.status, body: selectedFields(answer.body, fields) }
+}
 
 export class FakeSpotify implements HttpClient {
   private readonly source: FakeAccount
+  private readonly versionNumbers = new Map<string, number>()
+  private readonly pendingChanges = new Map<string, number>()
 
   constructor(source: FakeAccount) {
     this.source = source
   }
 
   changeDuringReads(playlistName: string, changes: number): void {
-    throw new Error(`not implemented: change ${playlistName} ${changes} times`)
+    const playlist = this.source.playlists.find(({ name }) => name === playlistName)
+    if (playlist === undefined) {
+      throw new Error(`SOURCE has no playlist called "${playlistName}"`)
+    }
+    this.pendingChanges.set(playlist.id, changes)
   }
 
   send(request: HttpRequest): Promise<HttpResponse> {
-    return Promise.reject(
-      new Error(`not implemented: ${request.method} ${request.url} for ${this.source.userId}`),
-    )
+    return Promise.resolve(this.answer(request))
+  }
+
+  private answer({ method, url, accessToken }: HttpRequest): HttpResponse {
+    const requestUrl = new URL(url)
+    const path = requestUrl.pathname.replace(/^\/v1/, '')
+    if (isRemovedEndpoint(method, path)) {
+      return refusal(410, 'removed-endpoint')
+    }
+    if (accessToken !== this.source.accessToken) {
+      return refusal(401, 'unknown-token')
+    }
+    if (method !== 'GET') {
+      return refusal(403, 'source-write')
+    }
+    return this.answerToRead(path, requestUrl)
+  }
+
+  private answerToRead(path: string, url: URL): HttpResponse {
+    if (path === '/me') {
+      return { status: 200, body: { account_id: this.source.accountId, id: this.source.userId } }
+    }
+    if (path === '/me/playlists') {
+      const playlists = this.source.playlists.map((playlist) => this.playlistBody(playlist))
+      return pageOf(playlists, url, PLAYLISTS_MAXIMUM_LIMIT)
+    }
+    const [, playlistId, items] = /^\/playlists\/([^/]+)(\/items)?$/.exec(path) ?? []
+    const playlist = this.source.playlists.find(({ id }) => id === playlistId)
+    if (playlist === undefined) {
+      return refusal(404, 'not-found')
+    }
+    const answer =
+      items === undefined
+        ? { status: 200, body: this.playlistBody(playlist) }
+        : this.itemsPage(playlist, url)
+    return withSelectedFields(answer, url.searchParams.get('fields'))
+  }
+
+  private playlistBody({ entries, ...details }: FakePlaylist): unknown {
+    const versionNumber = this.versionNumbers.get(details.id) ?? 1
+    return {
+      ...details,
+      snapshot_id: `${details.id}-version-${versionNumber}`,
+      items: { total: entries.length },
+    }
+  }
+
+  private itemsPage({ id, entries }: FakePlaylist, url: URL): HttpResponse {
+    const pendingChanges = this.pendingChanges.get(id) ?? 0
+    const isFirstPage = Number(url.searchParams.get('offset') ?? 0) === 0
+    if (isFirstPage && pendingChanges > 0) {
+      this.pendingChanges.set(id, pendingChanges - 1)
+      this.versionNumbers.set(id, (this.versionNumbers.get(id) ?? 1) + 1)
+    }
+    return pageOf(entries, url, ITEMS_MAXIMUM_LIMIT)
   }
 }
