@@ -5,12 +5,15 @@ import { demoAddress } from '../src/demo-address.ts'
 it.each([
   ['', { kind: 'no-demo' }],
   ['?problem=same-account', { kind: 'no-demo' }],
-  ['?demo', { kind: 'demo', problem: null }],
-  ['?demo&problem=same-account', { kind: 'demo', problem: 'same-account' }],
-  ['?demo&problem=changing', { kind: 'demo', problem: 'changing' }],
-  ['?demo&problem=unavailable', { kind: 'demo', problem: 'unavailable' }],
+  ['?demo', { kind: 'demo', problem: null, libraryName: null }],
+  ['?demo&problem=same-account', { kind: 'demo', problem: 'same-account', libraryName: null }],
+  ['?demo&problem=changing', { kind: 'demo', problem: 'changing', libraryName: null }],
+  ['?demo&problem=unavailable', { kind: 'demo', problem: 'unavailable', libraryName: null }],
   ['?demo&problem=nonsense', { kind: 'unknown-problem', problemName: 'nonsense' }],
   ['?demo&problem=', { kind: 'unknown-problem', problemName: '' }],
+  ['?library=large', { kind: 'no-demo' }],
+  ['?demo&library=large', { kind: 'demo', problem: null, libraryName: 'large' }],
+  ['?demo&library=huge', { kind: 'unknown-library', libraryName: 'huge' }],
 ])('reads the address %j', (search, address) => {
   expect(demoAddress(new URLSearchParams(search))).toEqual(address)
 })

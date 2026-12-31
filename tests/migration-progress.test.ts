@@ -80,6 +80,12 @@ function shownFigures(updates: readonly ProgressUpdate[]) {
   )
 }
 
+function processedFlags(updates: readonly ProgressUpdate[]) {
+  return updates.map((update) =>
+    update.phase === 'migration' ? update.steps.map(({ isProcessed }) => isProcessed) : null,
+  )
+}
+
 describe('MigrationProgress for a playlist', () => {
   it('counts confirmed entries, and the skipped ones once the playlist is processed', async () => {
     const { observedStorage, updates } = await startedProgress()
@@ -100,6 +106,21 @@ describe('MigrationProgress for a playlist', () => {
       state: RUNNING,
       step: { container: { kind: 'playlist', id: 'Rock', name: 'Rock' } },
     })
+  })
+
+  it('says that the playlist is processed, even when no figure changes', async () => {
+    const { observedStorage, updates } = await startedProgress({
+      playlists: [playlistToCopy('Jazz', migratableEntries(3))],
+      categories: JOB.categories,
+    })
+
+    await observedStorage.saveAdditionProgress('Jazz', { ...NOTHING_ADDED, confirmedCount: 3 })
+    await observedStorage.markPlaylistProcessed('Jazz')
+
+    expect(processedFlags(updates)).toEqual([
+      [false, false],
+      [true, false],
+    ])
   })
 
   it('counts a refused entry as failed, and moves one that differs from migrated to failed', async () => {
@@ -165,6 +186,7 @@ describe('MigrationProgress for an edited playlist', () => {
   it('leaves its other entries unprocessed while the choice is pending', async () => {
     const { updates } = await editedPlaylist()
 
+    expect(processedFlags(updates)).toEqual([[false], [false]])
     expect(shownFigures(updates)).toEqual([
       { job: [5, 0, 0, 10], step: [5, 0, 0, 10] },
       { job: [5, 0, 0, 10], step: null },

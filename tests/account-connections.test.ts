@@ -29,7 +29,7 @@ describe('AccountConnections', () => {
   })
 
   it('refuses the same account twice, and forgets its tokens', async () => {
-    const { accountConnections, tokenStorageByRole } = demoParts('same-account')
+    const { accountConnections, tokenStorageByRole } = demoParts({ problem: 'same-account' })
     await accountConnections.connect('SOURCE')
 
     expect(await accountConnections.connect('DESTINATION')).toEqual({ status: 'same-account' })
