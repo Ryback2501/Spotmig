@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { simulationReport } from '../scripts/sim/simulation.ts'
+import { demoAccount } from '../src/fake/demo-account.ts'
 
 const ROAD_TRIP = 'Road trip'
 
@@ -9,7 +10,7 @@ function linesWith(text: string, report: string): readonly string[] {
 }
 
 describe('sim snapshot', () => {
-  it('lists the owned and followed playlists of the demo library', async () => {
+  it('lists the playlists and the categories of the demo library', async () => {
     expect(await simulationReport(['snapshot'])).toBe(
       [
         'SOURCE playlists: 3 owned, 2 followed',
@@ -20,6 +21,14 @@ describe('sim snapshot', () => {
         '- Focus: 12 entries, 12 migratable, 0 skipped',
         "- Friends' mix: to follow",
         '- Team jams: to follow',
+        '- Liked Songs: 120 entries, 119 migratable, 1 skipped',
+        '    position 30: unavailable',
+        '- Albums: 30 entries, 30 migratable, 0 skipped',
+        '- Artists: 60 entries, 60 migratable, 0 skipped',
+        '- Followed playlists: 2 entries, 2 migratable, 0 skipped',
+        '- Podcasts: 5 entries, 5 migratable, 0 skipped',
+        '- Episodes: 10 entries, 10 migratable, 0 skipped',
+        '- Audiobooks: 4 entries, 4 migratable, 0 skipped',
       ].join('\n'),
     )
   })
@@ -68,6 +77,15 @@ describe('sim snapshot --log-requests', () => {
       '#8  700 ms  GET /playlists/short-list',
       '#9  800 ms  GET /playlists/focus/items',
       '#10  900 ms  GET /playlists/focus',
+      '#11  1000 ms  GET /me/tracks',
+      '#12  1100 ms  GET /me/tracks',
+      '#13  1200 ms  GET /me/tracks',
+      '#14  1300 ms  GET /me/albums',
+      '#15  1400 ms  GET /me/following',
+      '#16  1500 ms  GET /me/following',
+      '#17  1600 ms  GET /me/shows',
+      '#18  1700 ms  GET /me/episodes',
+      '#19  1800 ms  GET /me/audiobooks',
     ])
   })
 
@@ -84,6 +102,52 @@ describe('sim snapshot --log-requests', () => {
     expect(itemRequests.filter((line) => line.includes('fields='))).toHaveLength(5)
     expect(linesWith('?fields=snapshot_id  200', report)).toHaveLength(3)
     expect(report).not.toContain('market')
+  })
+})
+
+describe('sim snapshot --log-requests of the categories', () => {
+  it('reads artists by cursor, and every other category by offset', async () => {
+    const report = await simulationReport(['snapshot', '--log-requests'])
+
+    const queries = report
+      .split('\n')
+      .slice(10, 19)
+      .map((line) => line.replace(/^.*GET /, ''))
+    expect(queries).toEqual([
+      '/me/tracks?limit=50&offset=0  200',
+      '/me/tracks?limit=50&offset=50  200',
+      '/me/tracks?limit=50&offset=100  200',
+      '/me/albums?limit=50&offset=0  200',
+      '/me/following?type=artist&limit=50  200',
+      `/me/following?type=artist&limit=50&after=${demoAccount().library.artists[49]?.id}  200`,
+      '/me/shows?limit=50&offset=0  200',
+      '/me/episodes?limit=50&offset=0  200',
+      '/me/audiobooks?limit=50&offset=0  200',
+    ])
+  })
+})
+
+describe('sim snapshot --unavailable', () => {
+  it.each([
+    ['audiobooks:403', '- Audiobooks: unavailable'],
+    ['audiobooks:404', '- Audiobooks: unavailable'],
+    ['podcasts:403', '- Podcasts: unavailable'],
+    ['episodes:404', '- Episodes: unavailable'],
+  ])('shows only that category as unavailable for %s', async (unavailable, unavailableLine) => {
+    const plainLines = (await simulationReport(['snapshot'])).split('\n')
+    const categoryName = unavailableLine.replace('unavailable', '')
+
+    const report = await simulationReport(['snapshot', '--unavailable', unavailable])
+
+    expect(report.split('\n')).toEqual(
+      plainLines.map((line) => (line.startsWith(categoryName) ? unavailableLine : line)),
+    )
+  })
+
+  it.each(['albums:403', 'audiobooks:500', 'audiobooks'])('refuses %s', async (unavailable) => {
+    await expect(simulationReport(['snapshot', '--unavailable', unavailable])).rejects.toThrow(
+      /--unavailable needs/,
+    )
   })
 })
 
@@ -121,7 +185,7 @@ describe('sim snapshot --interrupt-at', () => {
     const interruption = lines.indexOf('Interrupted after request 4: a fresh engine continues')
     expect(lines[interruption - 1]).toMatch(/^#4 .*offset=100/)
     expect(lines[interruption + 1]).toMatch(/^#5 .*offset=200/)
-    expect(linesWith('GET ', report)).toHaveLength(10)
+    expect(linesWith('GET ', report)).toHaveLength(19)
   })
 
   it('ends with the same snapshot as a plain run', async () => {
