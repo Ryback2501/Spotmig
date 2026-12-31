@@ -10,7 +10,7 @@ import { stateText } from './outcome-lines.ts'
 import { CATEGORY_LABELS } from './snapshot-lines.ts'
 
 function containerName(container: StepContainer): string {
-  return container.kind === 'playlist' ? container.name : CATEGORY_LABELS[container.name]
+  return container.kind === 'category' ? CATEGORY_LABELS[container.name] : container.name
 }
 
 function endText(figures: Figures): string {

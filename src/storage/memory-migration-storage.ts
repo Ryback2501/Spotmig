@@ -14,6 +14,7 @@ export class MemoryMigrationStorage implements MigrationStorage {
   private readonly additionProgresses = new Map<string, AdditionProgress>()
   private readonly verifications = new Map<string, PlaylistVerification>()
   private readonly processedIds = new Set<string>()
+  private readonly replacedCopyCounts = new Map<string, number>()
   private readonly savingProgresses = new Map<CategoryName, SavingProgress>()
   private readonly categoryResults = new Map<CategoryName, CategoryResult>()
   private savedJobSteps: readonly JobStep[] = []
@@ -88,13 +89,19 @@ export class MemoryMigrationStorage implements MigrationStorage {
     return Promise.resolve()
   }
 
-  forgetPlaylistCopy(sourcePlaylistId: string): Promise<void> {
+  replacePlaylistCopy(sourcePlaylistId: string): Promise<void> {
+    const replacedCopyCount = this.replacedCopyCounts.get(sourcePlaylistId) ?? 0
+    this.replacedCopyCounts.set(sourcePlaylistId, replacedCopyCount + 1)
     this.startedCreationIds.delete(sourcePlaylistId)
     this.destinationPlaylistIds.delete(sourcePlaylistId)
     this.additionProgresses.delete(sourcePlaylistId)
     this.verifications.delete(sourcePlaylistId)
     this.processedIds.delete(sourcePlaylistId)
     return Promise.resolve()
+  }
+
+  replacedCopyCount(sourcePlaylistId: string): Promise<number> {
+    return Promise.resolve(this.replacedCopyCounts.get(sourcePlaylistId) ?? 0)
   }
 
   savingProgress(category: CategoryName): Promise<SavingProgress | null> {

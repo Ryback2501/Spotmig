@@ -1,15 +1,16 @@
 import { parseArgs } from 'node:util'
 
+import type { EditChoice } from '../../src/engine/edited-playlists.ts'
 import type { LikedOrder } from '../../src/engine/library-migration.ts'
 import { checkResumeAs, RESUME_OPTIONS, resumeOptions } from './resume-options.ts'
 import { CHANGE_OPTIONS, type ChangeValues } from './destination-changes.ts'
 import { LIBRARY_OPTIONS, likedOrderFrom } from './library-options.ts'
+import { REPORT_OPTIONS, type ReportOptions, reportOptions } from './report-options.ts'
 import { RETRY_OPTIONS, type RetryOptions, retryOptions } from './retry-options.ts'
 import { selectorFrom } from './request-selector.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
 import type { ResumeOptions } from './simulated-job.ts'
 import type { RunStops } from './simulated-run.ts'
-import type { EditChoice } from './simulated-migration.ts'
 
 const MIGRATE_OPTIONS = {
   ...RUN_OPTIONS,
@@ -17,6 +18,7 @@ const MIGRATE_OPTIONS = {
   ...LIBRARY_OPTIONS,
   ...RESUME_OPTIONS,
   ...RETRY_OPTIONS,
+  ...REPORT_OPTIONS,
   select: { type: 'string', default: 'all' },
   'then-select': { type: 'string' },
   'show-destination': { type: 'string' },
@@ -35,6 +37,7 @@ export interface MigrateOptions {
   readonly runStops: RunStops
   readonly resumeOptions: ResumeOptions
   readonly retryOptions: RetryOptions
+  readonly reportOptions: ReportOptions
   readonly editChoice: EditChoice | undefined
   readonly unsavedItemsText: string | undefined
   readonly shownName: string | undefined
@@ -79,6 +82,7 @@ export function migrateOptions(commandLine: readonly string[]): MigrateOptions {
     },
     resumeOptions: { ...resumeOptions(values), resumesAfterUserPause },
     retryOptions: retryOptions(values),
+    reportOptions: reportOptions(values),
     editChoice: onEdited === undefined ? undefined : editChoiceFrom(onEdited),
     unsavedItemsText: values['not-in-destination'],
     shownName: values['show-destination'],

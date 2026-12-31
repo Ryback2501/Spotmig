@@ -34,6 +34,18 @@ async function playlistCounts(
   }
 }
 
+async function skippedPlaylistCounts(
+  sourcePlaylistId: string,
+  migrationStorage: MigrationStorage,
+): Promise<StepCounts> {
+  const processedIds = await migrationStorage.processedPlaylistIds()
+  return {
+    migratedCount: 0,
+    failedCount: 0,
+    isProcessed: processedIds.includes(sourcePlaylistId),
+  }
+}
+
 async function categoryCounts(
   category: CategoryName,
   migrationStorage: MigrationStorage,
@@ -59,9 +71,14 @@ function stepCounts(
   { container, migratableCount }: JobStep,
   migrationStorage: MigrationStorage,
 ): Promise<StepCounts> {
-  return container.kind === 'playlist'
-    ? playlistCounts(container.id, migratableCount, migrationStorage)
-    : categoryCounts(container.name, migrationStorage)
+  switch (container.kind) {
+    case 'playlist':
+      return playlistCounts(container.id, migratableCount, migrationStorage)
+    case 'skipped-playlist':
+      return skippedPlaylistCounts(container.id, migrationStorage)
+    case 'category':
+      return categoryCounts(container.name, migrationStorage)
+  }
 }
 
 export async function isStepProcessed(

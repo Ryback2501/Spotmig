@@ -5,6 +5,8 @@ import type { UncopiedEntry } from './playlist-verification.ts'
 import { inSourceOrder, migratableEntries } from './snapshot-entries.ts'
 import type { PlaylistToCopy, SnapshotPlaylist } from './snapshot-playlists.ts'
 
+export type EditChoice = 'skip' | 'fresh-copy'
+
 export class ChoiceNeededError extends Error {
   override readonly name = 'ChoiceNeededError'
   readonly playlistName: string
@@ -56,6 +58,6 @@ export class EditedPlaylists {
   }
 
   copyAgain({ playlist }: PlaylistToCopy): Promise<void> {
-    return this.migrationStorage.forgetPlaylistCopy(playlist.id)
+    return this.migrationStorage.replacePlaylistCopy(playlist.id)
   }
 }

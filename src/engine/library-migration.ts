@@ -1,5 +1,5 @@
 import type { DestinationClient } from '../spotify/destination-client.ts'
-import type { CategoryResult, FailedItem } from './category-result.ts'
+import { type CategoryResult, type FailedItem, failedItemsIn } from './category-result.ts'
 import { CHECKED_CATEGORY_NAMES, unsavedItems } from './library-check.ts'
 import type { LibrarySaving } from './library-saving.ts'
 import type { PlannedCategory } from './migration-plan.ts'
@@ -82,8 +82,7 @@ export class LibraryMigration {
   }
 
   private async failedItems(name: CategoryName): Promise<readonly FailedItem[]> {
-    const result = await this.migrationStorage.categoryResult(name)
-    return result?.status === 'saved' ? result.failedItems : []
+    return failedItemsIn(await this.migrationStorage.categoryResult(name))
   }
 
   private async migrate(

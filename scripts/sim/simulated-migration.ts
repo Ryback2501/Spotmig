@@ -1,4 +1,5 @@
-import { EditedPlaylists } from '../../src/engine/edited-playlists.ts'
+import { type EditChoice, EditedPlaylists } from '../../src/engine/edited-playlists.ts'
+import { finalReport } from '../../src/engine/final-report.ts'
 import type { LikedOrder } from '../../src/engine/library-migration.ts'
 import { MigrationProgress } from '../../src/engine/migration-progress.ts'
 import type { MigrationJob } from '../../src/engine/migration.ts'
@@ -9,17 +10,17 @@ import { MemoryMigrationStorage } from '../../src/storage/memory-migration-stora
 import type { DestinationChange } from './destination-changes.ts'
 import { type MigrationParts, migrationParts } from './migration-parts.ts'
 import { newLines, processedLines, processedWork } from './processed-work.ts'
+import { type ReportOptions, writeReport } from './report-options.ts'
 import type { RetryOptions } from './retry-options.ts'
 import { type SimulatedEngine, simulatedEngine } from './simulated-engine.ts'
 import type { SimulatedJob } from './simulated-job.ts'
 import type { SimulatedRun } from './simulated-run.ts'
 
-export type EditChoice = 'skip' | 'fresh-copy'
-
 interface MigrationChoices {
   readonly likedOrder: LikedOrder
   readonly editChoice?: EditChoice | undefined
   readonly retryOptions?: RetryOptions
+  readonly reportOptions?: ReportOptions
   readonly changeWhileInterrupted?: DestinationChange | undefined
 }
 
@@ -78,6 +79,7 @@ export class SimulatedMigration {
     if (outcome.status === 'finished' && lines.length === 0) {
       print('Nothing to migrate')
     }
+    await this.report(job, outcome)
     return outcome
   }
 
@@ -101,7 +103,16 @@ export class SimulatedMigration {
     )
     const lines = await processedLines(retryableJob, this.migrationStorage)
     lines.forEach(print)
+    await this.report(job, outcome)
     return outcome
+  }
+
+  private async report(job: MigrationJob, outcome: JobOutcome): Promise<void> {
+    const { reportOptions } = this.migrationChoices
+    if (reportOptions !== undefined && outcome.status === 'finished') {
+      const report = await finalReport(job, this.migrationStorage)
+      await writeReport(report, reportOptions, this.simulatedRun.print)
+    }
   }
 
   private async runWithChoices(job: MigrationJob, jobRun: JobRun): Promise<JobOutcome> {

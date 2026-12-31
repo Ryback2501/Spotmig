@@ -1,9 +1,9 @@
 import type { SourceSnapshot } from '../../src/engine/source-snapshot.ts'
 import { closingLines } from './closing-lines.ts'
+import { exportJson } from './json-export.ts'
 import { SimulatedJob } from './simulated-job.ts'
 import { SimulatedSnapshot } from './simulated-snapshot.ts'
 import { simulatedRun } from './simulated-run.ts'
-import { exportSnapshot } from './snapshot-export.ts'
 import { type SnapshotOptions, snapshotOptions } from './snapshot-options.ts'
 import { entryLines, summaryLines } from './snapshot-report.ts'
 
@@ -18,7 +18,7 @@ async function resultLines(
   if (exportFile === undefined) {
     return shownLines
   }
-  await exportSnapshot(snapshot, exportFile)
+  await exportJson(snapshot, exportFile, 'snapshot')
   return [...shownLines, `Snapshot exported to ${exportFile}`]
 }
 

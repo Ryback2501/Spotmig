@@ -16,3 +16,7 @@ export type CategoryResult =
       readonly savedCount: number
       readonly failedItems: readonly FailedItem[]
     }
+
+export function failedItemsIn(result: CategoryResult | null): readonly FailedItem[] {
+  return result?.status === 'saved' ? result.failedItems : []
+}

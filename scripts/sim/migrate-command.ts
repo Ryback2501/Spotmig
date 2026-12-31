@@ -88,7 +88,7 @@ async function migrate(
   options: MigrateOptions,
   { run, simulatedJob }: MigrationRun,
 ): Promise<JobOutcome> {
-  const { selections, likedOrder, editChoice, retryOptions, shownName } = options
+  const { selections, likedOrder, editChoice, retryOptions, reportOptions, shownName } = options
   const { spotify, print } = run
   const { fakeSpotify } = spotify
   const jobs = selections.map((text) =>
@@ -99,6 +99,7 @@ async function migrate(
     likedOrder,
     editChoice,
     retryOptions,
+    reportOptions,
     changeWhileInterrupted: changeWhileInterrupted(jobs, options, run),
   })
   const outcome = await simulatedMigration.run(jobs)
