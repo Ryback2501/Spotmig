@@ -162,6 +162,29 @@ describe('the snapshot of the library categories', () => {
     expect(categories.podcasts.entries.map(({ position }) => position)).toEqual(positions)
     expect(categories.podcasts.entries.at(-1)).toMatchObject({ item: { name: 'Show id-100' } })
   })
+
+  it('keeps SOURCE positions when Spotify sends a page with fewer entries than asked for', async () => {
+    const pages = new Map([
+      ['0', { items: [savedShow('a')], next: 'more' }],
+      ['50', { items: [savedShow('b')], next: null }],
+    ])
+    const source = sourceWithLibrary({})
+    const fakeSpotify = new FakeSpotify(source)
+    const shortPages: HttpClient = {
+      send: (request) => {
+        const url = new URL(request.url)
+        const body = pages.get(url.searchParams.get('offset') ?? '')
+        return url.pathname.endsWith('/me/shows')
+          ? Promise.resolve({ status: 200, body })
+          : fakeSpotify.send(request)
+      },
+    }
+
+    expect((await snapshotFrom(shortPages, source)).categories.podcasts.entries).toMatchObject([
+      { position: 0, item: { name: 'Show a' } },
+      { position: 50, item: { name: 'Show b' } },
+    ])
+  })
 })
 
 describe('the snapshot of a category that cannot be read', () => {

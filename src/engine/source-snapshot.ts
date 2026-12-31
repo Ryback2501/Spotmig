@@ -1,5 +1,7 @@
 import type { SourceClient } from '../spotify/source-client.ts'
-import type { SnapshotPlaylist } from './snapshot-playlists.ts'
+import { LibrarySnapshot } from './library-snapshot.ts'
+import { PlaylistSnapshot } from './playlist-snapshot.ts'
+import { type SnapshotPlaylist, snapshotPlaylists } from './snapshot-playlists.ts'
 import type {
   CategoryEntry,
   ReadCategoryName,
@@ -20,14 +22,57 @@ export interface SourceSnapshot {
   readonly categories: Readonly<Record<CategoryName, SnapshotCategory>>
 }
 
-export function takeSourceSnapshot(
+export async function takeSourceSnapshot(
   sourceClient: SourceClient,
   snapshotStorage: SnapshotStorage,
 ): Promise<void> {
-  const parts = [typeof sourceClient, typeof snapshotStorage]
-  return Promise.reject(new Error(`not implemented: whole snapshot with ${parts.join(' ')}`))
+  await new PlaylistSnapshot(sourceClient, snapshotStorage).take()
+  await new LibrarySnapshot(sourceClient, snapshotStorage).take()
 }
 
-export function sourceSnapshot(snapshotStorage: SnapshotStorage): Promise<SourceSnapshot> {
-  return Promise.reject(new Error(`not implemented: whole snapshot in ${typeof snapshotStorage}`))
+async function readCategory(
+  name: ReadCategoryName,
+  snapshotStorage: SnapshotStorage,
+): Promise<SnapshotCategory> {
+  if (await snapshotStorage.isCategoryUnavailable(name)) {
+    return { status: 'unavailable', entries: [] }
+  }
+  const pages = await snapshotStorage.categoryPages(name)
+  if (pages.at(-1)?.nextStart !== null) {
+    throw new Error(`the snapshot of the category "${name}" is not complete`)
+  }
+  return { status: 'complete', entries: pages.flatMap((page) => page.entries) }
+}
+
+function followedPlaylists(playlists: readonly SnapshotPlaylist[]): SnapshotCategory {
+  const entries = playlists
+    .filter(({ kind }) => kind === 'to-follow')
+    .map(({ playlist }, position): CategoryEntry => {
+      const { id, name, coverUrl } = playlist
+      const uri = `spotify:playlist:${id}`
+      const item = { uri, type: 'playlist', name, artists: [], coverUrl } as const
+      return { position, item, skipReason: null, addedAt: null }
+    })
+  return { status: 'complete', entries }
+}
+
+export async function sourceSnapshot(snapshotStorage: SnapshotStorage): Promise<SourceSnapshot> {
+  const account = await snapshotStorage.account()
+  if (account === null) {
+    throw new Error('the snapshot has not been started')
+  }
+  const playlists = await snapshotPlaylists(snapshotStorage)
+  return {
+    account,
+    playlists,
+    categories: {
+      likedSongs: await readCategory('likedSongs', snapshotStorage),
+      albums: await readCategory('albums', snapshotStorage),
+      artists: await readCategory('artists', snapshotStorage),
+      followedPlaylists: followedPlaylists(playlists),
+      podcasts: await readCategory('podcasts', snapshotStorage),
+      episodes: await readCategory('episodes', snapshotStorage),
+      audiobooks: await readCategory('audiobooks', snapshotStorage),
+    },
+  }
 }

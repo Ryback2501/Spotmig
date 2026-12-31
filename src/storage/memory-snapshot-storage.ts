@@ -1,8 +1,10 @@
 import type {
+  CategoryPage,
   Page,
   Playlist,
   PlaylistEntry,
   PlaylistReading,
+  ReadCategoryName,
   SnapshotStorage,
   SourceAccount,
 } from '../engine/snapshot-storage.ts'
@@ -12,6 +14,8 @@ export class MemorySnapshotStorage implements SnapshotStorage {
   private readonly savedPlaylistPages: Page<Playlist>[] = []
   private readonly readings = new Map<string, PlaylistReading>()
   private readonly savedEntryPages = new Map<string, readonly Page<PlaylistEntry>[]>()
+  private readonly savedCategoryPages = new Map<ReadCategoryName, readonly CategoryPage[]>()
+  private readonly unavailableCategories = new Set<ReadCategoryName>()
 
   account(): Promise<SourceAccount | null> {
     return Promise.resolve(structuredClone(this.savedAccount))
@@ -56,19 +60,23 @@ export class MemorySnapshotStorage implements SnapshotStorage {
     return Promise.resolve()
   }
 
-  categoryPages(): Promise<never> {
-    return Promise.reject(new Error('not implemented: category pages'))
+  categoryPages(category: ReadCategoryName): Promise<readonly CategoryPage[]> {
+    return Promise.resolve(structuredClone(this.savedCategoryPages.get(category) ?? []))
   }
 
-  saveCategoryPage(): Promise<never> {
-    return Promise.reject(new Error('not implemented: category pages'))
+  saveCategoryPage(category: ReadCategoryName, page: CategoryPage): Promise<void> {
+    const earlierPages = this.savedCategoryPages.get(category) ?? []
+    this.savedCategoryPages.set(category, [...earlierPages, structuredClone(page)])
+    return Promise.resolve()
   }
 
-  isCategoryUnavailable(): Promise<never> {
-    return Promise.reject(new Error('not implemented: unavailable categories'))
+  isCategoryUnavailable(category: ReadCategoryName): Promise<boolean> {
+    return Promise.resolve(this.unavailableCategories.has(category))
   }
 
-  markCategoryUnavailable(): Promise<never> {
-    return Promise.reject(new Error('not implemented: unavailable categories'))
+  markCategoryUnavailable(category: ReadCategoryName): Promise<void> {
+    this.savedCategoryPages.delete(category)
+    this.unavailableCategories.add(category)
+    return Promise.resolve()
   }
 }
