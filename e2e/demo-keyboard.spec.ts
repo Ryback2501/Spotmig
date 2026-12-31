@@ -4,7 +4,6 @@ import {
   currentStep,
   DESTINATION_BUTTON,
   DOWNLOAD_BUTTON,
-  READ_NAMES,
   REVIEW_BUTTON,
   SNAPSHOT_BUTTON,
   SNAPSHOT_TIMEOUT,
@@ -34,7 +33,7 @@ test('the demo works at 320 px and only with the keyboard', async ({ page }) => 
   await expect(currentStep(page)).toHaveText(['Snapshot'])
   await expect(focusedElement).toHaveRole('heading')
   await expect(page.getByText('9 / 9')).toBeVisible(SNAPSHOT_TIMEOUT)
-  await expect(page.getByRole('listitem').filter({ hasText: READ_NAMES.at(-1) })).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Audiobooks' })).toBeVisible()
   expect(await overflowingElements(page)).toEqual([])
   await page.keyboard.press('Tab')
   await expect(focusedElement).toHaveText(REVIEW_BUTTON)
