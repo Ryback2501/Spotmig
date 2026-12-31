@@ -19,6 +19,18 @@ function otherAccountRoleFrom(text: string): Role {
   return role
 }
 
+export function checkResumeAs(
+  values: Readonly<Record<string, unknown>>,
+  continuingOptionNames: readonly string[],
+): void {
+  const continues = continuingOptionNames.some((name) => (values[name] ?? false) !== false)
+  if (values['resume-as'] !== undefined && !continues) {
+    const optionNames = continuingOptionNames.map((name) => `--${name}`)
+    const namesText = `${optionNames.slice(0, -1).join(', ')} or ${optionNames.at(-1)}`
+    throw new Error(`--resume-as needs ${namesText}`)
+  }
+}
+
 export function continueOptions(values: ContinueValues): ContinueOptions {
   const { 'resume-after': resumeAfter, 'resume-as': resumeAs } = values
   return {

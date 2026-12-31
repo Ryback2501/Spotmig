@@ -1,17 +1,20 @@
 import { parseArgs } from 'node:util'
 
 import type { LikedOrder } from '../../src/engine/library-migration.ts'
+import { checkResumeAs, CONTINUE_OPTIONS, continueOptions } from './continue-options.ts'
 import { CHANGE_OPTIONS, type ChangeValues } from './destination-changes.ts'
 import { LIBRARY_OPTIONS, likedOrderFrom } from './library-options.ts'
 import type { RequestSelector } from './request-counter.ts'
 import { selectorFrom } from './request-selector.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
+import type { ContinueOptions } from './simulated-job.ts'
 import type { EditChoice } from './simulated-migration.ts'
 
 const MIGRATE_OPTIONS = {
   ...RUN_OPTIONS,
   ...CHANGE_OPTIONS,
   ...LIBRARY_OPTIONS,
+  ...CONTINUE_OPTIONS,
   select: { type: 'string', default: 'all' },
   'then-select': { type: 'string' },
   'show-destination': { type: 'string' },
@@ -25,6 +28,7 @@ export interface MigrateOptions {
   readonly likedOrder: LikedOrder
   readonly changeValues: ChangeValues
   readonly interruptionSelector: RequestSelector | undefined
+  readonly continueOptions: ContinueOptions
   readonly editChoice: EditChoice | undefined
   readonly unsavedItemsText: string | undefined
   readonly shownName: string | undefined
@@ -48,6 +52,7 @@ export function migrateOptions(commandLine: readonly string[]): MigrateOptions {
   if (values['edit-destination'] !== undefined && interruptAt === undefined) {
     throw new Error('--edit-destination needs --interrupt-at')
   }
+  checkResumeAs(values, ['interrupt-at', 'resume-after', 'then-resume'])
   return {
     runOptions: runOptions(values),
     selections: laterSelect === undefined ? [select] : [select, laterSelect],
@@ -55,6 +60,7 @@ export function migrateOptions(commandLine: readonly string[]): MigrateOptions {
     changeValues: values,
     interruptionSelector:
       interruptAt === undefined ? undefined : selectorFrom(interruptAt, '--interrupt-at'),
+    continueOptions: continueOptions(values),
     editChoice: onEdited === undefined ? undefined : editChoiceFrom(onEdited),
     unsavedItemsText: values['not-in-destination'],
     shownName: values['show-destination'],

@@ -1,6 +1,6 @@
 import { parseArgs } from 'node:util'
 
-import { CONTINUE_OPTIONS, continueOptions } from './continue-options.ts'
+import { checkResumeAs, CONTINUE_OPTIONS, continueOptions } from './continue-options.ts'
 import { wholeNumber } from './reading-options.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
 import type { ContinueOptions } from './simulated-job.ts'
@@ -28,17 +28,8 @@ export function snapshotOptions(commandLine: readonly string[]): SnapshotOptions
     args: [...commandLine],
     options: SNAPSHOT_OPTIONS,
   })
-  const {
-    'interrupt-at': interruptAt,
-    'interrupt-during-wait': isInterruptedDuringWait,
-    'resume-after': resumeAfter,
-    'resume-as': resumeAs,
-  } = values
-  const canResume =
-    interruptAt !== undefined || isInterruptedDuringWait || resumeAfter !== undefined
-  if (resumeAs !== undefined && !canResume) {
-    throw new Error('--resume-as needs --interrupt-at, --interrupt-during-wait or --resume-after')
-  }
+  const { 'interrupt-at': interruptAt, 'interrupt-during-wait': isInterruptedDuringWait } = values
+  checkResumeAs(values, ['interrupt-at', 'interrupt-during-wait', 'resume-after'])
   return {
     runOptions: runOptions(values),
     shownPlaylistName: values.show,
