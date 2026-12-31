@@ -4,6 +4,7 @@ import type { EntriesChange } from './entry-changes.ts'
 import type { FakeAccount, FakeEntry, FakePlaylist } from './fake-account.ts'
 import { playlistBody, playlistVersion } from './fake-playlists.ts'
 import {
+  accountResponse,
   ITEMS_MAXIMUM_LIMIT,
   pageOf,
   PLAYLISTS_MAXIMUM_LIMIT,
@@ -35,6 +36,9 @@ export class FakeDestination {
   }
 
   response({ method, body }: HttpRequest, path: string, url: URL): HttpResponse {
+    if (method === 'GET' && path === '/me') {
+      return accountResponse(this.account)
+    }
     if (path === '/me/playlists') {
       return method === 'POST' ? this.creationResponse(body) : this.playlistsResponse(url)
     }
