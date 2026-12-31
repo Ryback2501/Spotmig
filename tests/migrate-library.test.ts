@@ -4,7 +4,7 @@ import { simulationReport } from '../scripts/sim/simulation.ts'
 import { FakeSpotify } from '../src/fake/fake-spotify.ts'
 import { playlistOf } from './small-source.ts'
 
-const SNAPSHOT_READ_COUNT = 19
+const SNAPSHOT_READ_COUNT = 20
 
 interface LoggedRequest {
   readonly target: string

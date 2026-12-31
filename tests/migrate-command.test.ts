@@ -124,7 +124,7 @@ describe('sim migrate --show-destination', () => {
       ...['--select', 'playlists', '--log-requests', '--show-destination', 'Focus'],
     )
 
-    expect(requestsIn(lines)).toHaveLength(33)
+    expect(requestsIn(lines)).toHaveLength(34)
   })
 })
 
@@ -191,7 +191,7 @@ describe('sim migrate --then-select', () => {
       ROAD_TRIP_MATCHES,
     ])
     expect(requestsIn(lines).filter((line) => line.startsWith('GET /me/playlists'))).toHaveLength(2)
-    expect(lines.indexOf(SHORT_LIST_COPIED)).toBe(23)
+    expect(lines.indexOf(SHORT_LIST_COPIED)).toBe(24)
   })
 
   it('leaves exactly one copy of the playlist both jobs select', async () => {
