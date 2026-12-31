@@ -18,8 +18,9 @@ interface SentRequest {
 
 class LibraryHttpClient implements HttpClient {
   readonly requests: SentRequest[] = []
+  readonly refusedUris = new Set<string>()
+  readonly unsavedUris: Set<string>
   private readonly clock: SimulatedClock
-  private readonly unsavedUris: ReadonlySet<string>
 
   constructor(clock: SimulatedClock, unsavedUris: readonly string[]) {
     this.clock = clock
@@ -30,6 +31,9 @@ class LibraryHttpClient implements HttpClient {
     const { pathname, searchParams } = new URL(url)
     const uris = (searchParams.get('uris') ?? '').split(',')
     this.requests.push({ target: `${method} ${pathname}`, uris, sentAt: this.clock.now() })
+    if (method === 'PUT' && uris.some((sentUri) => this.refusedUris.has(sentUri))) {
+      return Promise.resolve({ status: 400, body: {} })
+    }
     const body = method === 'GET' ? uris.map((uri) => !this.unsavedUris.has(uri)) : null
     return Promise.resolve({ status: 200, body })
   }
@@ -227,6 +231,98 @@ describe('LibraryMigration checks', () => {
     )
 
     expect(await migrationStorage.categoryResult('podcasts')).toBeNull()
+  })
+})
+
+describe('LibraryMigration with a refused item', () => {
+  it('fails that item with its status, and saves the others', async () => {
+    const { httpClient, migrationStorage, migration } = preparedMigration()
+    httpClient.refusedUris.add(uri('albums', 1))
+
+    await migration.run([plannedCategory('albums', 3)], 'fast')
+
+    expect(await migrationStorage.categoryResult('albums')).toMatchObject({
+      status: 'saved',
+      savedCount: 2,
+      failedItems: [
+        {
+          position: 1,
+          reason: 'rejected-by-spotify',
+          status: 400,
+          item: { uri: uri('albums', 1) },
+        },
+      ],
+    })
+  })
+
+  it('does not check it, and lists both kinds of failure in SOURCE order', async () => {
+    const { httpClient, migrationStorage, migration } = preparedMigration([uri('podcasts', 0)])
+    httpClient.refusedUris.add(uri('podcasts', 1))
+
+    await migration.run([plannedCategory('podcasts', 3)], 'fast')
+
+    expect(httpClient.sentCounts().at(-1)).toBe(`${CHECK} 2`)
+    expect(await migrationStorage.categoryResult('podcasts')).toMatchObject({
+      savedCount: 1,
+      failedItems: [
+        { position: 0, reason: 'not-available-in-destination-country' },
+        { position: 1, reason: 'rejected-by-spotify' },
+      ],
+    })
+  })
+})
+
+describe('LibraryMigration retrying failed items', () => {
+  it('saves and checks only them, and counts them as saved', async () => {
+    const { httpClient, migrationStorage, migration } = preparedMigration([uri('podcasts', 0)])
+    httpClient.refusedUris.add(uri('podcasts', 2))
+    const categories = [plannedCategory('podcasts', 4), plannedCategory('albums', 2)]
+    await migration.run(categories, 'fast')
+    const earlierRequestCount = httpClient.requests.length
+    httpClient.refusedUris.clear()
+    httpClient.unsavedUris.clear()
+
+    await migration.retryFailedItems(categories, 'fast')
+
+    const failedUris = [uri('podcasts', 2), uri('podcasts', 0)]
+    expect(httpClient.requests.slice(earlierRequestCount)).toMatchObject([
+      { target: SAVE, uris: failedUris },
+      { target: CHECK, uris: failedUris },
+    ])
+    expect(await migrationStorage.categoryResult('podcasts')).toEqual({
+      status: 'saved',
+      savedCount: 4,
+      failedItems: [],
+    })
+  })
+
+  it('keeps the items that fail again', async () => {
+    const { httpClient, migrationStorage, migration } = preparedMigration()
+    httpClient.refusedUris.add(uri('albums', 0)).add(uri('albums', 1))
+    const categories = [plannedCategory('albums', 3)]
+    await migration.run(categories, 'fast')
+    httpClient.refusedUris.delete(uri('albums', 0))
+
+    await migration.retryFailedItems(categories, 'fast')
+
+    expect(await migrationStorage.categoryResult('albums')).toMatchObject({
+      savedCount: 2,
+      failedItems: [{ position: 1, reason: 'rejected-by-spotify' }],
+    })
+  })
+
+  it('saves failed songs one by one in exact order', async () => {
+    const { httpClient, migration } = preparedMigration()
+    httpClient.refusedUris.add(uri('likedSongs', 0)).add(uri('likedSongs', 2))
+    const categories = [plannedCategory('likedSongs', 3)]
+    await migration.run(categories, 'exact')
+    httpClient.refusedUris.clear()
+
+    await migration.retryFailedItems(categories, 'exact')
+
+    const [first, second] = httpClient.requests.slice(-2)
+    expect([first?.uris, second?.uris]).toEqual([[uri('likedSongs', 2)], [uri('likedSongs', 0)]])
+    expect((second?.sentAt ?? 0) - (first?.sentAt ?? 0)).toBeGreaterThanOrEqual(1100)
   })
 })
 

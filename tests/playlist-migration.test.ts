@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { NOTHING_ADDED } from '../src/engine/addition-progress.ts'
 import type { SnapshotPlaylist } from '../src/engine/snapshot-playlists.ts'
 import { sourceSnapshot, takeSourceSnapshot } from '../src/engine/source-snapshot.ts'
 import { demoDestination } from '../src/fake/demo-destination.ts'
@@ -431,7 +432,10 @@ describe('PlaylistMigration resuming a copy', () => {
     const copyId = (await migrationStorage.destinationPlaylistId('Jazz')) ?? ''
     await migrationStorage.forgetPlaylistCopy('Jazz')
     await migrationStorage.saveDestinationPlaylistId('Jazz', copyId)
-    await migrationStorage.saveAdditionProgress('Jazz', { confirmedCount: 1, pendingUris: [] })
+    await migrationStorage.saveAdditionProgress('Jazz', {
+      ...NOTHING_ADDED,
+      confirmedCount: 1,
+    })
 
     await migration.run(playlists)
 

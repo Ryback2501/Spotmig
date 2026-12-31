@@ -45,9 +45,11 @@ export class UncertainHttpClient implements HttpClient {
     if (typeof fate === 'object' && 'status' in fate) {
       return { status: fate.status, body: {} }
     }
-    if (fate !== 'never sent') {
-      const appliedCount = fate === 'response lost' ? uris.length : fate.appliedCount
-      await this.fakeSpotify.send({ ...request, body: { uris: uris.slice(0, appliedCount) } })
+    if (fate === 'response lost') {
+      await this.fakeSpotify.send(request)
+    } else if (fate !== 'never sent') {
+      const body = { uris: uris.slice(0, fate.appliedCount) }
+      await this.fakeSpotify.send({ ...request, body })
     }
     throw new NetworkError('the connection dropped')
   }

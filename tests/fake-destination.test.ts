@@ -103,6 +103,40 @@ describe('FakeSpotify for DESTINATION', () => {
     expect((await send(fakeSpotify, ['POST', path], { uris: uris.slice(1) })).status).toBe(201)
   })
 
+  it('inserts items at a position, and refuses one after the end', async () => {
+    const fakeSpotify = smallSpotify()
+    const path = `/playlists/${await newPlaylistId(fakeSpotify, 'Mix')}/items`
+    await send(fakeSpotify, ['POST', path], { uris: ['spotify:track:a', 'spotify:track:a'] })
+    const uris = ['spotify:track:b']
+
+    const response = await send(fakeSpotify, ['POST', path], { uris, position: 1 })
+    const lateResponse = await send(fakeSpotify, ['POST', path], { uris, position: 4 })
+
+    expect([response.status, lateResponse.status]).toEqual([201, 400])
+    expect(fakeSpotify.destinationPlaylists()).toMatchObject([
+      { entries: [{ item: { name: 'a' } }, { item: { name: 'b' } }, { item: { name: 'a' } }] },
+    ])
+  })
+
+  it('refuses every batch with a chosen item, in that playlist only, until it accepts it', async () => {
+    const fakeSpotify = smallSpotify()
+    const mixPath = `/playlists/${await newPlaylistId(fakeSpotify, 'Mix')}/items`
+    const rockPath = `/playlists/${await newPlaylistId(fakeSpotify, 'Rock')}/items`
+    const body = { uris: ['spotify:track:a', 'spotify:track:b'] }
+    fakeSpotify.refuseAddition('Mix', 'spotify:track:b')
+
+    const refusedResponse = await send(fakeSpotify, ['POST', mixPath], body)
+    const otherResponse = await send(fakeSpotify, ['POST', rockPath], body)
+    fakeSpotify.acceptRefusedItems()
+    const laterResponse = await send(fakeSpotify, ['POST', mixPath], body)
+
+    expect(refusedResponse).toMatchObject({
+      status: 400,
+      body: { error: { reason: 'refused-item' } },
+    })
+    expect([otherResponse.status, laterResponse.status]).toEqual([201, 201])
+  })
+
   it('refuses an item it does not know, and a playlist that is not there', async () => {
     const fakeSpotify = smallSpotify()
     const path = `/playlists/${await newPlaylistId(fakeSpotify, 'Mix')}/items`
