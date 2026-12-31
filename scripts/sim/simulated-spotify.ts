@@ -13,7 +13,7 @@ import { FailingHttpClient } from './failing-http-client.ts'
 import { LoggingFormClient } from './logging-form-client.ts'
 import { LoggingHttpClient } from './logging-http-client.ts'
 import type { ReadingOptions } from './reading-options.ts'
-import { RejectingHttpClient } from './rejecting-http-client.ts'
+import { RefusingHttpClient } from './refusing-http-client.ts'
 import type { RunOptions } from './run-options.ts'
 import { SimulatedClock } from './simulated-clock.ts'
 import type { TokenOptions } from './token-options.ts'
@@ -46,16 +46,16 @@ function answeringHttpClient(
   { errorOptions, tokenOptions }: RunOptions,
 ): HttpClient {
   const { injectedError } = errorOptions
-  const { expirySelectors, rejectedRole } = tokenOptions
+  const { expirySelectors, refusedRole } = tokenOptions
   const checkingHttpClient = new TokenCheckingHttpClient(fakeSpotify, fakeTokens)
   const failingHttpClient =
     injectedError === undefined
       ? checkingHttpClient
       : new FailingHttpClient(checkingHttpClient, injectedError)
   const expiringHttpClient = new ExpiringHttpClient(failingHttpClient, fakeTokens, expirySelectors)
-  return rejectedRole === undefined
+  return refusedRole === undefined
     ? expiringHttpClient
-    : new RejectingHttpClient(expiringHttpClient, fakeTokens, rejectedRole)
+    : new RefusingHttpClient(expiringHttpClient, fakeTokens, refusedRole)
 }
 
 function answeringFormClient(fakeTokens: FakeTokens, { refreshError }: TokenOptions): FormClient {

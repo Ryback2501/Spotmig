@@ -33,7 +33,7 @@ export interface RefreshError {
 export interface TokenOptions {
   readonly expirySelectors: readonly RequestSelector[]
   readonly refreshTokenUse: 'kept' | 'rotated'
-  readonly rejectedRole: Role | undefined
+  readonly refusedRole: Role | undefined
   readonly refreshError: RefreshError | undefined
   readonly printsTokens: boolean
 }
@@ -65,7 +65,7 @@ export function tokenOptions(values: TokenValues): TokenOptions {
   return {
     expirySelectors: selectorTexts.map((text) => selectorFrom(text, '--expire-at')),
     refreshTokenUse: values.rotate ? 'rotated' : 'kept',
-    rejectedRole: invalidGrant === undefined ? undefined : roleFrom(invalidGrant),
+    refusedRole: invalidGrant === undefined ? undefined : roleFrom(invalidGrant),
     refreshError: refreshError === undefined ? undefined : refreshErrorFrom(refreshError),
     printsTokens: values['dump-tokens'],
   }

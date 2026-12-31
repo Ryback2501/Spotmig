@@ -31,7 +31,7 @@ export class ExpiringHttpClient implements HttpClient {
     )
     if (laterSelectors.length < this.pendingSelectors.length) {
       this.pendingSelectors = laterSelectors
-      this.fakeTokens.rejectAccessToken(accessToken)
+      this.fakeTokens.refuseAccessToken(accessToken)
     }
   }
 }

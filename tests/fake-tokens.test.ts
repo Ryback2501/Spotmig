@@ -62,10 +62,10 @@ describe('the access tokens of the fake Spotify', () => {
     expect(await readAccount('invented')).toMatchObject({ status: 401 })
   })
 
-  it('get a 401 after they are rejected, and can be refreshed', async () => {
+  it('get a 401 after they are refused, and can be refreshed', async () => {
     const { fakeTokens, tokens, readAccount, refresh } = signedInSource()
 
-    fakeTokens.rejectAccessToken(tokens.accessToken)
+    fakeTokens.refuseAccessToken(tokens.accessToken)
 
     expect(await readAccount(tokens.accessToken)).toMatchObject({ status: 401 })
     expect(await refresh(tokens.refreshToken)).toMatchObject({ status: 200 })
@@ -94,10 +94,10 @@ describe('the refresh tokens of the fake Spotify', () => {
     expect(await refresh(newRefreshToken)).toMatchObject({ status: 200 })
   })
 
-  it('are refused after all tokens of the account are rejected', async () => {
+  it('stop working when all tokens of the account are refused', async () => {
     const { fakeTokens, tokens, readAccount, refresh } = signedInSource()
 
-    fakeTokens.rejectAllTokens('SOURCE')
+    fakeTokens.refuseAllTokens('SOURCE')
 
     expect(await readAccount(tokens.accessToken)).toMatchObject({ status: 401 })
     expect(await refresh(tokens.refreshToken)).toMatchObject({

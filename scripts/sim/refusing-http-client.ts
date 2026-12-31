@@ -4,21 +4,21 @@ import type { Role } from '../../src/spotify/spotify-request.ts'
 
 const ACCOUNT_PATH = '/v1/me'
 
-export class RejectingHttpClient implements HttpClient {
+export class RefusingHttpClient implements HttpClient {
   private readonly httpClient: HttpClient
   private readonly fakeTokens: FakeTokens
-  private readonly rejectedRole: Role
+  private readonly refusedRole: Role
 
-  constructor(httpClient: HttpClient, fakeTokens: FakeTokens, rejectedRole: Role) {
+  constructor(httpClient: HttpClient, fakeTokens: FakeTokens, refusedRole: Role) {
     this.httpClient = httpClient
     this.fakeTokens = fakeTokens
-    this.rejectedRole = rejectedRole
+    this.refusedRole = refusedRole
   }
 
   send(request: HttpRequest): Promise<HttpResponse> {
-    const isForRejectedRole = this.fakeTokens.accountRole(request.accessToken) === this.rejectedRole
-    if (isForRejectedRole && new URL(request.url).pathname !== ACCOUNT_PATH) {
-      this.fakeTokens.rejectAllTokens(this.rejectedRole)
+    const isForRefusedRole = this.fakeTokens.accountRole(request.accessToken) === this.refusedRole
+    if (isForRefusedRole && new URL(request.url).pathname !== ACCOUNT_PATH) {
+      this.fakeTokens.refuseAllTokens(this.refusedRole)
     }
     return this.httpClient.send(request)
   }

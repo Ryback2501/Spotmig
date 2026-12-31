@@ -1,6 +1,6 @@
 import type { FormClient, FormRequest } from '../spotify/form-client.ts'
 import type { HttpResponse } from '../spotify/http-client.ts'
-import type { FakeTokens, NewTokens } from './fake-tokens.ts'
+import type { FakeTokens, RefreshedTokens } from './fake-tokens.ts'
 
 const TOKEN_URL = 'https://accounts.spotify.com/api/token'
 
@@ -8,7 +8,11 @@ function refusal(status: number, error: string): HttpResponse {
   return { status, body: { error } }
 }
 
-function tokensResponse({ accessToken, lifetimeSeconds, refreshToken }: NewTokens): HttpResponse {
+function tokensResponse({
+  accessToken,
+  lifetimeSeconds,
+  refreshToken,
+}: RefreshedTokens): HttpResponse {
   const body = { access_token: accessToken, token_type: 'Bearer', expires_in: lifetimeSeconds }
   return {
     status: 200,
@@ -42,7 +46,9 @@ export class FakeTokenEndpoint implements FormClient {
     if (grantType !== 'refresh_token') {
       return refusal(400, 'unsupported_grant_type')
     }
-    const newTokens = this.fakeTokens.renewTokens(refreshToken)
-    return newTokens === null ? refusal(400, 'invalid_grant') : tokensResponse(newTokens)
+    const refreshedTokens = this.fakeTokens.refresh(refreshToken)
+    return refreshedTokens === null
+      ? refusal(400, 'invalid_grant')
+      : tokensResponse(refreshedTokens)
   }
 }

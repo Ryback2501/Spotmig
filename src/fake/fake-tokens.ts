@@ -18,7 +18,7 @@ export interface RefreshTokenOwner {
   readonly refreshTokenNumber: number
 }
 
-export interface NewTokens {
+export interface RefreshedTokens {
   readonly accessToken: string
   readonly lifetimeSeconds: number
   readonly refreshToken: string | null
@@ -71,7 +71,7 @@ export class FakeTokens {
         }
   }
 
-  renewTokens(refreshToken: string): NewTokens | null {
+  refresh(refreshToken: string): RefreshedTokens | null {
     const signIn = this.signIns().find(({ refreshTokens }) => refreshTokens.at(-1) === refreshToken)
     if (signIn === undefined || !signIn.canRefresh) {
       return null
@@ -92,14 +92,14 @@ export class FakeTokens {
     return { accessToken, lifetimeSeconds, refreshToken: newRefreshToken }
   }
 
-  rejectAccessToken(accessToken: string): void {
+  refuseAccessToken(accessToken: string): void {
     const signIn = this.signInWith(accessToken)
     if (signIn !== undefined) {
       this.signInByRole.set(signIn.role, { ...signIn, expiresAt: this.clock.now() })
     }
   }
 
-  rejectAllTokens(role: Role): void {
+  refuseAllTokens(role: Role): void {
     const signIn = this.signInByRole.get(role)
     if (signIn !== undefined) {
       this.signInByRole.set(role, { ...signIn, expiresAt: this.clock.now(), canRefresh: false })
