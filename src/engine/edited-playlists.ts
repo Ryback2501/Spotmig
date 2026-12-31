@@ -46,10 +46,12 @@ export class EditedPlaylists {
     const uncopiedEntries = acceptedEntries(migratableEntries(entries), refusedEntries)
       .slice(verification.expectedCount)
       .map((entry): UncopiedEntry => ({ ...entry, reason: 'edited-in-destination' }))
+    const { expectedCount, foundCount, differingEntries = [] } = verification
     await this.migrationStorage.savePlaylistVerification(playlist.id, {
-      ...verification,
       status: 'left-edited',
-      failedEntries: inSourceOrder([...refusedEntries, ...uncopiedEntries]),
+      expectedCount,
+      foundCount,
+      failedEntries: inSourceOrder([...refusedEntries, ...differingEntries, ...uncopiedEntries]),
     })
   }
 

@@ -27,13 +27,22 @@ export type PlaylistVerification =
       readonly status: 'edited-in-destination'
       readonly expectedCount: number
       readonly foundCount: number
+      readonly differingEntries?: readonly DifferingEntry[]
     }
   | {
       readonly status: 'left-edited'
       readonly expectedCount: number
       readonly foundCount: number
-      readonly failedEntries: readonly (UncopiedEntry | RefusedEntry)[]
+      readonly failedEntries: readonly (UncopiedEntry | DifferingEntry | RefusedEntry)[]
     }
+
+export function differingEntriesIn(
+  verification: PlaylistVerification | null,
+): readonly DifferingEntry[] {
+  return verification?.status === 'compared'
+    ? verification.failedEntries.filter((entry) => entry.reason === 'differs-in-destination')
+    : []
+}
 
 type EntryComparison = 'match' | 'regional' | DifferingEntry
 

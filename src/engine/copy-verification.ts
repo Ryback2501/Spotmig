@@ -2,7 +2,11 @@ import type { CopyEdit } from './addition-progress.ts'
 import type { DestinationPlaylists } from './destination-playlists.ts'
 import type { MigrationStorage } from './migration-storage.ts'
 import { type PlaylistCopy, storedProgress } from './playlist-copy.ts'
-import { type PlaylistVerification, playlistVerification } from './playlist-verification.ts'
+import {
+  differingEntriesIn,
+  type PlaylistVerification,
+  playlistVerification,
+} from './playlist-verification.ts'
 import type { PlaylistEntry } from './snapshot-storage.ts'
 
 export class CopyVerification {
@@ -23,7 +27,15 @@ export class CopyVerification {
       copyEdit === null
         ? await this.comparison(copy, entries)
         : { status: 'edited-in-destination', ...copyEdit }
-    await this.migrationStorage.savePlaylistVerification(copy.sourcePlaylistId, verification)
+    const differingEntries = differingEntriesIn(
+      await this.migrationStorage.playlistVerification(copy.sourcePlaylistId),
+    )
+    const isEditedSince =
+      verification.status === 'edited-in-destination' && differingEntries.length > 0
+    await this.migrationStorage.savePlaylistVerification(
+      copy.sourcePlaylistId,
+      isEditedSince ? { ...verification, differingEntries } : verification,
+    )
   }
 
   private async comparison(

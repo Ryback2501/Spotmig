@@ -4,9 +4,10 @@ import type { PlannedCategory } from '../../src/engine/migration-plan.ts'
 import { entryPage } from '../../src/engine/playlist-responses.ts'
 import { migratableCount } from '../../src/engine/snapshot-entries.ts'
 import type { RefusedEntry } from '../../src/engine/addition-progress.ts'
-import type {
-  DifferingEntry,
-  PlaylistVerification,
+import {
+  type DifferingEntry,
+  differingEntriesIn,
+  type PlaylistVerification,
 } from '../../src/engine/playlist-verification.ts'
 import type { SnapshotPlaylist } from '../../src/engine/snapshot-playlists.ts'
 import type { PlaylistEntry } from '../../src/engine/snapshot-storage.ts'
@@ -83,9 +84,7 @@ export function verificationLines(
   }
   const { matchCount, regionalCount, failedEntries } = verification
   const refusedEntries = refusedEntriesIn(verification)
-  const differingEntries = failedEntries.filter(
-    (entry) => entry.reason === 'differs-in-destination',
-  )
+  const differingEntries = differingEntriesIn(verification)
   const differenceCount = differingEntries.length
   if (regionalCount === 0 && failedEntries.length === 0) {
     return [`${playlistName}: ${matchCount} / ${matchCount} match`]
