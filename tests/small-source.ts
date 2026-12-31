@@ -45,6 +45,7 @@ export function sourceWith(...playlists: readonly FakePlaylist[]): FakeAccount {
     accessToken: 'source-token',
     accountId: 'source-account',
     userId: 'source-user',
+    displayName: 'Source',
     playlists,
     library: EMPTY_LIBRARY,
   }

@@ -93,4 +93,22 @@ describe('PageLanguage', () => {
     expect(pageLanguage.language()).toBe('es')
     expect(storage.getItem('spotmig:language')).toBe('es')
   })
+
+  it('puts values into a text', () => {
+    const pageLanguage = new PageLanguage('en', new LanguageStorage(() => null))
+
+    expect(pageLanguage.text('connect.connected', { name: '$& {id}', id: 'source' })).toBe(
+      'Connected: $& {id} (source)',
+    )
+  })
+
+  it.each([
+    ['en', '1,234', '37%'],
+    ['es', '1.234', '37\u00a0%'],
+  ] as const)('writes numbers as in %s', (language, number, percentage) => {
+    const pageLanguage = new PageLanguage(language, new LanguageStorage(() => null))
+
+    expect(pageLanguage.numberText(1234)).toBe(number)
+    expect(pageLanguage.percentageText(37)).toBe(percentage)
+  })
 })

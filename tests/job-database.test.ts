@@ -6,7 +6,11 @@ import { NOTHING_ADDED } from '../src/engine/addition-progress.ts'
 import { IndexedDbJobStorage } from '../src/storage/indexed-db-job-storage.ts'
 import { IndexedDbMigrationStorage } from '../src/storage/indexed-db-migration-storage.ts'
 import { IndexedDbSnapshotStorage } from '../src/storage/indexed-db-snapshot-storage.ts'
-import { JobDatabase, SavedByNewerVersionError } from '../src/storage/job-database.ts'
+import {
+  DEMO_DATABASE_NAME,
+  JobDatabase,
+  SavedByNewerVersionError,
+} from '../src/storage/job-database.ts'
 import { newIndexedDb } from './new-indexed-db.ts'
 
 const PAUSED = { state: 'paused' } as const
@@ -52,6 +56,21 @@ describe('JobDatabase', () => {
       },
       { key: 'spotmig:pause', record: { schemaVersion: 1, value: PAUSED } },
     ])
+  })
+
+  it('keeps the demo apart from a real job, under its own keys', async () => {
+    const environment = newIndexedDb()
+    const jobStorage = new IndexedDbJobStorage(await JobDatabase.open(environment))
+    await jobStorage.savePause(PAUSED)
+    const demoDatabase = await JobDatabase.open(environment, DEMO_DATABASE_NAME)
+    await new IndexedDbJobStorage(demoDatabase).savePause(PAUSED)
+    const demoRecords = await storedRecords(environment, DEMO_DATABASE_NAME)
+
+    await demoDatabase.discardJob()
+
+    expect(demoRecords.map(({ key }) => key)).toEqual(['spotmig:demo:pause'])
+    expect(await storedRecords(environment, DEMO_DATABASE_NAME)).toEqual([])
+    expect(await jobStorage.pause()).toEqual(PAUSED)
   })
 
   it('notices a record of a newer version', async () => {
