@@ -98,10 +98,10 @@ category is a step. An entry counts as migrated once its write is confirmed, and
 their step is done. If a later check does not find an entry, it moves from migrated to failed, so the percentage
 stays the same. The figures are stored with the job, and a step never shows fewer processed entries than before:
 a fresh copy of an edited playlist only counts again when it passes what the first copy had. The percentage is
-rounded down, so 100% means that everything was processed; a job with nothing to do is at 100% from the start, and one
-that waits for a choice about a playlist already copied in full can be at 100% too. A retry adds the failed
-playlists and categories of earlier jobs to its figures.
-Playlists that kept changing while they were read are not copied, so they are not counted.
+rounded down, so 100% means that everything was processed; a job with nothing to do is at 100% from the start,
+and one that waits for a choice about a playlist already copied in full can be at 100% too. A retry adds the
+failed playlists and categories of earlier jobs to its figures. Playlists that kept changing while they were
+read are not copied, so they are not counted.
 
 The snapshot has its own progress, in lines that start with `Snapshot:`. It counts the owned playlists and the
 library categories that were read.
