@@ -49,10 +49,9 @@ export class LikedOrderChoice {
     return this.exactOption.radio.checked ? 'exact' : 'fast'
   }
 
-  show({ requestEstimate, categories }: MigrationPlan): void {
+  show({ requestEstimate }: MigrationPlan): void {
     const { fast, exactOrder } = requestEstimate
     this.fastOption.showRequests(this.pageLanguage.countText('count.requests', fast))
     this.exactOption.showRequests(this.pageLanguage.countText('count.requests', exactOrder))
-    this.element.disabled = !categories.some(({ name }) => name === 'likedSongs')
   }
 }
