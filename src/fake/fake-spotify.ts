@@ -3,6 +3,7 @@ import { demoDestination } from './demo-destination.ts'
 import type { EntriesChange } from './entry-changes.ts'
 import type { FakeAccount, FakeEntry, FakePlaylist } from './fake-account.ts'
 import { FakeDestination } from './fake-destination.ts'
+import { FakeDestinationLibrary } from './fake-destination-library.ts'
 import { libraryResponse } from './fake-library.ts'
 import { playlistBody } from './fake-playlists.ts'
 import {
@@ -28,6 +29,7 @@ export class FakeSpotify implements HttpClient {
   private readonly source: FakeAccount
   private readonly destinationAccessToken: string
   private readonly destination: FakeDestination
+  private readonly destinationLibrary: FakeDestinationLibrary
   private readonly versionNumbers = new Map<string, number>()
   private readonly pendingChanges = new Map<string, number>()
   private readonly refusedReads = new Map<string, number>()
@@ -36,10 +38,19 @@ export class FakeSpotify implements HttpClient {
     this.source = source
     this.destinationAccessToken = destination.accessToken
     this.destination = new FakeDestination(destination, knownEntries(source.playlists))
+    this.destinationLibrary = new FakeDestinationLibrary(new Set())
   }
 
   destinationPlaylists(): readonly FakePlaylist[] {
     return this.destination.playlists()
+  }
+
+  destinationLibraryUris(): readonly string[] {
+    return this.destinationLibrary.savedUris()
+  }
+
+  leaveUnsaved(uris: readonly string[]): void {
+    this.destinationLibrary.leaveUnsaved(uris)
   }
 
   changeBeforeReadBack(playlistName: string, entriesChange: EntriesChange): void {
