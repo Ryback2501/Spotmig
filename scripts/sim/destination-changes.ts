@@ -11,15 +11,17 @@ export const CHANGE_OPTIONS = {
   regional: { type: 'string' },
   'corrupt-destination': { type: 'string' },
   'add-to-destination': { type: 'string' },
+  'edit-destination': { type: 'string' },
 } as const
 
 export interface ChangeValues {
   readonly regional?: string | undefined
   readonly 'corrupt-destination'?: string | undefined
   readonly 'add-to-destination'?: string | undefined
+  readonly 'edit-destination'?: string | undefined
 }
 
-interface DestinationChange {
+export interface DestinationChange {
   readonly playlistName: string
   readonly entriesChange: EntriesChange
 }
@@ -87,6 +89,14 @@ function additionChange(
   playlists: readonly PlaylistToCopy[],
 ): DestinationChange {
   copiedPlaylist(playlistName, '--add-to-destination', playlists)
+  return { playlistName, entriesChange: entriesWithAddition }
+}
+
+export function editWhileInterrupted(
+  playlistName: string,
+  playlists: readonly PlaylistToCopy[],
+): DestinationChange {
+  copiedPlaylist(playlistName, '--edit-destination', playlists)
   return { playlistName, entriesChange: entriesWithAddition }
 }
 

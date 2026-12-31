@@ -1,53 +1,43 @@
-import { parseArgs } from 'node:util'
-
-import type { LikedOrder } from '../../src/engine/library-migration.ts'
 import type { MigrationJob } from '../../src/engine/migration.ts'
 import { migrationPlan } from '../../src/engine/migration-plan.ts'
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
+import type { PlaylistToCopy } from '../../src/engine/snapshot-playlists.ts'
 import type { SourceSnapshot } from '../../src/engine/source-snapshot.ts'
 import type { FakeSpotify } from '../../src/fake/fake-spotify.ts'
-import { CHANGE_OPTIONS, type ChangeValues, destinationChanges } from './destination-changes.ts'
-import { LIBRARY_OPTIONS, likedOrderFrom, unsavedUrisFrom } from './library-options.ts'
+import {
+  type DestinationChange,
+  destinationChanges,
+  editWhileInterrupted,
+} from './destination-changes.ts'
+import { unsavedUrisFrom } from './library-options.ts'
 import { destinationLines, libraryLines } from './migrate-report.ts'
-import { runJobs } from './migration-jobs.ts'
+import { type MigrateOptions, migrateOptions } from './migrate-options.ts'
 import { closingLines } from './closing-lines.ts'
-import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
 import { selectionFrom } from './selection-option.ts'
+import { SimulatedMigration } from './simulated-migration.ts'
 import { SimulatedSnapshot } from './simulated-snapshot.ts'
 import { type SimulatedRun, simulatedRun } from './simulated-run.ts'
 
 const SHOWN_LIBRARY = 'library'
 
-interface MigrateOptions {
-  readonly runOptions: RunOptions
-  readonly selections: readonly string[]
-  readonly likedOrder: LikedOrder
-  readonly changeValues: ChangeValues
-  readonly unsavedItemsText: string | undefined
-  readonly shownName: string | undefined
+function copiedPlaylists(jobs: readonly MigrationJob[]): readonly PlaylistToCopy[] {
+  const playlists = jobs.flatMap((job) => job.playlists)
+  return playlists.filter((playlist) => playlist.kind === 'to-copy')
 }
 
-function migrateOptions(commandLine: readonly string[]): MigrateOptions {
-  const { values } = parseArgs({
-    args: [...commandLine],
-    options: {
-      ...RUN_OPTIONS,
-      ...CHANGE_OPTIONS,
-      ...LIBRARY_OPTIONS,
-      select: { type: 'string', default: 'all' },
-      'then-select': { type: 'string' },
-      'show-destination': { type: 'string' },
-    },
-  })
-  const { select, 'then-select': laterSelect } = values
-  return {
-    runOptions: runOptions(values),
-    selections: laterSelect === undefined ? [select] : [select, laterSelect],
-    likedOrder: likedOrderFrom(values['liked-order']),
-    changeValues: values,
-    unsavedItemsText: values['not-in-destination'],
-    shownName: values['show-destination'],
+function changeWhileInterrupted(
+  jobs: readonly MigrationJob[],
+  { changeValues }: MigrateOptions,
+  { interruptionPoint }: SimulatedRun,
+): DestinationChange | undefined {
+  const { 'edit-destination': playlistName } = changeValues
+  if (playlistName === undefined) {
+    return undefined
   }
+  if (interruptionPoint.hasInterrupted()) {
+    throw new Error(`--edit-destination: the interruption came before "${playlistName}" was copied`)
+  }
+  return editWhileInterrupted(playlistName, copiedPlaylists(jobs))
 }
 
 function prepareDestination(
@@ -55,9 +45,8 @@ function prepareDestination(
   jobs: readonly MigrationJob[],
   { changeValues, unsavedItemsText }: MigrateOptions,
 ): void {
-  const playlists = jobs.flatMap((job) => job.playlists)
-  const copiedPlaylists = playlists.filter((playlist) => playlist.kind === 'to-copy')
-  for (const { playlistName, entriesChange } of destinationChanges(changeValues, copiedPlaylists)) {
+  const changes = destinationChanges(changeValues, copiedPlaylists(jobs))
+  for (const { playlistName, entriesChange } of changes) {
     fakeSpotify.changeBeforeReadBack(playlistName, entriesChange)
   }
   if (unsavedItemsText !== undefined) {
@@ -88,14 +77,19 @@ async function migrate(
   options: MigrateOptions,
   run: SimulatedRun,
 ): Promise<JobOutcome> {
-  const { selections, likedOrder, shownName } = options
+  const { selections, likedOrder, editChoice, shownName } = options
   const { spotify, print } = run
   const { fakeSpotify } = spotify
   const jobs = selections.map((text) =>
     migrationPlan(snapshot, selectionFrom(text, snapshot.playlists)),
   )
   prepareDestination(fakeSpotify, jobs, options)
-  const outcome = await runJobs({ jobs, likedOrder }, run)
+  const simulatedMigration = new SimulatedMigration(run, {
+    likedOrder,
+    editChoice,
+    changeWhileInterrupted: changeWhileInterrupted(jobs, options, run),
+  })
+  const outcome = await simulatedMigration.run(jobs)
   const isFinished = outcome.status === 'finished'
   if (shownName !== undefined && (isFinished || canShow(shownName, fakeSpotify))) {
     shownLines(shownName, fakeSpotify, snapshot).forEach(print)
@@ -106,7 +100,8 @@ async function migrate(
 export async function migrateReport(commandLine: readonly string[]): Promise<string> {
   const options = migrateOptions(commandLine)
   const lines: string[] = []
-  const run = simulatedRun(options.runOptions, (line) => lines.push(line))
+  const print = (line: string): number => lines.push(line)
+  const run = simulatedRun(options.runOptions, print, options.interruptionSelector)
   const simulatedSnapshot = new SimulatedSnapshot(run)
   const snapshotOutcome = await simulatedSnapshot.take()
   const outcome =

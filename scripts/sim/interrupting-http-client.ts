@@ -3,19 +3,18 @@ import type {
   AccountRequest,
   HttpResponse,
 } from '../../src/spotify/http-client.ts'
-import type { RequestAllowance } from './request-allowance.ts'
+import type { InterruptionPoint } from './interruption-point.ts'
 
 export class InterruptingHttpClient implements AccountHttpClient {
   private readonly httpClient: AccountHttpClient
-  private readonly requestAllowance: RequestAllowance
+  private readonly interruptionPoint: InterruptionPoint
 
-  constructor(httpClient: AccountHttpClient, requestAllowance: RequestAllowance) {
+  constructor(httpClient: AccountHttpClient, interruptionPoint: InterruptionPoint) {
     this.httpClient = httpClient
-    this.requestAllowance = requestAllowance
+    this.interruptionPoint = interruptionPoint
   }
 
-  async send(request: AccountRequest): Promise<HttpResponse> {
-    this.requestAllowance.useOne()
-    return this.httpClient.send(request)
+  send(request: AccountRequest): Promise<HttpResponse> {
+    return this.interruptionPoint.follow(request, () => this.httpClient.send(request))
   }
 }

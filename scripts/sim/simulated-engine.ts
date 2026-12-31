@@ -13,12 +13,13 @@ import { SourceClient } from '../../src/spotify/source-client.ts'
 import type { Role } from '../../src/spotify/spotify-request.ts'
 import { StoredWait } from '../../src/spotify/stored-wait.ts'
 import { TokenRefresh } from '../../src/spotify/token-refresh.ts'
+import { InterruptingHttpClient } from './interrupting-http-client.ts'
 import { seededRandom } from './seeded-random.ts'
 import type { SimulatedRun } from './simulated-run.ts'
 
 const DEMO_CLIENT_ID = 'demo-client-id'
 
-export type HttpClientByRole = Readonly<Record<Role, AccountHttpClient>>
+type HttpClientByRole = Readonly<Record<Role, AccountHttpClient>>
 
 export interface SimulatedEngine {
   readonly sourceClient: SourceClient
@@ -38,26 +39,25 @@ export function signedInAccount(
   return new SignedInAccount(tokenStorageByRole[role], tokenRefresh, spotify.clock)
 }
 
-export function engineHttpClients(
-  simulatedRun: SimulatedRun,
-  waitClock = simulatedRun.spotify.clock,
-): HttpClientByRole {
-  const { spotify, jobStorage } = simulatedRun
+function engineHttpClients(simulatedRun: SimulatedRun, waitClock: Clock): HttpClientByRole {
+  const { spotify, jobStorage, interruptionPoint } = simulatedRun
   const engineHttpClient = (role: Role): AccountHttpClient => {
     const account = signedInAccount(simulatedRun, role, waitClock)
     const signedInHttpClient = new SignedInHttpClient(spotify.httpClient, account)
     const storedWait = new StoredWait(waitClock, jobStorage)
-    return new RetryingHttpClient(signedInHttpClient, storedWait, seededRandom())
+    const httpClient = new RetryingHttpClient(signedInHttpClient, storedWait, seededRandom())
+    return new InterruptingHttpClient(httpClient, interruptionPoint)
   }
   return { SOURCE: engineHttpClient('SOURCE'), DESTINATION: engineHttpClient('DESTINATION') }
 }
 
 export function simulatedEngine(
   simulatedRun: SimulatedRun,
-  httpClientByRole = engineHttpClients(simulatedRun),
+  waitClock = simulatedRun.spotify.clock,
 ): SimulatedEngine {
   const { jobStorage, tokenStorageByRole } = simulatedRun
   const { clock } = simulatedRun.spotify
+  const httpClientByRole = engineHttpClients(simulatedRun, waitClock)
   const sourceClient = new SourceClient(httpClientByRole.SOURCE)
   const destinationClient = new DestinationClient(httpClientByRole.DESTINATION)
   const accountIdsReaderByRole = {
