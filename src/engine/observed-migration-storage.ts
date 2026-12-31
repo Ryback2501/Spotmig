@@ -1,23 +1,19 @@
 import type { AdditionProgress } from './addition-progress.ts'
 import type { CategoryResult } from './category-result.ts'
 import type { JobStep } from './job-step.ts'
+import type { MigrationProgress } from './migration-progress.ts'
 import type { MigrationStorage } from './migration-storage.ts'
 import type { PlaylistVerification } from './playlist-verification.ts'
 import type { SavingProgress } from './saving-progress.ts'
 import type { CategoryName } from './source-snapshot.ts'
 
-export interface MigrationObserver {
-  playlistChanged(sourcePlaylistId: string): Promise<void>
-  categoryChanged(category: CategoryName): Promise<void>
-}
-
 export class ObservedMigrationStorage implements MigrationStorage {
   private readonly migrationStorage: MigrationStorage
-  private readonly migrationObserver: MigrationObserver
+  private readonly migrationProgress: MigrationProgress
 
-  constructor(migrationStorage: MigrationStorage, migrationObserver: MigrationObserver) {
+  constructor(migrationStorage: MigrationStorage, migrationProgress: MigrationProgress) {
     this.migrationStorage = migrationStorage
-    this.migrationObserver = migrationObserver
+    this.migrationProgress = migrationProgress
   }
 
   existingPlaylistIds(): Promise<readonly string[] | null> {
@@ -61,7 +57,7 @@ export class ObservedMigrationStorage implements MigrationStorage {
 
   async saveAdditionProgress(sourcePlaylistId: string, progress: AdditionProgress): Promise<void> {
     await this.migrationStorage.saveAdditionProgress(sourcePlaylistId, progress)
-    await this.migrationObserver.playlistChanged(sourcePlaylistId)
+    await this.migrationProgress.playlistChanged(sourcePlaylistId)
   }
 
   playlistVerification(sourcePlaylistId: string): Promise<PlaylistVerification | null> {
@@ -73,7 +69,7 @@ export class ObservedMigrationStorage implements MigrationStorage {
     verification: PlaylistVerification,
   ): Promise<void> {
     await this.migrationStorage.savePlaylistVerification(sourcePlaylistId, verification)
-    await this.migrationObserver.playlistChanged(sourcePlaylistId)
+    await this.migrationProgress.playlistChanged(sourcePlaylistId)
   }
 
   processedPlaylistIds(): Promise<readonly string[]> {
@@ -82,7 +78,7 @@ export class ObservedMigrationStorage implements MigrationStorage {
 
   async markPlaylistProcessed(sourcePlaylistId: string): Promise<void> {
     await this.migrationStorage.markPlaylistProcessed(sourcePlaylistId)
-    await this.migrationObserver.playlistChanged(sourcePlaylistId)
+    await this.migrationProgress.playlistChanged(sourcePlaylistId)
   }
 
   forgetPlaylistCopy(sourcePlaylistId: string): Promise<void> {
@@ -96,7 +92,7 @@ export class ObservedMigrationStorage implements MigrationStorage {
   async saveSavingProgress(category: CategoryName, progress: SavingProgress): Promise<void> {
     await this.migrationStorage.saveSavingProgress(category, progress)
     if (progress.processedCount > 0) {
-      await this.migrationObserver.categoryChanged(category)
+      await this.migrationProgress.categoryChanged(category)
     }
   }
 
@@ -106,7 +102,7 @@ export class ObservedMigrationStorage implements MigrationStorage {
 
   async saveCategoryResult(category: CategoryName, result: CategoryResult): Promise<void> {
     await this.migrationStorage.saveCategoryResult(category, result)
-    await this.migrationObserver.categoryChanged(category)
+    await this.migrationProgress.categoryChanged(category)
   }
 
   jobSteps(): Promise<readonly JobStep[]> {

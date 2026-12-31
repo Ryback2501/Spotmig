@@ -24,10 +24,10 @@ function stepLine({ container, figures }: JobStep): string {
   return `${containerName(container)}: ${counts} ${endText(figures)}`
 }
 
-function jobLine({ state, job }: MigrationUpdate): string {
-  const { migratedCount, skippedCount, failedCount } = job
+function jobLine({ state, jobFigures }: MigrationUpdate): string {
+  const { migratedCount, skippedCount, failedCount } = jobFigures
   const counts = `${migratedCount} migrated, ${skippedCount} skipped, ${failedCount} failed`
-  return `${counts} ${endText(job)} · ${stateText(state)}`
+  return `${counts} ${endText(jobFigures)} · ${stateText(state)}`
 }
 
 function snapshotStateText(jobState: JobState): string {

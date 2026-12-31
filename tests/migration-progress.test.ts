@@ -73,7 +73,7 @@ function shownFigures(updates: readonly ProgressUpdate[]) {
   return updates.map((update) =>
     update.phase === 'migration'
       ? {
-          job: counts(update.job),
+          job: counts(update.jobFigures),
           step: update.step === null ? null : counts(update.step.figures),
         }
       : null,

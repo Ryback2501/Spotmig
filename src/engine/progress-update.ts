@@ -5,7 +5,7 @@ import type { Figures } from './progress-figures.ts'
 export interface MigrationUpdate {
   readonly phase: 'migration'
   readonly state: JobState
-  readonly job: Figures
+  readonly jobFigures: Figures
   readonly step: JobStep | null
 }
 

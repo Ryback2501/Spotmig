@@ -2,7 +2,6 @@ import type { JobState } from './job-state.ts'
 import { isSameContainer, type JobStep, unprocessedSteps } from './job-step.ts'
 import type { MigrationJob } from './migration.ts'
 import type { MigrationStorage } from './migration-storage.ts'
-import type { MigrationObserver } from './observed-migration-storage.ts'
 import { processedCount, totalFigures } from './progress-figures.ts'
 import type { ProgressListener } from './progress-update.ts'
 import type { JobProgress } from './reported-job.ts'
@@ -17,7 +16,7 @@ function hasSameFigures(one: JobStep, other: JobStep): boolean {
   )
 }
 
-export class MigrationProgress implements JobProgress, MigrationObserver {
+export class MigrationProgress implements JobProgress {
   private readonly migrationStorage: MigrationStorage
   private readonly progressListener: ProgressListener
 
@@ -84,7 +83,7 @@ export class MigrationProgress implements JobProgress, MigrationObserver {
   }
 
   private publish(state: JobState, steps: readonly JobStep[], step: JobStep | null): void {
-    const job = totalFigures(steps.map(({ figures }) => figures))
-    this.progressListener({ phase: 'migration', state, job, step })
+    const jobFigures = totalFigures(steps.map(({ figures }) => figures))
+    this.progressListener({ phase: 'migration', state, jobFigures, step })
   }
 }

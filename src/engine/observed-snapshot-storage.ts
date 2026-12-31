@@ -1,4 +1,5 @@
 import type { AccountIds } from '../spotify/account-ids.ts'
+import type { SnapshotProgress } from './snapshot-progress.ts'
 import type {
   CategoryPage,
   Page,
@@ -9,17 +10,13 @@ import type {
   SnapshotStorage,
 } from './snapshot-storage.ts'
 
-export interface SnapshotObserver {
-  snapshotChanged(): Promise<void>
-}
-
 export class ObservedSnapshotStorage implements SnapshotStorage {
   private readonly snapshotStorage: SnapshotStorage
-  private readonly snapshotObserver: SnapshotObserver
+  private readonly snapshotProgress: SnapshotProgress
 
-  constructor(snapshotStorage: SnapshotStorage, snapshotObserver: SnapshotObserver) {
+  constructor(snapshotStorage: SnapshotStorage, snapshotProgress: SnapshotProgress) {
     this.snapshotStorage = snapshotStorage
-    this.snapshotObserver = snapshotObserver
+    this.snapshotProgress = snapshotProgress
   }
 
   accountIds(): Promise<AccountIds | null> {
@@ -37,7 +34,7 @@ export class ObservedSnapshotStorage implements SnapshotStorage {
   async savePlaylistPage(page: Page<Playlist>): Promise<void> {
     await this.snapshotStorage.savePlaylistPage(page)
     if (page.nextOffset === null) {
-      await this.snapshotObserver.snapshotChanged()
+      await this.snapshotProgress.snapshotChanged()
     }
   }
 
@@ -51,7 +48,7 @@ export class ObservedSnapshotStorage implements SnapshotStorage {
 
   async finishPlaylistReading(playlistId: string, reading: PlaylistReading): Promise<void> {
     await this.snapshotStorage.finishPlaylistReading(playlistId, reading)
-    await this.snapshotObserver.snapshotChanged()
+    await this.snapshotProgress.snapshotChanged()
   }
 
   entryPages(playlistId: string): Promise<readonly Page<PlaylistEntry>[]> {
@@ -69,7 +66,7 @@ export class ObservedSnapshotStorage implements SnapshotStorage {
   async saveCategoryPage(category: ReadCategoryName, page: CategoryPage): Promise<void> {
     await this.snapshotStorage.saveCategoryPage(category, page)
     if (page.nextStart === null) {
-      await this.snapshotObserver.snapshotChanged()
+      await this.snapshotProgress.snapshotChanged()
     }
   }
 
@@ -79,6 +76,6 @@ export class ObservedSnapshotStorage implements SnapshotStorage {
 
   async markCategoryUnavailable(category: ReadCategoryName): Promise<void> {
     await this.snapshotStorage.markCategoryUnavailable(category)
-    await this.snapshotObserver.snapshotChanged()
+    await this.snapshotProgress.snapshotChanged()
   }
 }
