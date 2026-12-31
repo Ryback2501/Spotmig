@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { SimulatedClock } from '../scripts/sim/simulated-clock.ts'
-import { LibraryMigration } from '../src/engine/library-migration.ts'
 import type { PlannedCategory } from '../src/engine/migration-plan.ts'
 import type { CategoryEntry } from '../src/engine/snapshot-storage.ts'
 import type { CategoryName } from '../src/engine/source-snapshot.ts'
-import { DestinationClient } from '../src/spotify/destination-client.ts'
 import type { HttpClient, HttpRequest, HttpResponse } from '../src/spotify/http-client.ts'
 import { MemoryMigrationStorage } from '../src/storage/memory-migration-storage.ts'
+import { migrationParts } from './migration-parts.ts'
 import { categoryOf, unavailableEntry } from './small-snapshot.ts'
 import { withToken } from './with-token.ts'
 
@@ -63,8 +62,11 @@ function preparedMigration(unsavedUris: readonly string[] = []) {
   const clock = new SimulatedClock()
   const httpClient = new LibraryHttpClient(clock, unsavedUris)
   const migrationStorage = new MemoryMigrationStorage()
-  const destinationClient = new DestinationClient(withToken(httpClient, 'destination-token'))
-  const migration = new LibraryMigration(destinationClient, migrationStorage, clock)
+  const { libraryMigration: migration } = migrationParts(
+    withToken(httpClient, 'destination-token'),
+    migrationStorage,
+    clock,
+  )
   return { httpClient, migrationStorage, migration }
 }
 
@@ -124,10 +126,9 @@ describe('LibraryMigration saves', () => {
     const refusingHttpClient: HttpClient = {
       send: () => Promise.resolve({ status: 500, body: {} }),
     }
-    const migration = new LibraryMigration(
-      new DestinationClient(withToken(refusingHttpClient, 'destination-token')),
+    const { libraryMigration: migration } = migrationParts(
+      withToken(refusingHttpClient, 'destination-token'),
       migrationStorage,
-      new SimulatedClock(),
     )
 
     await expect(migration.run([plannedCategory('albums', 1)], 'fast')).rejects.toThrow(
@@ -216,10 +217,9 @@ describe('LibraryMigration checks', () => {
   ])('refuses a check with %s', async (_problem, body) => {
     const migrationStorage = new MemoryMigrationStorage()
     const httpClient: HttpClient = { send: () => Promise.resolve({ status: 200, body }) }
-    const migration = new LibraryMigration(
-      new DestinationClient(withToken(httpClient, 'destination-token')),
+    const { libraryMigration: migration } = migrationParts(
+      withToken(httpClient, 'destination-token'),
       migrationStorage,
-      new SimulatedClock(),
     )
 
     await expect(migration.run([plannedCategory('podcasts', 2)], 'fast')).rejects.toThrow(

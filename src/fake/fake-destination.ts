@@ -34,6 +34,10 @@ export class FakeDestination {
     return this.currentPlaylists
   }
 
+  createEmptyPlaylist(playlistName: string): void {
+    this.creationResponse({ name: playlistName })
+  }
+
   changeBeforeReadBack(playlistName: string, entriesChange: EntriesChange): void {
     const earlierChanges = this.pendingChanges.get(playlistName) ?? []
     this.pendingChanges.set(playlistName, [...earlierChanges, entriesChange])

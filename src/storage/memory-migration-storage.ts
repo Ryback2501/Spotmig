@@ -5,10 +5,13 @@ import type { CategoryName } from '../engine/source-snapshot.ts'
 
 export class MemoryMigrationStorage implements MigrationStorage {
   private savedExistingPlaylistIds: readonly string[] | null = null
+  private readonly startedCreationIds = new Set<string>()
+  private readonly everyCopyId = new Set<string>()
   private readonly destinationPlaylistIds = new Map<string, string>()
   private readonly additionProgresses = new Map<string, AdditionProgress>()
   private readonly verifications = new Map<string, PlaylistVerification>()
   private readonly processedIds = new Set<string>()
+  private readonly savedItemCounts = new Map<CategoryName, number>()
   private readonly categoryResults = new Map<CategoryName, CategoryResult>()
 
   existingPlaylistIds(): Promise<readonly string[] | null> {
@@ -20,6 +23,24 @@ export class MemoryMigrationStorage implements MigrationStorage {
     return Promise.resolve()
   }
 
+  startPlaylistCreation(sourcePlaylistId: string): Promise<void> {
+    this.startedCreationIds.add(sourcePlaylistId)
+    return Promise.resolve()
+  }
+
+  cancelPlaylistCreation(sourcePlaylistId: string): Promise<void> {
+    this.startedCreationIds.delete(sourcePlaylistId)
+    return Promise.resolve()
+  }
+
+  hasStartedPlaylistCreation(sourcePlaylistId: string): Promise<boolean> {
+    return Promise.resolve(this.startedCreationIds.has(sourcePlaylistId))
+  }
+
+  copyIds(): Promise<readonly string[]> {
+    return Promise.resolve([...this.everyCopyId])
+  }
+
   destinationPlaylistId(sourcePlaylistId: string): Promise<string | null> {
     return Promise.resolve(this.destinationPlaylistIds.get(sourcePlaylistId) ?? null)
   }
@@ -29,6 +50,7 @@ export class MemoryMigrationStorage implements MigrationStorage {
     destinationPlaylistId: string,
   ): Promise<void> {
     this.destinationPlaylistIds.set(sourcePlaylistId, destinationPlaylistId)
+    this.everyCopyId.add(destinationPlaylistId)
     return Promise.resolve()
   }
 
@@ -63,10 +85,20 @@ export class MemoryMigrationStorage implements MigrationStorage {
   }
 
   forgetPlaylistCopy(sourcePlaylistId: string): Promise<void> {
+    this.startedCreationIds.delete(sourcePlaylistId)
     this.destinationPlaylistIds.delete(sourcePlaylistId)
     this.additionProgresses.delete(sourcePlaylistId)
     this.verifications.delete(sourcePlaylistId)
     this.processedIds.delete(sourcePlaylistId)
+    return Promise.resolve()
+  }
+
+  savedItemCount(category: CategoryName): Promise<number> {
+    return Promise.resolve(this.savedItemCounts.get(category) ?? 0)
+  }
+
+  saveSavedItemCount(category: CategoryName, itemCount: number): Promise<void> {
+    this.savedItemCounts.set(category, itemCount)
     return Promise.resolve()
   }
 

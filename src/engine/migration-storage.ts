@@ -10,6 +10,10 @@ export interface AdditionProgress {
 export interface MigrationStorage {
   existingPlaylistIds(): Promise<readonly string[] | null>
   saveExistingPlaylistIds(playlistIds: readonly string[]): Promise<void>
+  startPlaylistCreation(sourcePlaylistId: string): Promise<void>
+  cancelPlaylistCreation(sourcePlaylistId: string): Promise<void>
+  hasStartedPlaylistCreation(sourcePlaylistId: string): Promise<boolean>
+  copyIds(): Promise<readonly string[]>
   destinationPlaylistId(sourcePlaylistId: string): Promise<string | null>
   saveDestinationPlaylistId(sourcePlaylistId: string, destinationPlaylistId: string): Promise<void>
   additionProgress(sourcePlaylistId: string): Promise<AdditionProgress | null>
@@ -22,6 +26,8 @@ export interface MigrationStorage {
   processedPlaylistIds(): Promise<readonly string[]>
   markPlaylistProcessed(sourcePlaylistId: string): Promise<void>
   forgetPlaylistCopy(sourcePlaylistId: string): Promise<void>
+  savedItemCount(category: CategoryName): Promise<number>
+  saveSavedItemCount(category: CategoryName, itemCount: number): Promise<void>
   categoryResult(category: CategoryName): Promise<CategoryResult | null>
   saveCategoryResult(category: CategoryName, result: CategoryResult): Promise<void>
 }

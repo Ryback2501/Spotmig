@@ -1,10 +1,7 @@
-import { type Backoff, MAXIMUM_ATTEMPTS } from '../spotify/backoff.ts'
 import type { DestinationClient } from '../spotify/destination-client.ts'
-import { NetworkError } from '../spotify/http-client.ts'
 import { numberField } from '../spotify/json-fields.ts'
-import { isUncertain } from '../spotify/request-retries.ts'
-import { SpotifyRequestError } from '../spotify/spotify-request.ts'
 import { ADDED_ENTRIES_LIMIT, additionRequest } from './destination-requests.ts'
+import type { DestinationWrites } from './destination-writes.ts'
 import type { AdditionProgress, MigrationStorage } from './migration-storage.ts'
 import { unconfirmedEntriesRequest } from './playlist-requests.ts'
 import { entryPage } from './playlist-responses.ts'
@@ -27,12 +24,6 @@ interface CopyContent {
 }
 
 const NOTHING_ADDED: AdditionProgress = { confirmedCount: 0, pendingUris: [] }
-
-function isUncertainWrite(error: unknown): boolean {
-  return error instanceof SpotifyRequestError
-    ? isUncertain(error.response)
-    : error instanceof NetworkError
-}
 
 function isEdit(progress: AdditionProgress | CopyEdit): progress is CopyEdit {
   return 'foundCount' in progress
@@ -69,16 +60,16 @@ function progressFrom(
 export class PlaylistAddition {
   private readonly destinationClient: DestinationClient
   private readonly migrationStorage: MigrationStorage
-  private readonly backoff: Backoff
+  private readonly destinationWrites: DestinationWrites
 
   constructor(
     destinationClient: DestinationClient,
     migrationStorage: MigrationStorage,
-    backoff: Backoff,
+    destinationWrites: DestinationWrites,
   ) {
     this.destinationClient = destinationClient
     this.migrationStorage = migrationStorage
-    this.backoff = backoff
+    this.destinationWrites = destinationWrites
   }
 
   start(copy: PlaylistCopy, items: readonly PlaylistItem[]): Promise<CopyEdit | null> {
@@ -110,39 +101,26 @@ export class PlaylistAddition {
     return null
   }
 
-  private async addPendingBatch(
+  private addPendingBatch(
     progress: AdditionProgress,
     copy: PlaylistCopy,
     items: readonly PlaylistItem[],
   ): Promise<AdditionProgress | CopyEdit> {
     const { confirmedCount, pendingUris } = progress
-    for (let attemptNumber = 1; ; attemptNumber += 1) {
-      const sendingResult = await this.sendBatch(copy, pendingUris, attemptNumber)
-      if (sendingResult === 'confirmed') {
-        return { confirmedCount: confirmedCount + pendingUris.length, pendingUris: [] }
-      }
-      await this.backoff.start(attemptNumber)
-      const newProgress = await this.checkedProgress(progress, copy, items)
-      if (isEdit(newProgress) || newProgress.confirmedCount > confirmedCount) {
-        return newProgress
-      }
-    }
-  }
-
-  private async sendBatch(
-    { destinationPlaylistId }: PlaylistCopy,
-    uris: readonly string[],
-    attemptNumber: number,
-  ): Promise<'confirmed' | 'uncertain'> {
-    try {
-      await this.destinationClient.send(additionRequest(destinationPlaylistId, uris))
-      return 'confirmed'
-    } catch (error) {
-      if (attemptNumber === MAXIMUM_ATTEMPTS || !isUncertainWrite(error)) {
-        throw error
-      }
-      return 'uncertain'
-    }
+    return this.destinationWrites.send<AdditionProgress | CopyEdit>(
+      additionRequest(copy.destinationPlaylistId, pendingUris),
+      {
+        confirmedResult: () => ({
+          confirmedCount: confirmedCount + pendingUris.length,
+          pendingUris: [],
+        }),
+        findResult: async () => {
+          const newProgress = await this.checkedProgress(progress, copy, items)
+          const isUnchanged = !isEdit(newProgress) && newProgress.confirmedCount === confirmedCount
+          return isUnchanged ? null : newProgress
+        },
+      },
+    )
   }
 
   private async checkedProgress(

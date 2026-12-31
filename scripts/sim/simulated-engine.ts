@@ -1,3 +1,5 @@
+import { DestinationPlaylists } from '../../src/engine/destination-playlists.ts'
+import { DestinationWrites } from '../../src/engine/destination-writes.ts'
 import { JobAccounts } from '../../src/engine/job-accounts.ts'
 import { PausableJob } from '../../src/engine/pausable-job.ts'
 import { AccountIdsReader } from '../../src/spotify/account-ids.ts'
@@ -5,6 +7,8 @@ import { Backoff } from '../../src/spotify/backoff.ts'
 import type { Clock } from '../../src/spotify/clock.ts'
 import { DestinationClient } from '../../src/spotify/destination-client.ts'
 import type { AccountHttpClient } from '../../src/spotify/http-client.ts'
+import { PausableClock } from '../../src/spotify/pausable-clock.ts'
+import { PausableHttpClient } from '../../src/spotify/pausable-http-client.ts'
 import { RequestRetries } from '../../src/spotify/request-retries.ts'
 import { RetryingHttpClient } from '../../src/spotify/retrying-http-client.ts'
 import { SignedInAccount } from '../../src/spotify/signed-in-account.ts'
@@ -13,7 +17,9 @@ import { SourceClient } from '../../src/spotify/source-client.ts'
 import type { Role } from '../../src/spotify/spotify-request.ts'
 import { StoredWait } from '../../src/spotify/stored-wait.ts'
 import { TokenRefresh } from '../../src/spotify/token-refresh.ts'
+import type { UserPause } from '../../src/spotify/user-pause.ts'
 import { InterruptingHttpClient } from './interrupting-http-client.ts'
+import { PausingHttpClient } from './pausing-http-client.ts'
 import { seededRandom } from './seeded-random.ts'
 import type { SimulatedRun } from './simulated-run.ts'
 
@@ -25,39 +31,44 @@ export interface SimulatedEngine {
   readonly sourceClient: SourceClient
   readonly destinationClient: DestinationClient
   readonly pausableJob: PausableJob
-  readonly backoff: Backoff
+  readonly destinationPlaylists: DestinationPlaylists
+  readonly destinationWrites: DestinationWrites
   readonly clock: Clock
 }
 
 export function signedInAccount(
   { spotify, jobStorage, tokenStorageByRole }: SimulatedRun,
   role: Role,
-  waitClock = spotify.clock,
+  waitClock: Clock = spotify.clock,
 ): SignedInAccount {
   const requestRetries = new RequestRetries(new StoredWait(waitClock, jobStorage), seededRandom())
   const tokenRefresh = new TokenRefresh(spotify.formClient, DEMO_CLIENT_ID, requestRetries)
   return new SignedInAccount(tokenStorageByRole[role], tokenRefresh, spotify.clock)
 }
 
-function engineHttpClients(simulatedRun: SimulatedRun, waitClock: Clock): HttpClientByRole {
-  const { spotify, jobStorage, interruptionPoint } = simulatedRun
+function engineHttpClients(
+  simulatedRun: SimulatedRun,
+  userPause: UserPause,
+  pausableClock: PausableClock,
+): HttpClientByRole {
+  const { spotify, jobStorage, interruptionPoint, interruptingClock, pausePoint } = simulatedRun
+  const waitClock = interruptingClock ?? pausableClock
   const engineHttpClient = (role: Role): AccountHttpClient => {
     const account = signedInAccount(simulatedRun, role, waitClock)
     const signedInHttpClient = new SignedInHttpClient(spotify.httpClient, account)
+    const pausingHttpClient = new PausingHttpClient(signedInHttpClient, pausePoint, userPause)
+    const pausableHttpClient = new PausableHttpClient(pausingHttpClient, userPause)
     const storedWait = new StoredWait(waitClock, jobStorage)
-    const httpClient = new RetryingHttpClient(signedInHttpClient, storedWait, seededRandom())
+    const httpClient = new RetryingHttpClient(pausableHttpClient, storedWait, seededRandom())
     return new InterruptingHttpClient(httpClient, interruptionPoint)
   }
   return { SOURCE: engineHttpClient('SOURCE'), DESTINATION: engineHttpClient('DESTINATION') }
 }
 
-export function simulatedEngine(
-  simulatedRun: SimulatedRun,
-  waitClock = simulatedRun.spotify.clock,
-): SimulatedEngine {
+export function simulatedEngine(simulatedRun: SimulatedRun, userPause: UserPause): SimulatedEngine {
   const { jobStorage, tokenStorageByRole } = simulatedRun
-  const { clock } = simulatedRun.spotify
-  const httpClientByRole = engineHttpClients(simulatedRun, waitClock)
+  const clock = new PausableClock(simulatedRun.spotify.clock, userPause)
+  const httpClientByRole = engineHttpClients(simulatedRun, userPause, clock)
   const sourceClient = new SourceClient(httpClientByRole.SOURCE)
   const destinationClient = new DestinationClient(httpClientByRole.DESTINATION)
   const accountIdsReaderByRole = {
@@ -67,5 +78,17 @@ export function simulatedEngine(
   const jobAccounts = new JobAccounts(accountIdsReaderByRole, jobStorage)
   const pausableJob = new PausableJob(jobStorage, clock, jobAccounts)
   const backoff = new Backoff(new StoredWait(clock, jobStorage), seededRandom())
-  return { sourceClient, destinationClient, pausableJob, backoff, clock }
+  const destinationWrites = new DestinationWrites(destinationClient, backoff, userPause)
+  const destinationPlaylists = new DestinationPlaylists(
+    destinationClient,
+    accountIdsReaderByRole.DESTINATION,
+  )
+  return {
+    sourceClient,
+    destinationClient,
+    destinationPlaylists,
+    destinationWrites,
+    pausableJob,
+    clock,
+  }
 }

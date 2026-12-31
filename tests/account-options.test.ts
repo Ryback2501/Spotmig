@@ -188,7 +188,7 @@ describe('sim with a wrong account option', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
-  it.each(['plan', 'migrate'])('has no --resume-as in %s', async (command) => {
-    await expect(linesOf(command, '--resume-as', 'source:other')).rejects.toThrow(/--resume-as/)
+  it('has no --resume-as in plan', async () => {
+    await expect(linesOf('plan', '--resume-as', 'source:other')).rejects.toThrow(/--resume-as/)
   })
 })

@@ -62,6 +62,12 @@ it needs no account. Its commands:
   `--edit-destination "<playlist>"` adds a track to that copy meanwhile, as if somebody had edited it.
   A job with an edited copy ends as `State: waiting-for-choice`, with the playlist's name. `--on-edited skip`
   leaves every edited copy as it is, and `--on-edited fresh-copy` makes a new one from the start.
+  `--pause-at <selector>` pauses the job as the user would, while that request is on its way, and
+  `--then-resume` continues it. `--resume-after <s>` continues a job that paused, as in `snapshot`.
+  `--destination-has "<name>"` gives DESTINATION an empty playlist of that name before the job starts.
+- `interrupt-everywhere` migrates the whole demo library once for each request and mode: it stops at that
+  request, either before Spotify applies it or before its response arrives, continues with a fresh engine, and
+  compares DESTINATION with an uninterrupted run. It prints every run that differs.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
 - `refresh-race` asks twice at the same moment for an expired access token, and shows that only one refresh
   is sent.
@@ -75,19 +81,29 @@ save, or `add:"<playlist>":<n>` for the n-th add to that playlist:
 - `--inject <status|network>:<selector>` answers with that HTTP status, or as if the network were down.
 - `--lose-response-at <selector>` lets Spotify apply the request but loses its response, and
   `--fail-before-apply-at <selector>` drops the connection before the request arrives.
+  `--suspend-at <selector>` loses the response too, as when a phone freezes the app during the request.
   `--partial-apply-at <selector>:<k>`, for adds only, drops it after the first `k` items were added.
 - `--times <n>` repeats a rate limit or an injected error, and `--gap <ms>` changes the time between requests,
   100 ms by default.
 
-A request is sent at most 5 times. Reads are sent again after a rate limit, a network error or a `5xx`; writes
-only after a rate limit, because in the other cases Spotify may already have applied them. When a request
-cannot go on, the job pauses and the last line says why, for example `State: paused-connection`.
+A request is sent at most 5 times. Reads are sent again after a rate limit, a network error or a `5xx`. A write
+is simply sent again only after a rate limit, because in the other cases Spotify may already have applied it;
+what the engine does then depends on the write, as described below. When a request cannot go on, the job pauses
+and the last line says why, for example `State: paused-connection`.
 
-Adding entries to a playlist survives those other cases too. Each batch is stored before it is sent. After a
-network error or a `5xx`, or when a job continues, the engine first reads how many entries the playlist has,
-which the log shows as `total 200`. It then sends the batch again, only the rest of it, or nothing. Any other
-number, or a part that is not the start of the batch, means that somebody edited the playlist: it stops with
-`edited-in-destination`, and nothing in it is deleted or overwritten.
+Creating a playlist: the engine looks for an empty playlist of that name which belongs to DESTINATION, was not
+there before the job, and is not already a copy. It uses that one, or creates it again if there is none.
+
+Saving to the library: the same items are sent again, because saving them twice changes nothing.
+
+Adding entries to a playlist: each batch is stored before it is sent. After a network error or a `5xx`, or when
+a job continues, the engine first reads how many entries the playlist has, which the log shows as `total 200`.
+It then sends the batch again, only the rest of it, or nothing. Any other number, or a part that is not the
+start of the batch, means that somebody edited the playlist: it stops with `edited-in-destination`, and nothing
+in it is deleted or overwritten.
+
+A job can stop at any request and continue from the last write that was confirmed. When the user pauses it, the
+request on its way finishes first, and so does the check after an uncertain write; then nothing more is sent.
 
 An access token lasts one hour. The engine refreshes it when it expires, or when Spotify refuses it with a
 `401`; then it sends the request once more, which does not count toward the 5 times. With `--log-requests`, a
@@ -110,8 +126,8 @@ job. Each id is kept with the account's tokens, so `/me` is read once for each s
 
 - `--same-account` signs DESTINATION in with SOURCE's account, in `snapshot`, `plan` and `migrate`.
 - `--resume-as <source|destination>:other` makes that account sign in as somebody else when `snapshot`
-  continues, and with the right account after the refusal. It needs `--interrupt-at`,
-  `--interrupt-during-wait` or `--resume-after`.
+  or `migrate` continues, and with the right account after the refusal. It needs another option that makes the
+  job continue, such as `--interrupt-at` or `--resume-after`.
 
 The code has no comments: names, types and small functions explain it, and any other reasoning goes in
 this file. `npm run lint` fails on a comment in any `.ts`, `.js`, `.mjs`, `.cjs`, `.json`, `.css` or

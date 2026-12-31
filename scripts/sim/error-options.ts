@@ -11,6 +11,7 @@ const ERROR_OPTION_NAMES = [
   'quota-at',
   'inject',
   'lose-response-at',
+  'suspend-at',
   'fail-before-apply-at',
   'partial-apply-at',
 ] as const

@@ -1,21 +1,27 @@
 import { parseArgs } from 'node:util'
 
 import type { LikedOrder } from '../../src/engine/library-migration.ts'
+import { checkResumeAs, RESUME_OPTIONS, resumeOptions } from './resume-options.ts'
 import { CHANGE_OPTIONS, type ChangeValues } from './destination-changes.ts'
 import { LIBRARY_OPTIONS, likedOrderFrom } from './library-options.ts'
-import type { RequestSelector } from './request-counter.ts'
 import { selectorFrom } from './request-selector.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
+import type { ResumeOptions } from './simulated-job.ts'
+import type { RunStops } from './simulated-run.ts'
 import type { EditChoice } from './simulated-migration.ts'
 
 const MIGRATE_OPTIONS = {
   ...RUN_OPTIONS,
   ...CHANGE_OPTIONS,
   ...LIBRARY_OPTIONS,
+  ...RESUME_OPTIONS,
   select: { type: 'string', default: 'all' },
   'then-select': { type: 'string' },
   'show-destination': { type: 'string' },
+  'destination-has': { type: 'string' },
   'interrupt-at': { type: 'string' },
+  'pause-at': { type: 'string' },
+  'then-resume': { type: 'boolean', default: false },
   'on-edited': { type: 'string' },
 } as const
 
@@ -24,10 +30,12 @@ export interface MigrateOptions {
   readonly selections: readonly string[]
   readonly likedOrder: LikedOrder
   readonly changeValues: ChangeValues
-  readonly interruptionSelector: RequestSelector | undefined
+  readonly runStops: RunStops
+  readonly resumeOptions: ResumeOptions
   readonly editChoice: EditChoice | undefined
   readonly unsavedItemsText: string | undefined
   readonly shownName: string | undefined
+  readonly existingPlaylistName: string | undefined
 }
 
 function editChoiceFrom(text: string): EditChoice {
@@ -43,20 +51,33 @@ export function migrateOptions(commandLine: readonly string[]): MigrateOptions {
     select,
     'then-select': laterSelect,
     'interrupt-at': interruptAt,
+    'pause-at': pauseAt,
+    'then-resume': resumesAfterUserPause,
     'on-edited': onEdited,
   } = values
   if (values['edit-destination'] !== undefined && interruptAt === undefined) {
     throw new Error('--edit-destination needs --interrupt-at')
   }
+  if (resumesAfterUserPause && pauseAt === undefined) {
+    throw new Error('--then-resume needs --pause-at')
+  }
+  checkResumeAs(values, ['interrupt-at', 'resume-after', 'then-resume'])
   return {
     runOptions: runOptions(values),
     selections: laterSelect === undefined ? [select] : [select, laterSelect],
     likedOrder: likedOrderFrom(values['liked-order']),
     changeValues: values,
-    interruptionSelector:
-      interruptAt === undefined ? undefined : selectorFrom(interruptAt, '--interrupt-at'),
+    runStops: {
+      interruption:
+        interruptAt === undefined
+          ? undefined
+          : { selector: selectorFrom(interruptAt, '--interrupt-at'), mode: 'stored' },
+      pauseSelector: pauseAt === undefined ? undefined : selectorFrom(pauseAt, '--pause-at'),
+    },
+    resumeOptions: { ...resumeOptions(values), resumesAfterUserPause },
     editChoice: onEdited === undefined ? undefined : editChoiceFrom(onEdited),
     unsavedItemsText: values['not-in-destination'],
     shownName: values['show-destination'],
+    existingPlaylistName: values['destination-has'],
   }
 }

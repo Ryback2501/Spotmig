@@ -7,6 +7,7 @@ function pauseText(pause: JobPause): string {
     case 'paused-rate-limit':
     case 'quota-exhausted':
       return pause.notBefore === null ? '' : `, not before ${pause.notBefore} ms`
+    case 'paused':
     case 'paused-connection':
       return ''
     case 'paused-forbidden':

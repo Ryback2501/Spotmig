@@ -1,22 +1,24 @@
 import { EditedPlaylists } from '../../src/engine/edited-playlists.ts'
 import { LibraryMigration, type LikedOrder } from '../../src/engine/library-migration.ts'
+import { LibrarySaving } from '../../src/engine/library-saving.ts'
 import { Migration, type MigrationJob } from '../../src/engine/migration.ts'
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
 import { PlaylistAddition } from '../../src/engine/playlist-addition.ts'
+import { PlaylistCreation } from '../../src/engine/playlist-creation.ts'
 import { PlaylistMigration } from '../../src/engine/playlist-migration.ts'
 import { MemoryMigrationStorage } from '../../src/storage/memory-migration-storage.ts'
 import type { DestinationChange } from './destination-changes.ts'
-import { SimulatedInterruption } from './interruption-point.ts'
 import { newLines, processedWork } from './processed-work.ts'
-import { simulatedEngine } from './simulated-engine.ts'
+import type { SimulatedEngine } from './simulated-engine.ts'
+import type { SimulatedJob } from './simulated-job.ts'
 import type { SimulatedRun } from './simulated-run.ts'
 
 export type EditChoice = 'skip' | 'fresh-copy'
 
 interface MigrationChoices {
   readonly likedOrder: LikedOrder
-  readonly editChoice: EditChoice | undefined
-  readonly changeWhileInterrupted: DestinationChange | undefined
+  readonly editChoice?: EditChoice | undefined
+  readonly changeWhileInterrupted?: DestinationChange | undefined
 }
 
 function waitsForChoice(outcome: JobOutcome): boolean {
@@ -25,12 +27,18 @@ function waitsForChoice(outcome: JobOutcome): boolean {
 
 export class SimulatedMigration {
   private readonly simulatedRun: SimulatedRun
+  private readonly simulatedJob: SimulatedJob
   private readonly migrationChoices: MigrationChoices
   private readonly migrationStorage = new MemoryMigrationStorage()
   private readonly editedPlaylists = new EditedPlaylists(this.migrationStorage)
 
-  constructor(simulatedRun: SimulatedRun, migrationChoices: MigrationChoices) {
+  constructor(
+    simulatedRun: SimulatedRun,
+    simulatedJob: SimulatedJob,
+    migrationChoices: MigrationChoices,
+  ) {
     this.simulatedRun = simulatedRun
+    this.simulatedJob = simulatedJob
     this.migrationChoices = migrationChoices
   }
 
@@ -53,10 +61,10 @@ export class SimulatedMigration {
 
   private async runWithChoices(job: MigrationJob): Promise<JobOutcome> {
     const { editChoice } = this.migrationChoices
-    let outcome = await this.runWithInterruption(job)
+    let outcome = await this.runResumably(job)
     while (editChoice !== undefined && waitsForChoice(outcome)) {
       await this.choose(editChoice, job)
-      outcome = await this.runWithInterruption(job)
+      outcome = await this.runResumably(job)
     }
     return outcome
   }
@@ -69,17 +77,16 @@ export class SimulatedMigration {
     }
   }
 
-  private async runWithInterruption(job: MigrationJob): Promise<JobOutcome> {
-    try {
-      return await this.runWithFreshEngine(job)
-    } catch (error) {
-      if (!(error instanceof SimulatedInterruption)) {
-        throw error
-      }
-      this.simulatedRun.print(`${error.message}: a fresh engine continues`)
-      this.changeDestination()
-      return this.runWithFreshEngine(job)
-    }
+  private runResumably(job: MigrationJob): Promise<JobOutcome> {
+    return this.simulatedJob.run({
+      attempt: (engine) => {
+        const migration = this.migrationWith(engine)
+        return engine.pausableJob.run(() => migration.run(job, this.migrationChoices.likedOrder))
+      },
+      whileInterrupted: () => {
+        this.changeDestination()
+      },
+    })
   }
 
   private changeDestination(): void {
@@ -90,15 +97,26 @@ export class SimulatedMigration {
     }
   }
 
-  private runWithFreshEngine(job: MigrationJob): Promise<JobOutcome> {
-    const { destinationClient, pausableJob, backoff, clock } = simulatedEngine(this.simulatedRun)
-    const playlistMigration = new PlaylistMigration(
+  private migrationWith(engine: SimulatedEngine): Migration {
+    const { destinationClient, destinationPlaylists, destinationWrites, clock } = engine
+    const { migrationStorage } = this
+    const playlistMigration = new PlaylistMigration(destinationPlaylists, migrationStorage, {
+      playlistCreation: new PlaylistCreation(
+        destinationPlaylists,
+        migrationStorage,
+        destinationWrites,
+      ),
+      playlistAddition: new PlaylistAddition(
+        destinationClient,
+        migrationStorage,
+        destinationWrites,
+      ),
+    })
+    const libraryMigration = new LibraryMigration(
       destinationClient,
-      this.migrationStorage,
-      new PlaylistAddition(destinationClient, this.migrationStorage, backoff),
+      migrationStorage,
+      new LibrarySaving(destinationWrites, migrationStorage, clock),
     )
-    const libraryMigration = new LibraryMigration(destinationClient, this.migrationStorage, clock)
-    const migration = new Migration(playlistMigration, libraryMigration, this.editedPlaylists)
-    return pausableJob.run(() => migration.run(job, this.migrationChoices.likedOrder))
+    return new Migration(playlistMigration, libraryMigration, this.editedPlaylists)
   }
 }

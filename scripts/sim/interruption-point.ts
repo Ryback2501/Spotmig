@@ -2,28 +2,52 @@ import type { AccountRequest, HttpResponse } from '../../src/spotify/http-client
 import { RequestCounter, type RequestSelector } from './request-counter.ts'
 import { selectorText } from './request-selector.ts'
 
+export type InterruptionMode = 'not applied' | 'applied without a response' | 'stored'
+
+export interface Interruption {
+  readonly selector: RequestSelector
+  readonly mode: InterruptionMode
+}
+
 export class SimulatedInterruption extends Error {
   override readonly name = 'SimulatedInterruption'
 }
 
 export class InterruptionPoint {
-  private readonly selector: RequestSelector | undefined
+  private readonly interruption: Interruption | undefined
   private readonly requestCounter = new RequestCounter()
   private isPassed = false
 
-  constructor(selector: RequestSelector | undefined) {
-    this.selector = selector
+  constructor(interruption: Interruption | undefined) {
+    this.interruption = interruption
   }
 
   hasInterrupted(): boolean {
     return this.isPassed
   }
 
+  requestCount(): number {
+    return this.requestCounter.requestNumber()
+  }
+
   async follow(request: AccountRequest, send: () => Promise<HttpResponse>): Promise<HttpResponse> {
-    if (!this.isPassed && this.selector !== undefined && this.requestCounter.isAt(this.selector)) {
-      this.isPassed = true
-      throw new SimulatedInterruption(`Interrupted after request ${selectorText(this.selector)}`)
+    this.interruptAt('stored')
+    return this.requestCounter.follow(request, async () => {
+      this.interruptAt('not applied')
+      const response = await send()
+      this.interruptAt('applied without a response')
+      return response
+    })
+  }
+
+  private interruptAt(mode: InterruptionMode): void {
+    if (this.isPassed || this.interruption?.mode !== mode) {
+      return
     }
-    return this.requestCounter.follow(request, send)
+    const { selector } = this.interruption
+    if (this.requestCounter.isAt(selector)) {
+      this.isPassed = true
+      throw new SimulatedInterruption(`Interrupted after request ${selectorText(selector)}`)
+    }
   }
 }

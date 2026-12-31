@@ -1,38 +1,32 @@
 import { parseArgs } from 'node:util'
 
-import type { Role } from '../../src/spotify/spotify-request.ts'
+import { checkResumeAs, RESUME_OPTIONS, resumeOptions } from './resume-options.ts'
+import type { Interruption } from './interruption-point.ts'
 import { wholeNumber } from './reading-options.ts'
-import type { RequestSelector } from './request-counter.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
-import { roleNamed } from './role-name.ts'
+import type { ResumeOptions } from './simulated-job.ts'
+import type { RunStops } from './simulated-run.ts'
 
 const SNAPSHOT_OPTIONS = {
   ...RUN_OPTIONS,
+  ...RESUME_OPTIONS,
   show: { type: 'string' },
   'interrupt-at': { type: 'string' },
   'interrupt-during-wait': { type: 'boolean', default: false },
-  'resume-after': { type: 'string' },
-  'resume-as': { type: 'string' },
   export: { type: 'string' },
 } as const
 
 export interface SnapshotOptions {
   readonly runOptions: RunOptions
   readonly shownPlaylistName: string | undefined
-  readonly interruptionSelector: RequestSelector | undefined
-  readonly isInterruptedDuringWait: boolean
-  readonly resumeAfterSeconds: number | undefined
-  readonly otherAccountRole: Role | undefined
+  readonly runStops: RunStops
+  readonly resumeOptions: ResumeOptions
   readonly exportFile: string | undefined
 }
 
-function otherAccountRoleFrom(text: string): Role {
-  const [, roleName = ''] = /^(.*):other$/.exec(text) ?? []
-  const role = roleNamed(roleName)
-  if (role === undefined) {
-    throw new Error(`--resume-as needs <source|destination>:other, not "${text}"`)
-  }
-  return role
+function interruptionAt(text: string): Interruption {
+  const selector = { kind: 'any', number: wholeNumber(text, '--interrupt-at') } as const
+  return { selector, mode: 'stored' }
 }
 
 export function snapshotOptions(commandLine: readonly string[]): SnapshotOptions {
@@ -40,28 +34,16 @@ export function snapshotOptions(commandLine: readonly string[]): SnapshotOptions
     args: [...commandLine],
     options: SNAPSHOT_OPTIONS,
   })
-  const {
-    'interrupt-at': interruptAt,
-    'interrupt-during-wait': isInterruptedDuringWait,
-    'resume-after': resumeAfter,
-    'resume-as': resumeAs,
-  } = values
-  const canResume =
-    interruptAt !== undefined || isInterruptedDuringWait || resumeAfter !== undefined
-  if (resumeAs !== undefined && !canResume) {
-    throw new Error('--resume-as needs --interrupt-at, --interrupt-during-wait or --resume-after')
-  }
+  const { 'interrupt-at': interruptAt, 'interrupt-during-wait': isInterruptedDuringWait } = values
+  checkResumeAs(values, ['interrupt-at', 'interrupt-during-wait', 'resume-after'])
   return {
     runOptions: runOptions(values),
     shownPlaylistName: values.show,
-    interruptionSelector:
-      interruptAt === undefined
-        ? undefined
-        : { kind: 'any', number: wholeNumber(interruptAt, '--interrupt-at') },
-    isInterruptedDuringWait,
-    resumeAfterSeconds:
-      resumeAfter === undefined ? undefined : wholeNumber(resumeAfter, '--resume-after', 0),
-    otherAccountRole: resumeAs === undefined ? undefined : otherAccountRoleFrom(resumeAs),
+    runStops: {
+      interruption: interruptAt === undefined ? undefined : interruptionAt(interruptAt),
+      isInterruptedDuringWait,
+    },
+    resumeOptions: resumeOptions(values),
     exportFile: values.export,
   }
 }

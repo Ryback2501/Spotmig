@@ -47,6 +47,10 @@ export class FakeSpotify implements HttpClient {
     this.destinationLibrary.leaveUnsaved(uris)
   }
 
+  createDestinationPlaylist(playlistName: string): void {
+    this.destination.createEmptyPlaylist(playlistName)
+  }
+
   changeBeforeReadBack(playlistName: string, entriesChange: EntriesChange): void {
     this.destination.changeBeforeReadBack(playlistName, entriesChange)
   }

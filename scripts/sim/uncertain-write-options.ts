@@ -1,9 +1,11 @@
 import { NetworkError } from '../../src/spotify/http-client.ts'
 import type { InjectedError } from './failing-http-client.ts'
+import type { RequestSelector } from './request-counter.ts'
 import { requestSelector, selectorFrom } from './request-selector.ts'
 
 export const UNCERTAIN_WRITE_OPTIONS = {
   'lose-response-at': { type: 'string' },
+  'suspend-at': { type: 'string' },
   'fail-before-apply-at': { type: 'string' },
   'partial-apply-at': { type: 'string' },
 } as const
@@ -15,6 +17,10 @@ type UncertainWriteValues = Readonly<
 const DROPPED_CONNECTION = {
   outcome: new NetworkError('the simulated connection dropped'),
   times: 1,
+}
+
+function lostResponse(selector: RequestSelector): InjectedError {
+  return { ...DROPPED_CONNECTION, selector, appliedUriCount: Infinity }
 }
 
 function partialAddition(text: string): InjectedError {
@@ -31,12 +37,15 @@ function partialAddition(text: string): InjectedError {
 export function uncertainWrite(values: UncertainWriteValues): InjectedError | undefined {
   const {
     'lose-response-at': loseResponseAt,
+    'suspend-at': suspendAt,
     'fail-before-apply-at': failBeforeApplyAt,
     'partial-apply-at': partialApplyAt,
   } = values
   if (loseResponseAt !== undefined) {
-    const selector = selectorFrom(loseResponseAt, '--lose-response-at')
-    return { ...DROPPED_CONNECTION, selector, appliedUriCount: Infinity }
+    return lostResponse(selectorFrom(loseResponseAt, '--lose-response-at'))
+  }
+  if (suspendAt !== undefined) {
+    return lostResponse(selectorFrom(suspendAt, '--suspend-at'))
   }
   if (failBeforeApplyAt !== undefined) {
     const selector = selectorFrom(failBeforeApplyAt, '--fail-before-apply-at')

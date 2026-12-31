@@ -1,4 +1,4 @@
-import { field, listField, textField } from '../spotify/json-fields.ts'
+import { field, listField, optionalField, textField } from '../spotify/json-fields.ts'
 import { coverUrl, episodeItem, trackItem } from './item-responses.ts'
 import { ENTRIES_LIMIT, PLAYLISTS_LIMIT } from './playlist-requests.ts'
 import type { Page, Playlist, PlaylistEntry } from './snapshot-storage.ts'
@@ -20,6 +20,10 @@ function playlist(body: unknown): Playlist {
   }
 }
 
+function isEmptyPlaylist(body: unknown): boolean {
+  return optionalField(field(body, 'items'), 'total') === 0
+}
+
 function playlistEntry(body: unknown, position: number): PlaylistEntry {
   const itemBody = field(body, 'item')
   if (itemBody === null) {
@@ -38,6 +42,11 @@ export function playlistPage(body: unknown, offset: number): Page<Playlist> {
     values: listField(body, 'items').map(playlist),
     nextOffset: hasNextPage(body) ? offset + PLAYLISTS_LIMIT : null,
   }
+}
+
+export function emptyPlaylistPage(body: unknown, offset: number): Page<Playlist> {
+  const emptyBodies = listField(body, 'items').filter(isEmptyPlaylist)
+  return { ...playlistPage(body, offset), values: emptyBodies.map(playlist) }
 }
 
 export function entryPage(body: unknown, offset: number): Page<PlaylistEntry> {

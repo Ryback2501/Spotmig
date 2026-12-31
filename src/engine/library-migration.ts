@@ -1,32 +1,30 @@
-import type { Clock } from '../spotify/clock.ts'
 import type { DestinationClient } from '../spotify/destination-client.ts'
 import { batchesOf } from './batches.ts'
 import type { CategoryResult, FailedItem } from './category-result.ts'
-import { containsRequest, SAVED_ITEMS_LIMIT, saveRequest } from './destination-requests.ts'
+import { containsRequest, SAVED_ITEMS_LIMIT } from './destination-requests.ts'
 import { CHECKED_CATEGORY_NAMES, savedAnswers } from './library-check.ts'
+import type { LibrarySaving } from './library-saving.ts'
 import type { PlannedCategory } from './migration-plan.ts'
 import type { MigrationStorage } from './migration-storage.ts'
 import { entriesInSavingOrder } from './saving-order.ts'
 import { type MigratableEntry, migratableEntries } from './snapshot-entries.ts'
 import type { LibraryItem } from './snapshot-storage.ts'
 
-const EXACT_ORDER_GAP_MILLISECONDS = 1100
-
 export type LikedOrder = 'fast' | 'exact'
 
 export class LibraryMigration {
   private readonly destinationClient: DestinationClient
   private readonly migrationStorage: MigrationStorage
-  private readonly clock: Clock
+  private readonly librarySaving: LibrarySaving
 
   constructor(
     destinationClient: DestinationClient,
     migrationStorage: MigrationStorage,
-    clock: Clock,
+    librarySaving: LibrarySaving,
   ) {
     this.destinationClient = destinationClient
     this.migrationStorage = migrationStorage
-    this.clock = clock
+    this.librarySaving = librarySaving
   }
 
   async run(categories: readonly PlannedCategory[], likedOrder: LikedOrder): Promise<void> {
@@ -48,27 +46,12 @@ export class LibraryMigration {
     const sentEntries = migratableEntries(entriesInSavingOrder(entries))
     const uris = sentEntries.map(({ item }) => item.uri)
     if (name === 'likedSongs' && likedOrder === 'exact') {
-      await this.saveOneByOne(uris)
+      await this.librarySaving.saveOneByOne(name, uris)
     } else {
-      await this.saveInBatches(uris)
+      await this.librarySaving.saveInBatches(name, uris)
     }
     const failedItems = CHECKED_CATEGORY_NAMES.has(name) ? await this.unsavedItems(sentEntries) : []
     return { status: 'saved', savedCount: uris.length - failedItems.length, failedItems }
-  }
-
-  private async saveInBatches(uris: readonly string[]): Promise<void> {
-    for (const batch of batchesOf(uris, SAVED_ITEMS_LIMIT)) {
-      await this.destinationClient.send(saveRequest(batch))
-    }
-  }
-
-  private async saveOneByOne(uris: readonly string[]): Promise<void> {
-    for (const [index, uri] of uris.entries()) {
-      if (index > 0) {
-        await this.clock.sleep(EXACT_ORDER_GAP_MILLISECONDS)
-      }
-      await this.destinationClient.send(saveRequest([uri]))
-    }
   }
 
   private async unsavedItems(
