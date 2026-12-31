@@ -1,5 +1,17 @@
 import type { PlaylistItem } from './snapshot-storage.ts'
 
+function normalisedText(text: string): string {
+  return text.normalize('NFC').toLowerCase().trim().replace(/\s+/g, ' ')
+}
+
 export function isRegionalVersion(expectedItem: PlaylistItem, foundItem: PlaylistItem): boolean {
-  throw new Error(`not implemented: ${expectedItem.name} and ${foundItem.name}`)
+  return (
+    foundItem.type === expectedItem.type &&
+    normalisedText(foundItem.name) === normalisedText(expectedItem.name) &&
+    foundItem.artists.length === expectedItem.artists.length &&
+    foundItem.artists.every(
+      (artist, index) =>
+        normalisedText(artist) === normalisedText(expectedItem.artists[index] ?? ''),
+    )
+  )
 }
