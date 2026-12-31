@@ -34,7 +34,8 @@ function snapshotStateText(jobState: JobState): string {
   return jobState.state === 'running' ? '' : ` · ${stateText(jobState)}`
 }
 
-function snapshotLine({ state, readCount, totalCount }: SnapshotUpdate): string {
+function snapshotLine({ state, readParts, totalCount }: SnapshotUpdate): string {
+  const readCount = readParts.length
   const counts =
     totalCount === null
       ? `${readCount} read, total not known yet`

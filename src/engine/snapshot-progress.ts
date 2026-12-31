@@ -1,6 +1,6 @@
 import type { JobState } from './job-state.ts'
 import { LIBRARY_CATEGORIES } from './library-categories.ts'
-import type { ProgressListener } from './progress-update.ts'
+import type { ProgressListener, SnapshotPart } from './progress-update.ts'
 import type { JobProgress } from './reported-job.ts'
 import { isOwned, listedPlaylists } from './snapshot-playlists.ts'
 import type { Playlist, ReadCategoryName, SnapshotStorage } from './snapshot-storage.ts'
@@ -21,19 +21,19 @@ export class SnapshotProgress implements JobProgress {
   async report(state: JobState): Promise<void> {
     const ownedPlaylists = await this.ownedPlaylists()
     if (ownedPlaylists === null) {
-      this.progressListener({ phase: 'snapshot', state, readCount: 0, totalCount: null })
+      this.progressListener({ phase: 'snapshot', state, readParts: [], totalCount: null })
       return
     }
-    const arePlaylistsRead = await Promise.all(ownedPlaylists.map(({ id }) => this.isRead(id)))
-    const areCategoriesRead = await Promise.all(
-      LIBRARY_CATEGORIES.map(({ name }) => this.isCategoryRead(name)),
-    )
-    const areRead = [...arePlaylistsRead, ...areCategoriesRead]
+    const snapshotParts: readonly SnapshotPart[] = [
+      ...ownedPlaylists.map((playlist) => ({ kind: 'playlist', playlist }) as const),
+      ...LIBRARY_CATEGORIES.map(({ name }) => ({ kind: 'category', name }) as const),
+    ]
+    const areRead = await Promise.all(snapshotParts.map((part) => this.isPartRead(part)))
     this.progressListener({
       phase: 'snapshot',
       state,
-      readCount: areRead.filter(Boolean).length,
-      totalCount: areRead.length,
+      readParts: snapshotParts.filter((_part, index) => areRead[index]),
+      totalCount: snapshotParts.length,
     })
   }
 
@@ -47,7 +47,13 @@ export class SnapshotProgress implements JobProgress {
     return playlists.filter((playlist) => isOwned(playlist, accountIds))
   }
 
-  private async isRead(playlistId: string): Promise<boolean> {
+  private isPartRead(part: SnapshotPart): Promise<boolean> {
+    return part.kind === 'playlist'
+      ? this.isPlaylistRead(part.playlist.id)
+      : this.isCategoryRead(part.name)
+  }
+
+  private async isPlaylistRead(playlistId: string): Promise<boolean> {
     const reading = await this.snapshotStorage.playlistReading(playlistId)
     return reading !== null && reading.status !== 'reading'
   }
