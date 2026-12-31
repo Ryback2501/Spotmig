@@ -23,7 +23,7 @@ describe('sim snapshot --expire-at', () => {
     expect(lines[3]).toBe('refresh  200 ms  SOURCE, refresh token 1  200')
     expect(lines[4]).toMatch(/^#3 {2}300 ms .* 200$/)
     expect(refreshLines(lines)).toHaveLength(1)
-    expect(loggedRequests(lines).at(-1)?.number).toBe(19)
+    expect(loggedRequests(lines).at(-1)?.number).toBe(20)
     expect(printedLines(lines)).toEqual(await linesOf('snapshot'))
   })
 
@@ -142,9 +142,9 @@ describe('sim with an account that has to sign in again', () => {
 
     const lines = await linesOf('snapshot', ...options)
 
-    expect(loggedRequests(lines).map(({ outcome }) => outcome)).toEqual(['200', '401'])
-    expect(lines.slice(2)).toEqual([
-      'refresh  100 ms  SOURCE, refresh token 1  400 invalid_grant',
+    expect(loggedRequests(lines).map(({ outcome }) => outcome)).toEqual(['200', '200', '401'])
+    expect(lines.slice(3)).toEqual([
+      'refresh  200 ms  SOURCE, refresh token 1  400 invalid_grant',
       'Tokens of SOURCE: none',
       `Tokens of DESTINATION: ${ALL_TOKENS}`,
       'State: sign-in-needed (SOURCE)',
@@ -156,7 +156,7 @@ describe('sim with an account that has to sign in again', () => {
 
     const lines = await linesOf('snapshot', ...options)
 
-    expect(loggedRequests(lines)).toHaveLength(2)
+    expect(loggedRequests(lines)).toHaveLength(3)
     expect(refreshLines(lines)).toHaveLength(1)
     expect(printedLines(lines)).toEqual([
       'State: sign-in-needed (SOURCE)',
@@ -169,13 +169,13 @@ describe('sim with an account that has to sign in again', () => {
 
     const lines = await linesOf('migrate', ...options)
 
-    expect(loggedRequests(lines)).toHaveLength(20)
+    expect(loggedRequests(lines)).toHaveLength(21)
     expect(loggedRequests(lines).at(-1)).toMatchObject({
       target: 'PUT /me/library',
       outcome: '401',
     })
-    expect(lines.slice(20)).toEqual([
-      'refresh  1900 ms  DESTINATION, refresh token 1  400 invalid_grant',
+    expect(lines.slice(21)).toEqual([
+      'refresh  2000 ms  DESTINATION, refresh token 1  400 invalid_grant',
       'State: sign-in-needed (DESTINATION)',
     ])
   })

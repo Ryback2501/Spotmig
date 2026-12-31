@@ -1,10 +1,7 @@
+import type { AccountIds } from '../spotify/account-ids.ts'
+
 export type EntrySkipReason = 'local-file' | 'unavailable'
 export type PlaylistSkipReason = 'source-changing'
-
-export interface SourceAccount {
-  readonly accountId: string
-  readonly userId: string
-}
 
 export interface Playlist {
   readonly id: string
@@ -66,8 +63,8 @@ export interface PlaylistReading {
 }
 
 export interface SnapshotStorage {
-  account(): Promise<SourceAccount | null>
-  saveAccount(account: SourceAccount): Promise<void>
+  accountIds(): Promise<AccountIds | null>
+  saveAccountIds(accountIds: AccountIds): Promise<void>
   playlistPages(): Promise<readonly Page<Playlist>[]>
   savePlaylistPage(page: Page<Playlist>): Promise<void>
   playlistReading(playlistId: string): Promise<PlaylistReading | null>

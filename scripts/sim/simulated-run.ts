@@ -1,6 +1,7 @@
 import type { JobStorage } from '../../src/engine/job-storage.ts'
 import { demoAccount } from '../../src/fake/demo-account.ts'
 import { demoDestination } from '../../src/fake/demo-destination.ts'
+import type { FakeAccount } from '../../src/fake/fake-account.ts'
 import type { Role } from '../../src/spotify/spotify-request.ts'
 import type { TokenStorage } from '../../src/spotify/token-storage.ts'
 import { MemoryJobStorage } from '../../src/storage/memory-job-storage.ts'
@@ -16,16 +17,26 @@ export interface SimulatedRun {
   readonly print: Print
 }
 
+export async function signInAgain(
+  { spotify, tokenStorageByRole }: SimulatedRun,
+  role: Role,
+  { accessToken }: FakeAccount,
+): Promise<void> {
+  await tokenStorageByRole[role].saveTokens(spotify.fakeTokens.signIn(role, accessToken))
+}
+
 export function simulatedRun(options: RunOptions, print: Print): SimulatedRun {
   const spotify = simulatedSpotify(options, print)
+  const source = demoAccount()
+  const destination = options.usesSameAccount ? source : demoDestination()
   const signInAccount = (role: Role, accessToken: string): TokenStorage =>
     new MemoryTokenStorage(role, spotify.fakeTokens.signIn(role, accessToken))
   return {
     spotify,
     jobStorage: new MemoryJobStorage(),
     tokenStorageByRole: {
-      SOURCE: signInAccount('SOURCE', demoAccount().accessToken),
-      DESTINATION: signInAccount('DESTINATION', demoDestination().accessToken),
+      SOURCE: signInAccount('SOURCE', source.accessToken),
+      DESTINATION: signInAccount('DESTINATION', destination.accessToken),
     },
     printsTokens: options.tokenOptions.printsTokens,
     print,

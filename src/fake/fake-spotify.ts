@@ -1,5 +1,6 @@
 import type { HttpClient, HttpRequest, HttpResponse } from '../spotify/http-client.ts'
 import { demoDestination } from './demo-destination.ts'
+import { demoOtherAccount } from './demo-other-account.ts'
 import type { EntriesChange } from './entry-changes.ts'
 import type { FakeAccount, FakePlaylist } from './fake-account.ts'
 import { FakeDestination } from './fake-destination.ts'
@@ -7,6 +8,7 @@ import { FakeDestinationLibrary } from './fake-destination-library.ts'
 import { libraryResponse } from './fake-library.ts'
 import { playlistBody } from './fake-playlists.ts'
 import {
+  accountResponse,
   ITEMS_MAXIMUM_LIMIT,
   pageOf,
   PLAYLISTS_MAXIMUM_LIMIT,
@@ -18,6 +20,7 @@ import { isRemovedEndpoint } from './removed-endpoints.ts'
 
 export class FakeSpotify implements HttpClient {
   private readonly source: FakeAccount
+  private readonly otherAccount = demoOtherAccount()
   private readonly destinationAccessToken: string
   private readonly destination: FakeDestination
   private readonly destinationLibrary: FakeDestinationLibrary
@@ -76,44 +79,47 @@ export class FakeSpotify implements HttpClient {
         ? this.destinationLibrary.response(request, path, requestUrl)
         : this.destination.response(request, path, requestUrl)
     }
-    if (accessToken !== this.source.accessToken) {
+    const account = [this.source, this.otherAccount].find(
+      (readableAccount) => readableAccount.accessToken === accessToken,
+    )
+    if (account === undefined) {
       return refusal(401, 'unknown-token')
     }
     if (method !== 'GET') {
       return refusal(403, 'source-write')
     }
-    return this.readResponse(path, requestUrl)
+    return this.readResponse(account, path, requestUrl)
   }
 
-  private readResponse(path: string, url: URL): HttpResponse {
+  private readResponse(account: FakeAccount, path: string, url: URL): HttpResponse {
     const refusedStatus = this.refusedReads.get(path)
     if (refusedStatus !== undefined) {
       return refusal(refusedStatus, 'refused-read')
     }
     if (path === '/me') {
-      return { status: 200, body: { account_id: this.source.accountId, id: this.source.userId } }
+      return accountResponse(account)
     }
     if (path === '/me/playlists') {
-      const playlists = this.source.playlists.map((playlist) => this.sourcePlaylistBody(playlist))
+      const playlists = account.playlists.map((playlist) => this.versionedPlaylistBody(playlist))
       return pageOf(playlists, url, PLAYLISTS_MAXIMUM_LIMIT)
     }
-    return libraryResponse(this.source.library, path, url) ?? this.playlistResponse(path, url)
+    return libraryResponse(account.library, path, url) ?? this.playlistResponse(account, path, url)
   }
 
-  private playlistResponse(path: string, url: URL): HttpResponse {
+  private playlistResponse({ playlists }: FakeAccount, path: string, url: URL): HttpResponse {
     const [, playlistId, items] = /^\/playlists\/([^/]+)(\/items)?$/.exec(path) ?? []
-    const playlist = this.source.playlists.find(({ id }) => id === playlistId)
+    const playlist = playlists.find(({ id }) => id === playlistId)
     if (playlist === undefined) {
       return refusal(404, 'not-found')
     }
     const response =
       items === undefined
-        ? { status: 200, body: this.sourcePlaylistBody(playlist) }
+        ? { status: 200, body: this.versionedPlaylistBody(playlist) }
         : this.responseWithItems(playlist, url)
     return withSelectedFields(response, url)
   }
 
-  private sourcePlaylistBody(playlist: FakePlaylist): unknown {
+  private versionedPlaylistBody(playlist: FakePlaylist): unknown {
     return playlistBody(playlist, this.versionNumbers.get(playlist.id) ?? 1)
   }
 

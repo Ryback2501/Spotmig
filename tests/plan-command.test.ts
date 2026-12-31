@@ -118,11 +118,11 @@ describe('sim plan of a snapshot with something missing', () => {
 describe('sim plan --log-requests', () => {
   it('sends only the requests of the snapshot, then prints the plan', async () => {
     const snapshotReport = await simulationReport(['snapshot', '--log-requests'])
-    const snapshotRequests = snapshotReport.split('\n').slice(0, 19)
+    const snapshotRequests = snapshotReport.split('\n').slice(0, 20)
 
     const report = await planReport('--log-requests')
 
-    expect(snapshotRequests.at(-1)).toMatch(/^#19 .*GET/)
+    expect(snapshotRequests.at(-1)).toMatch(/^#20 .*GET/)
     expect(report).toBe([...snapshotRequests, await planReport()].join('\n'))
   })
 })

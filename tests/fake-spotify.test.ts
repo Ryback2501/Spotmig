@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { demoAccount } from '../src/fake/demo-account.ts'
+import { demoDestination } from '../src/fake/demo-destination.ts'
+import { demoOtherAccount } from '../src/fake/demo-other-account.ts'
 import { FakeSpotify } from '../src/fake/fake-spotify.ts'
 import type { HttpMethod, HttpResponse } from '../src/spotify/http-client.ts'
 import { playlistOf, sourceWith, sourceWithLibrary, trackEntry } from './small-source.ts'
@@ -24,6 +27,17 @@ describe('FakeSpotify reads', () => {
       status: 200,
       body: { account_id: 'source-account', id: 'source-user' },
     })
+  })
+
+  it.each([
+    ['DESTINATION', demoDestination(), 'demo-destination-account', 'destination'],
+    ['another demo account', demoOtherAccount(), 'demo-other-account', 'other'],
+  ])('answers who %s is', async (_name, { accessToken }, accountId, userId) => {
+    const url = 'https://api.spotify.com/v1/me'
+
+    const response = await new FakeSpotify(demoAccount()).send({ method: 'GET', url, accessToken })
+
+    expect(response).toEqual({ status: 200, body: { account_id: accountId, id: userId } })
   })
 
   it('lists the playlists with their version, without their entries', async () => {

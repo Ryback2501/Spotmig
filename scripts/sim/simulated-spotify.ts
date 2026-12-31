@@ -73,17 +73,16 @@ export function simulatedSpotify(options: RunOptions, print: Print): SimulatedSp
   const httpClient = answeringHttpClient(fakeSpotify, fakeTokens, options)
   const formClient = answeringFormClient(fakeTokens, tokenOptions)
   const { logsRequests } = readingOptions
+  const requestLog = { fakeTokens, clock, print }
   return {
     fakeSpotify,
     fakeTokens,
     httpClient: new PacedHttpClient(
-      logsRequests ? new LoggingHttpClient(httpClient, clock, print) : httpClient,
+      logsRequests ? new LoggingHttpClient(httpClient, requestLog) : httpClient,
       clock,
       errorOptions.gapMilliseconds,
     ),
-    formClient: logsRequests
-      ? new LoggingFormClient(formClient, { fakeTokens, clock, print })
-      : formClient,
+    formClient: logsRequests ? new LoggingFormClient(formClient, requestLog) : formClient,
     clock,
   }
 }

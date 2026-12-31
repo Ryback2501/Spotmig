@@ -11,6 +11,7 @@ import { FakeSpotify } from '../src/fake/fake-spotify.ts'
 import type { HttpClient } from '../src/spotify/http-client.ts'
 import { SourceClient } from '../src/spotify/source-client.ts'
 import { MemorySnapshotStorage } from '../src/storage/memory-snapshot-storage.ts'
+import { accountIdsOf } from './account-parts.ts'
 import { playlistOf, sourceWith, sourceWithLibrary } from './small-source.ts'
 import { StoppingHttpClient } from './stopping-http-client.ts'
 import { withToken } from './with-token.ts'
@@ -21,12 +22,10 @@ const IMAGES = [
 ]
 const ADDED_AT = '2026-01-02T03:04:05Z'
 
-async function snapshotFrom(
-  httpClient: HttpClient,
-  { accessToken }: FakeAccount,
-): Promise<SourceSnapshot> {
+async function snapshotFrom(httpClient: HttpClient, source: FakeAccount): Promise<SourceSnapshot> {
   const snapshotStorage = new MemorySnapshotStorage()
-  await takeSourceSnapshot(new SourceClient(withToken(httpClient, accessToken)), snapshotStorage)
+  const sourceClient = new SourceClient(withToken(httpClient, source.accessToken))
+  await takeSourceSnapshot(sourceClient, snapshotStorage, accountIdsOf(source))
   return sourceSnapshot(snapshotStorage)
 }
 
@@ -292,8 +291,9 @@ describe('the snapshot of a category that cannot be read', () => {
 
 describe('the whole snapshot after an interruption', () => {
   const { accessToken } = demoAccount()
+  const accountIds = accountIdsOf(demoAccount())
 
-  it.each(Array.from({ length: 18 }, (_, index) => index + 1))(
+  it.each(Array.from({ length: 17 }, (_, index) => index + 1))(
     'continues after request %i without repeating a request',
     async (stopAfter) => {
       const fakeSpotify = new FakeSpotify(demoAccount())
@@ -301,16 +301,18 @@ describe('the whole snapshot after an interruption', () => {
       const snapshotStorage = new MemorySnapshotStorage()
       const stopped = new StoppingHttpClient(fakeSpotify, stopAfter)
       const continued = new StoppingHttpClient(fakeSpotify, Infinity)
+      const stoppedClient = new SourceClient(withToken(stopped, accessToken))
+      const continuedClient = new SourceClient(withToken(continued, accessToken))
 
-      await expect(
-        takeSourceSnapshot(new SourceClient(withToken(stopped, accessToken)), snapshotStorage),
-      ).rejects.toThrow('stopped')
+      await expect(takeSourceSnapshot(stoppedClient, snapshotStorage, accountIds)).rejects.toThrow(
+        'stopped',
+      )
       await expect(sourceSnapshot(snapshotStorage)).rejects.toThrow(/not complete/)
-      await takeSourceSnapshot(new SourceClient(withToken(continued, accessToken)), snapshotStorage)
+      await takeSourceSnapshot(continuedClient, snapshotStorage, accountIds)
 
       const requestedUrls = [...stopped.urls, ...continued.urls]
-      expect(requestedUrls).toHaveLength(19)
-      expect(new Set(requestedUrls).size).toBe(19)
+      expect(requestedUrls).toHaveLength(18)
+      expect(new Set(requestedUrls).size).toBe(18)
       expect(await sourceSnapshot(snapshotStorage)).toEqual(
         await snapshotFrom(fakeSpotify, demoAccount()),
       )

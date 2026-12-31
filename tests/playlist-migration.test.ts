@@ -11,6 +11,7 @@ import type { HttpClient, HttpRequest, HttpResponse } from '../src/spotify/http-
 import { SourceClient } from '../src/spotify/source-client.ts'
 import { MemoryMigrationStorage } from '../src/storage/memory-migration-storage.ts'
 import { MemorySnapshotStorage } from '../src/storage/memory-snapshot-storage.ts'
+import { accountIdsOf } from './account-parts.ts'
 import { playlistNamed } from './small-snapshot.ts'
 import { playlistOf, sourceWith, trackEntry } from './small-source.ts'
 import { withToken } from './with-token.ts'
@@ -66,6 +67,7 @@ async function preparedMigration(
   await takeSourceSnapshot(
     new SourceClient(withToken(fakeSpotify, source.accessToken)),
     snapshotStorage,
+    accountIdsOf(source),
   )
   const { playlists } = await sourceSnapshot(snapshotStorage)
   const httpClient = new RecordingHttpClient(fakeSpotify)

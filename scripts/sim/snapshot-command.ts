@@ -34,14 +34,14 @@ async function takeSnapshot(
   }
   outcomeLines(outcome).forEach(print)
   await spotify.clock.sleep(resumeAfterSeconds * 1000)
-  return simulatedSnapshot.take()
+  return simulatedSnapshot.resume()
 }
 
 export async function snapshotReport(commandLine: readonly string[]): Promise<string> {
   const options = snapshotOptions(commandLine)
   const lines: string[] = []
   const run = simulatedRun(options.runOptions, (line) => lines.push(line))
-  const simulatedSnapshot = new SimulatedSnapshot(run)
+  const simulatedSnapshot = new SimulatedSnapshot(run, options.otherAccountRole)
   const outcome = await takeSnapshot(simulatedSnapshot, options, run)
   if (outcome.status === 'finished') {
     lines.push(...(await resultLines(await simulatedSnapshot.result(), options)))

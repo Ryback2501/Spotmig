@@ -3,28 +3,19 @@ import type {
   AccountRequest,
   HttpResponse,
 } from '../../src/spotify/http-client.ts'
-
-export class SimulatedInterruption extends Error {
-  override readonly name = 'SimulatedInterruption'
-}
+import type { RequestAllowance } from './request-allowance.ts'
 
 export class InterruptingHttpClient implements AccountHttpClient {
   private readonly httpClient: AccountHttpClient
-  private readonly lastRequestNumber: number
-  private requestCount = 0
+  private readonly requestAllowance: RequestAllowance
 
-  constructor(httpClient: AccountHttpClient, lastRequestNumber: number) {
+  constructor(httpClient: AccountHttpClient, requestAllowance: RequestAllowance) {
     this.httpClient = httpClient
-    this.lastRequestNumber = lastRequestNumber
+    this.requestAllowance = requestAllowance
   }
 
-  send(request: AccountRequest): Promise<HttpResponse> {
-    if (this.requestCount === this.lastRequestNumber) {
-      return Promise.reject(
-        new SimulatedInterruption(`Interrupted after request ${this.lastRequestNumber}`),
-      )
-    }
-    this.requestCount += 1
+  async send(request: AccountRequest): Promise<HttpResponse> {
+    this.requestAllowance.useOne()
     return this.httpClient.send(request)
   }
 }

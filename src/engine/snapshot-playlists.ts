@@ -1,9 +1,9 @@
+import type { AccountIds } from '../spotify/account-ids.ts'
 import type {
   Playlist,
   PlaylistEntry,
   PlaylistSkipReason,
   SnapshotStorage,
-  SourceAccount,
 } from './snapshot-storage.ts'
 
 export interface PlaylistToCopy {
@@ -17,8 +17,8 @@ export type SnapshotPlaylist =
   | { readonly kind: 'to-follow'; readonly playlist: Playlist }
   | { readonly kind: 'skipped'; readonly playlist: Playlist; readonly reason: PlaylistSkipReason }
 
-export function isOwned(playlist: Playlist, account: SourceAccount): boolean {
-  return playlist.owner.id === account.userId
+export function isOwned(playlist: Playlist, accountIds: AccountIds): boolean {
+  return playlist.owner.id === accountIds.userId
 }
 
 export async function listedPlaylists(
@@ -53,14 +53,14 @@ async function ownedPlaylist(
 export async function snapshotPlaylists(
   snapshotStorage: SnapshotStorage,
 ): Promise<readonly SnapshotPlaylist[]> {
-  const account = await snapshotStorage.account()
-  if (account === null) {
+  const accountIds = await snapshotStorage.accountIds()
+  if (accountIds === null) {
     throw new Error('the snapshot has not been started')
   }
   const playlists = await listedPlaylists(snapshotStorage)
   return Promise.all(
     playlists.map((playlist) =>
-      isOwned(playlist, account)
+      isOwned(playlist, accountIds)
         ? ownedPlaylist(playlist, snapshotStorage)
         : Promise.resolve<SnapshotPlaylist>({ kind: 'to-follow', playlist }),
     ),

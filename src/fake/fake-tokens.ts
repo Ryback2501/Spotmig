@@ -38,14 +38,16 @@ export class FakeTokens {
     this.refreshTokenUse = refreshTokenUse
   }
 
-  signIn(role: Role, accessToken: string): AccountTokens {
-    const refreshToken = newToken('refresh', role, 1)
+  signIn(role: Role, accountToken: string): AccountTokens {
+    const { accessTokens = [], refreshTokens = [] } = this.signInByRole.get(role) ?? {}
+    const accessToken = newToken('access', role, accessTokens.length + 1)
+    const refreshToken = newToken('refresh', role, refreshTokens.length + 1)
     const expiresAt = this.newExpiryTime()
     this.signInByRole.set(role, {
       role,
-      accountToken: accessToken,
-      accessTokens: [accessToken],
-      refreshTokens: [refreshToken],
+      accountToken,
+      accessTokens: [...accessTokens, accessToken],
+      refreshTokens: [...refreshTokens, refreshToken],
       expiresAt,
       canRefresh: true,
     })

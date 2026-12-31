@@ -1,4 +1,5 @@
 import type { HttpResponse } from '../spotify/http-client.ts'
+import type { FakeAccount } from './fake-account.ts'
 import { selectedFields } from './selected-fields.ts'
 
 export const DEFAULT_LIMIT = 20
@@ -7,6 +8,10 @@ export const ITEMS_MAXIMUM_LIMIT = 100
 
 export function refusal(status: number, reason: string): HttpResponse {
   return { status, body: { error: { status, reason } } }
+}
+
+export function accountResponse({ accountId, userId }: FakeAccount): HttpResponse {
+  return { status: 200, body: { account_id: accountId, id: userId } }
 }
 
 export function withSelectedFields(response: HttpResponse, url: URL): HttpResponse {

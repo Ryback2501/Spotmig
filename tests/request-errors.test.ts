@@ -14,7 +14,7 @@ import {
   sentTimes,
 } from './printed-lines.ts'
 
-const SNAPSHOT_REQUEST_COUNT = 19
+const SNAPSHOT_REQUEST_COUNT = 20
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -33,7 +33,7 @@ describe('sim snapshot --rate-limit-at', () => {
     expect(sentTimes(lines, 3)).toEqual([200, 7200])
     expect(loggedRequests(lines).map(({ outcome }) => outcome)).toEqual([
       ...['200', '200', '429'],
-      ...Array<string>(17).fill('200'),
+      ...Array<string>(18).fill('200'),
     ])
     expect(loggedRequests(lines).at(-1)?.number).toBe(SNAPSHOT_REQUEST_COUNT)
     expect(printedLines(lines)).toEqual(await linesOf('snapshot'))
@@ -198,7 +198,7 @@ describe('sim snapshot --inject', () => {
   })
 
   it('still marks podcasts unavailable after a 403', async () => {
-    const lines = await linesOf('snapshot', '--inject', '403:17')
+    const lines = await linesOf('snapshot', '--inject', '403:18')
 
     expect(lines).toContain('- Podcasts: unavailable')
     expect(lines.at(-1)).toMatch(/^- Audiobooks: 4 entries/)
