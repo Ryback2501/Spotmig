@@ -221,6 +221,20 @@ describe('finalReport of a job', () => {
     expect(report.playlists).toMatchObject([{ name: 'Jazz' }])
   })
 
+  it('offers the retry of an item that failed in an earlier job', async () => {
+    const { migrationStorage, progress } = await startedJob(ROCK_JOB)
+    await migrationStorage.savePlaylistVerification('Rock', {
+      ...COMPARED,
+      failedEntries: [refusedAt(0)],
+    })
+    await migrationStorage.markPlaylistProcessed('Rock')
+    await progress.start(ROCK_JOB)
+
+    const report = await finalReport(ROCK_JOB, migrationStorage)
+
+    expect(report).toMatchObject({ playlists: [], canRetry: true })
+  })
+
   it('has no report while a playlist is not copied yet', async () => {
     const { migrationStorage } = await startedJob(ROCK_JOB)
 
