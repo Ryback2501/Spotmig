@@ -1,4 +1,4 @@
-import { textField } from './json-fields.ts'
+import { field, textField } from './json-fields.ts'
 import type { SpotifyRequest } from './spotify-request.ts'
 import type { TokenStorage } from './token-storage.ts'
 
@@ -7,6 +7,11 @@ export const ACCOUNT_REQUEST: SpotifyRequest = { method: 'GET', path: '/me' }
 export interface AccountIds {
   readonly accountId: string
   readonly userId: string
+}
+
+export interface AccountProfile {
+  readonly accountIds: AccountIds
+  readonly displayName: string
 }
 
 export interface AccountClient {
@@ -24,16 +29,20 @@ export class AccountIdsReader {
 
   async accountIds(): Promise<AccountIds> {
     const tokens = await this.tokenStorage.tokens()
-    return tokens?.accountIds ?? this.requestedAccountIds()
+    return tokens?.accountIds ?? (await this.accountProfile()).accountIds
   }
 
-  private async requestedAccountIds(): Promise<AccountIds> {
+  async accountProfile(): Promise<AccountProfile> {
     const body = await this.accountClient.send(ACCOUNT_REQUEST)
     const accountIds = { accountId: textField(body, 'account_id'), userId: textField(body, 'id') }
     const tokens = await this.tokenStorage.tokens()
     if (tokens !== null) {
       await this.tokenStorage.saveTokens({ ...tokens, accountIds })
     }
-    return accountIds
+    const displayName = field(body, 'display_name')
+    return {
+      accountIds,
+      displayName: typeof displayName === 'string' ? displayName : accountIds.userId,
+    }
   }
 }

@@ -10,8 +10,8 @@ export function refusal(status: number, reason: string): HttpResponse {
   return { status, body: { error: { status, reason } } }
 }
 
-export function accountResponse({ accountId, userId }: FakeAccount): HttpResponse {
-  return { status: 200, body: { account_id: accountId, id: userId } }
+export function accountResponse({ accountId, userId, displayName }: FakeAccount): HttpResponse {
+  return { status: 200, body: { account_id: accountId, id: userId, display_name: displayName } }
 }
 
 export function withSelectedFields(response: HttpResponse, url: URL): HttpResponse {

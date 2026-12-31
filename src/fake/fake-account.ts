@@ -80,6 +80,7 @@ export interface FakeAccount {
   readonly accessToken: string
   readonly accountId: string
   readonly userId: string
+  readonly displayName: string
   readonly playlists: readonly FakePlaylist[]
   readonly library: FakeLibrary
 }
