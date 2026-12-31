@@ -5,7 +5,7 @@ import {
   type HttpResponse,
   NetworkError,
 } from '../../src/spotify/http-client.ts'
-import { field } from '../../src/spotify/json-fields.ts'
+import { field, numberField } from '../../src/spotify/json-fields.ts'
 import { RequestCounter } from './request-counter.ts'
 import type { RequestLog } from './request-log.ts'
 
@@ -18,6 +18,12 @@ function contentText(searchParams: URLSearchParams, body: unknown): string {
   const count = uriCount(searchParams, body)
   const countText = count === 0 ? '' : `  ${count} uris`
   return body === undefined ? countText : `${countText}  ${JSON.stringify(body)}`
+}
+
+function totalText(url: string, { status, body }: HttpResponse): string {
+  const fields = new URL(url).searchParams.get('fields') ?? ''
+  const asksForTotal = status === 200 && fields.split(',').includes('total')
+  return asksForTotal ? `  total ${numberField(body, 'total')}` : ''
 }
 
 function apiPath(url: string): string {
@@ -40,7 +46,8 @@ export class LoggingHttpClient implements HttpClient {
       const response = await this.requestCounter.follow(request, () =>
         this.httpClient.send(request),
       )
-      this.printRequest(request, startedAt, String(response.status))
+      const outcome = `${response.status}${totalText(request.url, response)}`
+      this.printRequest(request, startedAt, outcome)
       return response
     } catch (error) {
       if (error instanceof NetworkError) {
