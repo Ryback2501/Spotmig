@@ -261,13 +261,16 @@ describe('sim migrate with an error', () => {
   })
 
   it('pauses at a library save with the finished categories printed', async () => {
-    const options = ['--select', 'library', '--inject', '503:save:4', '--log-requests']
+    const options = ['--select', 'library', '--inject', '503:save:4', '--times', '5']
 
-    const lines = await linesOf('migrate', ...options)
+    const lines = await linesOf('migrate', ...options, '--log-requests')
 
     const saves = loggedRequests(lines).filter(({ target }) => target === 'PUT /me/library')
-    expect(saves.map(({ outcome }) => outcome)).toEqual(['200', '200', '200', '503'])
-    expect(loggedRequests(lines).at(-1)).toEqual(saves[3])
+    expect(saves.map(({ outcome }) => outcome)).toEqual([
+      ...['200', '200', '200'],
+      ...['503', '503', '503', '503', '503'],
+    ])
+    expect(loggedRequests(lines).at(-1)).toEqual(saves[7])
     expect(printedLines(lines)).toEqual([
       'Liked Songs: 119 saved, 1 skipped, 0 failed',
       'State: paused-connection',
@@ -284,7 +287,7 @@ describe('sim migrate with an error', () => {
   })
 
   it('counts the library of DESTINATION before the state', async () => {
-    const options = ['--select', 'library', '--inject', '503:save:4']
+    const options = ['--select', 'library', '--inject', '503:save:4', '--times', '5']
 
     const lines = await linesOf('migrate', ...options, '--show-destination', 'library')
 
