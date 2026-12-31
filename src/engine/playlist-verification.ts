@@ -39,9 +39,12 @@ export type PlaylistVerification =
 export function differingEntriesIn(
   verification: PlaylistVerification | null,
 ): readonly DifferingEntry[] {
-  return verification?.status === 'compared'
-    ? verification.failedEntries.filter((entry) => entry.reason === 'differs-in-destination')
-    : []
+  if (verification?.status === 'edited-in-destination') {
+    return verification.differingEntries ?? []
+  }
+  return (verification?.failedEntries ?? []).flatMap((entry) =>
+    entry.reason === 'differs-in-destination' ? [entry] : [],
+  )
 }
 
 type EntryComparison = 'match' | 'regional' | DifferingEntry

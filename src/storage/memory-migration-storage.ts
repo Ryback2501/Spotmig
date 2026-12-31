@@ -1,5 +1,6 @@
 import type { AdditionProgress } from '../engine/addition-progress.ts'
 import type { CategoryResult } from '../engine/category-result.ts'
+import type { JobStep } from '../engine/job-step.ts'
 import type { MigrationStorage } from '../engine/migration-storage.ts'
 import type { PlaylistVerification } from '../engine/playlist-verification.ts'
 import type { SavingProgress } from '../engine/saving-progress.ts'
@@ -15,6 +16,7 @@ export class MemoryMigrationStorage implements MigrationStorage {
   private readonly processedIds = new Set<string>()
   private readonly savingProgresses = new Map<CategoryName, SavingProgress>()
   private readonly categoryResults = new Map<CategoryName, CategoryResult>()
+  private savedJobSteps: readonly JobStep[] = []
 
   existingPlaylistIds(): Promise<readonly string[] | null> {
     return Promise.resolve(structuredClone(this.savedExistingPlaylistIds))
@@ -110,6 +112,15 @@ export class MemoryMigrationStorage implements MigrationStorage {
 
   saveCategoryResult(category: CategoryName, result: CategoryResult): Promise<void> {
     this.categoryResults.set(category, structuredClone(result))
+    return Promise.resolve()
+  }
+
+  jobSteps(): Promise<readonly JobStep[]> {
+    return Promise.resolve(structuredClone(this.savedJobSteps))
+  }
+
+  saveJobSteps(steps: readonly JobStep[]): Promise<void> {
+    this.savedJobSteps = structuredClone(steps)
     return Promise.resolve()
   }
 }
