@@ -1,32 +1,7 @@
 import { field, listField, textField } from '../spotify/json-fields.ts'
+import { coverUrl, episodeItem, trackItem } from './item-responses.ts'
 import { ENTRIES_LIMIT, PLAYLISTS_LIMIT } from './playlist-requests.ts'
-import type {
-  Page,
-  Playlist,
-  PlaylistEntry,
-  PlaylistItem,
-  SourceAccount,
-} from './snapshot-storage.ts'
-
-const MINIMUM_COVER_WIDTH = 64
-
-interface CoverImage {
-  readonly url: string
-  readonly width: number
-}
-
-function coverImage(image: unknown): CoverImage {
-  const width = field(image, 'width')
-  return { url: textField(image, 'url'), width: typeof width === 'number' ? width : 0 }
-}
-
-function coverUrl(images: unknown): string | null {
-  const coverImages = Array.isArray(images) ? images.map(coverImage) : []
-  const [smallestWideEnough] = coverImages
-    .filter(({ width }) => width >= MINIMUM_COVER_WIDTH)
-    .toSorted((one, other) => one.width - other.width)
-  return (smallestWideEnough ?? coverImages[0])?.url ?? null
-}
+import type { Page, Playlist, PlaylistEntry, SourceAccount } from './snapshot-storage.ts'
 
 function playlist(body: unknown): Playlist {
   const owner = field(body, 'owner')
@@ -45,36 +20,16 @@ function playlist(body: unknown): Playlist {
   }
 }
 
-function track(body: unknown): PlaylistItem {
-  return {
-    uri: textField(body, 'uri'),
-    type: 'track',
-    name: textField(body, 'name'),
-    artists: listField(body, 'artists').map((artist) => textField(artist, 'name')),
-    coverUrl: coverUrl(field(field(body, 'album'), 'images')),
-  }
-}
-
-function episode(body: unknown): PlaylistItem {
-  return {
-    uri: textField(body, 'uri'),
-    type: 'episode',
-    name: textField(body, 'name'),
-    artists: [],
-    coverUrl: coverUrl(field(body, 'images')),
-  }
-}
-
 function playlistEntry(body: unknown, position: number): PlaylistEntry {
   const itemBody = field(body, 'item')
   if (itemBody === null) {
     return { position, item: null, skipReason: 'unavailable' }
   }
-  const item = field(itemBody, 'type') === 'episode' ? episode(itemBody) : track(itemBody)
+  const item = field(itemBody, 'type') === 'episode' ? episodeItem(itemBody) : trackItem(itemBody)
   return { position, item, skipReason: field(body, 'is_local') === true ? 'local-file' : null }
 }
 
-function hasNextPage(body: unknown): boolean {
+export function hasNextPage(body: unknown): boolean {
   return field(body, 'next') !== null && textField(body, 'next') !== ''
 }
 

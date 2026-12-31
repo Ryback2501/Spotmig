@@ -1,8 +1,10 @@
 import type {
+  CategoryPage,
   Page,
   Playlist,
   PlaylistEntry,
   PlaylistReading,
+  ReadCategoryName,
   SnapshotStorage,
   SourceAccount,
 } from '../engine/snapshot-storage.ts'
@@ -12,6 +14,8 @@ export class MemorySnapshotStorage implements SnapshotStorage {
   private readonly savedPlaylistPages: Page<Playlist>[] = []
   private readonly readings = new Map<string, PlaylistReading>()
   private readonly savedEntryPages = new Map<string, readonly Page<PlaylistEntry>[]>()
+  private readonly savedCategoryPages = new Map<ReadCategoryName, readonly CategoryPage[]>()
+  private readonly unavailableCategories = new Set<ReadCategoryName>()
 
   account(): Promise<SourceAccount | null> {
     return Promise.resolve(structuredClone(this.savedAccount))
@@ -53,6 +57,26 @@ export class MemorySnapshotStorage implements SnapshotStorage {
   saveEntryPage(playlistId: string, page: Page<PlaylistEntry>): Promise<void> {
     const earlierPages = this.savedEntryPages.get(playlistId) ?? []
     this.savedEntryPages.set(playlistId, [...earlierPages, structuredClone(page)])
+    return Promise.resolve()
+  }
+
+  categoryPages(category: ReadCategoryName): Promise<readonly CategoryPage[]> {
+    return Promise.resolve(structuredClone(this.savedCategoryPages.get(category) ?? []))
+  }
+
+  saveCategoryPage(category: ReadCategoryName, page: CategoryPage): Promise<void> {
+    const earlierPages = this.savedCategoryPages.get(category) ?? []
+    this.savedCategoryPages.set(category, [...earlierPages, structuredClone(page)])
+    return Promise.resolve()
+  }
+
+  isCategoryUnavailable(category: ReadCategoryName): Promise<boolean> {
+    return Promise.resolve(this.unavailableCategories.has(category))
+  }
+
+  markCategoryUnavailable(category: ReadCategoryName): Promise<void> {
+    this.savedCategoryPages.delete(category)
+    this.unavailableCategories.add(category)
     return Promise.resolve()
   }
 }

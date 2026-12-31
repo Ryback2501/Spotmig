@@ -4,29 +4,11 @@ import { PlaylistSnapshot } from '../src/engine/playlist-snapshot.ts'
 import { type SnapshotPlaylist, snapshotPlaylists } from '../src/engine/snapshot-playlists.ts'
 import type { FakeAccount, FakeImage } from '../src/fake/fake-account.ts'
 import { FakeSpotify } from '../src/fake/fake-spotify.ts'
-import type { HttpClient, HttpRequest, HttpResponse } from '../src/spotify/http-client.ts'
+import type { HttpClient } from '../src/spotify/http-client.ts'
 import { SourceClient } from '../src/spotify/source-client.ts'
 import { MemorySnapshotStorage } from '../src/storage/memory-snapshot-storage.ts'
 import { playlistOf, sourceWith, trackEntry } from './small-source.ts'
-
-class StoppingHttpClient implements HttpClient {
-  readonly urls: string[] = []
-  private readonly httpClient: HttpClient
-  private readonly stopAfter: number
-
-  constructor(httpClient: HttpClient, stopAfter: number) {
-    this.httpClient = httpClient
-    this.stopAfter = stopAfter
-  }
-
-  send(request: HttpRequest): Promise<HttpResponse> {
-    if (this.urls.length === this.stopAfter) {
-      return Promise.reject(new Error('stopped'))
-    }
-    this.urls.push(request.url)
-    return this.httpClient.send(request)
-  }
-}
+import { StoppingHttpClient } from './stopping-http-client.ts'
 
 function snapshotOver(httpClient: HttpClient, storage: MemorySnapshotStorage): PlaylistSnapshot {
   return new PlaylistSnapshot(new SourceClient(httpClient, 'source-token'), storage)

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { FakeSpotify } from '../src/fake/fake-spotify.ts'
 import type { HttpMethod, HttpResponse } from '../src/spotify/http-client.ts'
-import { playlistOf, sourceWith, trackEntry } from './small-source.ts'
+import { playlistOf, sourceWith, sourceWithLibrary, trackEntry } from './small-source.ts'
 
 const MIX = playlistOf({
   id: 'mix',
@@ -127,5 +127,80 @@ describe('FakeSpotify refusals', () => {
     })
 
     expect(answer).toMatchObject({ status: 401 })
+  })
+})
+
+describe('FakeSpotify library', () => {
+  const artists = ['a', 'b', 'c'].map((id) => ({
+    type: 'artist' as const,
+    id,
+    uri: `spotify:artist:${id}`,
+    name: `Artist ${id}`,
+    images: [],
+  }))
+
+  function answerFrom(fakeSpotify: FakeSpotify, path: string): Promise<HttpResponse> {
+    return fakeSpotify.send({
+      method: 'GET',
+      url: `https://api.spotify.com/v1${path}`,
+      accessToken: 'source-token',
+    })
+  }
+
+  it('answers followed artists wrapped, and says after which one the next page starts', async () => {
+    const fakeSpotify = new FakeSpotify(sourceWithLibrary({ artists }))
+
+    const firstPage = await answerFrom(fakeSpotify, '/me/following?type=artist&limit=2')
+    const secondPage = await answerFrom(fakeSpotify, '/me/following?type=artist&limit=2&after=b')
+
+    expect(firstPage.body).toMatchObject({
+      artists: {
+        items: [{ id: 'a' }, { id: 'b' }],
+        next: expect.stringContaining('after=b'),
+        cursors: { after: 'b' },
+      },
+    })
+    expect(secondPage.body).toMatchObject({
+      artists: { items: [{ id: 'c' }], next: null, cursors: { after: null } },
+    })
+  })
+
+  it('answers a saved audiobook as it is, with no date', async () => {
+    const audiobook = {
+      type: 'audiobook' as const,
+      uri: 'spotify:show:book',
+      name: 'Book',
+      authors: [{ name: 'Writer' }],
+      narrators: [{ name: 'Reader' }],
+      images: [],
+    }
+    const fakeSpotify = new FakeSpotify(sourceWithLibrary({ audiobooks: [audiobook] }))
+
+    expect((await answerFrom(fakeSpotify, '/me/audiobooks?limit=50')).body).toMatchObject({
+      items: [audiobook],
+      next: null,
+    })
+  })
+
+  it.each([
+    '/me/tracks?limit=51',
+    '/me/albums?limit=51',
+    '/me/shows?limit=51',
+    '/me/episodes?limit=51',
+    '/me/audiobooks?limit=51',
+    '/me/following?type=artist&limit=51',
+  ])('refuses a limit above the maximum in %s', async (path) => {
+    expect(await answerFrom(new FakeSpotify(sourceWith()), path)).toMatchObject({
+      status: 400,
+      body: { error: { reason: 'over-limit' } },
+    })
+  })
+
+  it('refuses the reads it was told to refuse, and no others', async () => {
+    const fakeSpotify = new FakeSpotify(sourceWith())
+    fakeSpotify.refuseReads('/me/audiobooks', 403)
+
+    expect(await answerFrom(fakeSpotify, '/me/audiobooks?limit=50')).toMatchObject({ status: 403 })
+    expect(await answerFrom(fakeSpotify, '/me/episodes?limit=50')).toMatchObject({ status: 200 })
   })
 })

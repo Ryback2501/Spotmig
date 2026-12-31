@@ -31,6 +31,29 @@ export interface PlaylistEntry {
   readonly skipReason: EntrySkipReason | null
 }
 
+export type ReadCategoryName =
+  'likedSongs' | 'albums' | 'artists' | 'podcasts' | 'episodes' | 'audiobooks'
+
+export interface LibraryItem {
+  readonly uri: string
+  readonly type: 'track' | 'album' | 'artist' | 'playlist' | 'show' | 'episode' | 'audiobook'
+  readonly name: string
+  readonly artists: readonly string[]
+  readonly coverUrl: string | null
+}
+
+export interface CategoryEntry {
+  readonly position: number
+  readonly item: LibraryItem | null
+  readonly skipReason: 'unavailable' | null
+  readonly addedAt: string | null
+}
+
+export interface CategoryPage {
+  readonly entries: readonly CategoryEntry[]
+  readonly nextStart: string | null
+}
+
 export interface Page<Value> {
   readonly values: readonly Value[]
   readonly nextOffset: number | null
@@ -52,4 +75,8 @@ export interface SnapshotStorage {
   finishPlaylistReading(playlistId: string, reading: PlaylistReading): Promise<void>
   entryPages(playlistId: string): Promise<readonly Page<PlaylistEntry>[]>
   saveEntryPage(playlistId: string, page: Page<PlaylistEntry>): Promise<void>
+  categoryPages(category: ReadCategoryName): Promise<readonly CategoryPage[]>
+  saveCategoryPage(category: ReadCategoryName, page: CategoryPage): Promise<void>
+  isCategoryUnavailable(category: ReadCategoryName): Promise<boolean>
+  markCategoryUnavailable(category: ReadCategoryName): Promise<void>
 }
