@@ -1,5 +1,5 @@
 import type { LanguageStorage } from '../storage/language-storage.ts'
-import type { Dictionary, TextKey } from './dictionary.ts'
+import type { CountKey, Dictionary, TextKey } from './dictionary.ts'
 import { ENGLISH } from './english.ts'
 import type { Language } from './language.ts'
 import { SPANISH } from './spanish.ts'
@@ -31,6 +31,11 @@ export class PageLanguage {
 
   numberText(number: number): string {
     return new Intl.NumberFormat(this.currentLanguage, { useGrouping: 'always' }).format(number)
+  }
+
+  countText(key: CountKey, count: number): string {
+    const isOne = new Intl.PluralRules(this.currentLanguage).select(count) === 'one'
+    return this.text(`${key}.${isOne ? 'one' : 'other'}`, { count: this.numberText(count) })
   }
 
   percentageText(percentage: number): string {

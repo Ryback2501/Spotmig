@@ -111,4 +111,30 @@ describe('PageLanguage', () => {
     expect(pageLanguage.numberText(1234)).toBe(number)
     expect(pageLanguage.percentageText(37)).toBe(percentage)
   })
+
+  it.each([
+    ['en', '0 items', '1 item', '1,234 items', '1,000,000 items'],
+    ['es', '0 elementos', '1 elemento', '1.234 elementos', '1.000.000 elementos'],
+  ] as const)('counts one and many in %s', (language, none, one, many, million) => {
+    const pageLanguage = new PageLanguage(language, new LanguageStorage(() => null))
+
+    expect(pageLanguage.countText('count.items', 0)).toBe(none)
+    expect(pageLanguage.countText('count.items', 1)).toBe(one)
+    expect(pageLanguage.countText('count.items', 1234)).toBe(many)
+    expect(pageLanguage.countText('count.items', 1_000_000)).toBe(million)
+  })
+
+  it.each([
+    ['en', 'About 1 request to Spotify', 'About 26 requests to Spotify'],
+    ['es', 'Aproximadamente 1 petición a Spotify', 'Aproximadamente 26 peticiones a Spotify'],
+  ] as const)('estimates one request and many in %s', (language, one, many) => {
+    const pageLanguage = new PageLanguage(language, new LanguageStorage(() => null))
+    const estimateText = (count: number): string =>
+      pageLanguage.text('review.requests', {
+        requests: pageLanguage.countText('count.requests', count),
+      })
+
+    expect(estimateText(1)).toBe(one)
+    expect(estimateText(26)).toBe(many)
+  })
 })

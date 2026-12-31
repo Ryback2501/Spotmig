@@ -6,17 +6,29 @@ import type { AccountTokens } from '../spotify/token-storage.ts'
 import { DelayedHttpClient } from './delayed-http-client.ts'
 import { demoAccount } from './demo-account.ts'
 import { demoDestination } from './demo-destination.ts'
+import type { FakeAccount } from './fake-account.ts'
 import { FakeSpotify } from './fake-spotify.ts'
 import { FakeTokenEndpoint } from './fake-token-endpoint.ts'
 import { FakeTokens } from './fake-tokens.ts'
 import { TokenCheckingHttpClient } from './token-checking-http-client.ts'
 
 export const DEMO_CLIENT_ID = 'demo-client-id'
-export const DEMO_PROBLEMS = ['same-account'] as const
+export const DEMO_PROBLEMS = ['same-account', 'changing', 'unavailable'] as const
 
 export type DemoProblem = (typeof DEMO_PROBLEMS)[number]
 
 const RESPONSE_MILLISECONDS = 600
+
+function demoFakeSpotify(source: FakeAccount, problem: DemoProblem | null): FakeSpotify {
+  const fakeSpotify = new FakeSpotify(source)
+  if (problem === 'changing') {
+    fakeSpotify.changeDuringReads('Focus', Infinity)
+  }
+  if (problem === 'unavailable') {
+    fakeSpotify.refuseReads('/me/shows', 403)
+  }
+  return fakeSpotify
+}
 
 export class DemoSpotify {
   readonly httpClient: HttpClient
@@ -34,7 +46,7 @@ export class DemoSpotify {
     this.fakeTokens = new FakeTokens(clock, 'rotated')
     this.formClient = new FakeTokenEndpoint(this.fakeTokens)
     this.httpClient = new DelayedHttpClient(
-      new TokenCheckingHttpClient(new FakeSpotify(source), this.fakeTokens),
+      new TokenCheckingHttpClient(demoFakeSpotify(source, problem), this.fakeTokens),
       clock,
       RESPONSE_MILLISECONDS,
     )
