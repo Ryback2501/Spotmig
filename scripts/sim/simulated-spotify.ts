@@ -15,6 +15,7 @@ import { LoggingHttpClient } from './logging-http-client.ts'
 import type { ReadingOptions } from './reading-options.ts'
 import { RefusingHttpClient } from './refusing-http-client.ts'
 import type { RunOptions } from './run-options.ts'
+import { RunPhase } from './run-phase.ts'
 import { SimulatedClock } from './simulated-clock.ts'
 import type { TokenOptions } from './token-options.ts'
 
@@ -26,7 +27,10 @@ export interface SimulatedSpotify {
   readonly httpClient: HttpClient
   readonly formClient: FormClient
   readonly clock: Clock
+  readonly runPhase: RunPhase
 }
+
+type AnsweringParts = Pick<SimulatedSpotify, 'fakeSpotify' | 'fakeTokens' | 'runPhase'>
 
 function demoSpotify(options: ReadingOptions): FakeSpotify {
   const { changingPlaylistName, changes, refusedRead } = options
@@ -41,8 +45,7 @@ function demoSpotify(options: ReadingOptions): FakeSpotify {
 }
 
 function answeringHttpClient(
-  fakeSpotify: FakeSpotify,
-  fakeTokens: FakeTokens,
+  { fakeSpotify, fakeTokens, runPhase }: AnsweringParts,
   { errorOptions, tokenOptions }: RunOptions,
 ): HttpClient {
   const { injectedError } = errorOptions
@@ -51,8 +54,11 @@ function answeringHttpClient(
   const failingHttpClient =
     injectedError === undefined
       ? checkingHttpClient
-      : new FailingHttpClient(checkingHttpClient, injectedError)
-  const expiringHttpClient = new ExpiringHttpClient(failingHttpClient, fakeTokens, expirySelectors)
+      : new FailingHttpClient(checkingHttpClient, injectedError, runPhase)
+  const expiringHttpClient = new ExpiringHttpClient(failingHttpClient, fakeTokens, {
+    expirySelectors,
+    runPhase,
+  })
   return refusedRole === undefined
     ? expiringHttpClient
     : new RefusingHttpClient(expiringHttpClient, fakeTokens, refusedRole)
@@ -70,7 +76,8 @@ export function simulatedSpotify(options: RunOptions, print: Print): SimulatedSp
   const clock = new SimulatedClock()
   const fakeSpotify = demoSpotify(readingOptions)
   const fakeTokens = new FakeTokens(clock, tokenOptions.refreshTokenUse)
-  const httpClient = answeringHttpClient(fakeSpotify, fakeTokens, options)
+  const runPhase = new RunPhase()
+  const httpClient = answeringHttpClient({ fakeSpotify, fakeTokens, runPhase }, options)
   const formClient = answeringFormClient(fakeTokens, tokenOptions)
   const { logsRequests } = readingOptions
   const requestLog = { fakeTokens, clock, print }
@@ -78,11 +85,12 @@ export function simulatedSpotify(options: RunOptions, print: Print): SimulatedSp
     fakeSpotify,
     fakeTokens,
     httpClient: new PacedHttpClient(
-      logsRequests ? new LoggingHttpClient(httpClient, requestLog) : httpClient,
+      logsRequests ? new LoggingHttpClient(httpClient, requestLog, runPhase) : httpClient,
       clock,
       errorOptions.gapMilliseconds,
     ),
     formClient: logsRequests ? new LoggingFormClient(formClient, requestLog) : formClient,
     clock,
+    runPhase,
   }
 }

@@ -1,5 +1,6 @@
 import type { AccountRequest, HttpResponse } from '../../src/spotify/http-client.ts'
 import { listField, textField } from '../../src/spotify/json-fields.ts'
+import type { RunPhase } from './run-phase.ts'
 
 const WRITE_TARGETS = {
   create: /^POST \/v1\/me\/playlists$/,
@@ -11,18 +12,38 @@ const PLAYLIST_LIST_TARGET = /^GET \/v1\/me\/playlists$/
 
 type WriteKind = keyof typeof WRITE_TARGETS
 
+const WRITE_KINDS: readonly WriteKind[] = ['create', 'add', 'save']
+
 export interface RequestSelector {
-  readonly kind: WriteKind | 'any'
+  readonly kind: WriteKind | 'retry' | 'any'
   readonly number: number
   readonly playlistName?: string
+}
+
+interface CountedRequest {
+  readonly request: AccountRequest
+  readonly isRetry: boolean
 }
 
 function targetOf({ method, url }: AccountRequest): string {
   return `${method} ${new URL(url).pathname}`
 }
 
-function isKind(kind: RequestSelector['kind'], request: AccountRequest): boolean {
-  return kind === 'any' || WRITE_TARGETS[kind].test(targetOf(request))
+function isWrite(kind: WriteKind, request: AccountRequest): boolean {
+  return WRITE_TARGETS[kind].test(targetOf(request))
+}
+
+function isKind(kind: RequestSelector['kind'], { request, isRetry }: CountedRequest): boolean {
+  switch (kind) {
+    case 'any':
+      return true
+    case 'retry':
+      return isRetry && WRITE_KINDS.some((writeKind) => isWrite(writeKind, request))
+    case 'create':
+    case 'add':
+    case 'save':
+      return isWrite(kind, request)
+  }
 }
 
 function isSameRequest(one: AccountRequest, other: AccountRequest): boolean {
@@ -34,10 +55,15 @@ function isSameRequest(one: AccountRequest, other: AccountRequest): boolean {
 }
 
 export class RequestCounter {
-  private readonly countedRequests: AccountRequest[] = []
+  private readonly runPhase: RunPhase
+  private readonly countedRequests: CountedRequest[] = []
   private readonly failedIndexes = new Set<number>()
   private readonly playlistNameById = new Map<string, string>()
   private currentIndex = -1
+
+  constructor(runPhase: RunPhase) {
+    this.runPhase = runPhase
+  }
 
   async follow(request: AccountRequest, send: () => Promise<HttpResponse>): Promise<HttpResponse> {
     this.count(request)
@@ -67,21 +93,26 @@ export class RequestCounter {
   }
 
   private count(request: AccountRequest): void {
-    const lastIndex = this.countedRequests.findLastIndex((countedRequest) =>
-      isSameRequest(countedRequest, request),
+    const isRetry = this.runPhase.isRetry()
+    const lastIndex = this.countedRequests.findLastIndex(
+      (countedRequest) =>
+        countedRequest.isRetry === isRetry && isSameRequest(countedRequest.request, request),
     )
     if (this.failedIndexes.has(lastIndex)) {
       this.currentIndex = lastIndex
       return
     }
-    this.countedRequests.push(request)
+    this.countedRequests.push({ request, isRetry })
     this.currentIndex = this.countedRequests.length - 1
   }
 
-  private isSelected(request: AccountRequest, { kind, playlistName }: RequestSelector): boolean {
+  private isSelected(
+    countedRequest: CountedRequest,
+    { kind, playlistName }: RequestSelector,
+  ): boolean {
     return (
-      isKind(kind, request) &&
-      (playlistName === undefined || this.playlistNameOf(request) === playlistName)
+      isKind(kind, countedRequest) &&
+      (playlistName === undefined || this.playlistNameOf(countedRequest.request) === playlistName)
     )
   }
 
@@ -91,7 +122,7 @@ export class RequestCounter {
   }
 
   private rememberPlaylistNames(request: AccountRequest, { body }: HttpResponse): void {
-    if (isKind('create', request)) {
+    if (isWrite('create', request)) {
       this.rememberPlaylistName(body)
     }
     if (PLAYLIST_LIST_TARGET.test(targetOf(request))) {

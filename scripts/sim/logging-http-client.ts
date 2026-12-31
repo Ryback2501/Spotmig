@@ -8,6 +8,7 @@ import {
 import { field, numberField } from '../../src/spotify/json-fields.ts'
 import { RequestCounter } from './request-counter.ts'
 import type { RequestLog } from './request-log.ts'
+import type { RunPhase } from './run-phase.ts'
 
 function uriCount(searchParams: URLSearchParams, body: unknown): number {
   const uris = body === undefined ? searchParams.get('uris')?.split(',') : field(body, 'uris')
@@ -33,11 +34,12 @@ function apiPath(url: string): string {
 export class LoggingHttpClient implements HttpClient {
   private readonly httpClient: HttpClient
   private readonly requestLog: RequestLog
-  private readonly requestCounter = new RequestCounter()
+  private readonly requestCounter: RequestCounter
 
-  constructor(httpClient: HttpClient, requestLog: RequestLog) {
+  constructor(httpClient: HttpClient, requestLog: RequestLog, runPhase: RunPhase) {
     this.httpClient = httpClient
     this.requestLog = requestLog
+    this.requestCounter = new RequestCounter(runPhase)
   }
 
   async send(request: HttpRequest): Promise<HttpResponse> {

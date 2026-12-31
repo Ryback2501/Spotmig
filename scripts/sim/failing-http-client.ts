@@ -7,6 +7,7 @@ import {
 import { optionalField } from '../../src/spotify/json-fields.ts'
 import type { RequestOutcome } from '../../src/spotify/request-retries.ts'
 import { RequestCounter, type RequestSelector } from './request-counter.ts'
+import type { RunPhase } from './run-phase.ts'
 
 export interface InjectedError {
   readonly selector: RequestSelector
@@ -17,18 +18,21 @@ export interface InjectedError {
 
 function withFirstUris(request: HttpRequest, uriCount: number): HttpRequest {
   const uris = optionalField(request.body, 'uris')
-  return Array.isArray(uris) ? { ...request, body: { uris: uris.slice(0, uriCount) } } : request
+  return Array.isArray(uris)
+    ? { ...request, body: Object.assign({}, request.body, { uris: uris.slice(0, uriCount) }) }
+    : request
 }
 
 export class FailingHttpClient implements HttpClient {
   private readonly httpClient: HttpClient
   private readonly injectedError: InjectedError
-  private readonly requestCounter = new RequestCounter()
+  private readonly requestCounter: RequestCounter
   private failureCount = 0
 
-  constructor(httpClient: HttpClient, injectedError: InjectedError) {
+  constructor(httpClient: HttpClient, injectedError: InjectedError, runPhase: RunPhase) {
     this.httpClient = httpClient
     this.injectedError = injectedError
+    this.requestCounter = new RequestCounter(runPhase)
   }
 
   send(request: HttpRequest): Promise<HttpResponse> {

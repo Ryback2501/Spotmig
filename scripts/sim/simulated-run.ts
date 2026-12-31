@@ -55,9 +55,9 @@ export function simulatedRun(
       SOURCE: signInAccount('SOURCE', source.accessToken),
       DESTINATION: signInAccount('DESTINATION', destination.accessToken),
     },
-    interruptionPoint: new InterruptionPoint(interruption),
+    interruptionPoint: new InterruptionPoint(interruption, spotify.runPhase),
     interruptingClock: isInterruptedDuringWait ? new InterruptingClock(spotify.clock) : undefined,
-    pausePoint: new PausePoint(pauseSelector),
+    pausePoint: new PausePoint(pauseSelector, spotify.runPhase),
     printsTokens: options.tokenOptions.printsTokens,
     print,
   }
