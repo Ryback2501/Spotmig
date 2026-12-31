@@ -9,7 +9,7 @@ will be documented here as those parts are built.
 
 ## Development
 
-Requires Node 22 or later.
+Requires Node 22.18 or later, the first 22.x version that runs TypeScript files directly.
 
 | Task             | Command                                                       |
 | ---------------- | ------------------------------------------------------------- |
@@ -22,6 +22,10 @@ Requires Node 22 or later.
 
 The dev server runs on `127.0.0.1` rather than `localhost`, because Spotify only accepts loopback IP
 addresses as plain-HTTP redirect URIs.
+
+The code has no comments: names, types and small functions explain it, and any other reasoning goes in
+this file. `npm run lint` fails on a comment in any project file and prints where it is. Only the
+workflows in `.github/workflows/` are exempt.
 
 ## License
 

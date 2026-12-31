@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "lint": "tsc --noEmit && eslint . && prettier --check .",
+    "lint": "node scripts/check-comments.ts && tsc --noEmit && eslint . && prettier --check .",
     "format": "prettier --write .",
     "test:unit": "vitest run",
     "test:e2e": "playwright test"
