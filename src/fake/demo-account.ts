@@ -92,6 +92,7 @@ export function demoAccount(): FakeAccount {
     accessToken: 'fake-token-source',
     accountId: 'demo-source-account',
     userId: SOURCE_OWNER.id,
+    displayName: SOURCE_OWNER.display_name,
     playlists: demoPlaylists(),
     library: demoLibrary(),
   }

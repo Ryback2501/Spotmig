@@ -3,6 +3,7 @@ import { DestinationWrites } from '../../src/engine/destination-writes.ts'
 import { JobAccounts } from '../../src/engine/job-accounts.ts'
 import { PausableJob } from '../../src/engine/pausable-job.ts'
 import { type JobProgress, rateLimitListener, ReportedJob } from '../../src/engine/reported-job.ts'
+import { DEMO_CLIENT_ID } from '../../src/fake/demo-spotify.ts'
 import { AccountIdsReader } from '../../src/spotify/account-ids.ts'
 import { Backoff } from '../../src/spotify/backoff.ts'
 import type { Clock } from '../../src/spotify/clock.ts'
@@ -23,8 +24,6 @@ import { InterruptingHttpClient } from './interrupting-http-client.ts'
 import { PausingHttpClient } from './pausing-http-client.ts'
 import { seededRandom } from './seeded-random.ts'
 import type { SimulatedRun } from './simulated-run.ts'
-
-const DEMO_CLIENT_ID = 'demo-client-id'
 
 type HttpClientByRole = Readonly<Record<Role, AccountHttpClient>>
 

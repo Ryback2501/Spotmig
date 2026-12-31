@@ -1,36 +1,62 @@
 import { APP_NAME } from '../app-name.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
+import { failureScreen } from './failure-screen.ts'
 import { languageSelector } from './language-selector.ts'
 import { localizedElement } from './localized-element.ts'
-import { stepList } from './step-list.ts'
+import { type PageStep, StepList } from './step-list.ts'
 
-function pageHeader(pageLanguage: PageLanguage): HTMLElement {
-  const header = document.createElement('header')
-  const appName = document.createElement('h1')
-  appName.textContent = APP_NAME
-  header.append(appName, languageSelector(pageLanguage))
-  return header
-}
+export class Page {
+  private readonly pageLanguage: PageLanguage
+  private readonly appName = document.createElement('div')
+  private readonly stepList: StepList
+  private readonly screenArea = document.createElement('div')
 
-function introduction(pageLanguage: PageLanguage): HTMLElement {
-  const panel = document.createElement('section')
-  panel.className = 'panel'
-  panel.append(
-    localizedElement('h2', 'introduction.heading', pageLanguage),
-    localizedElement('p', 'introduction.contents', pageLanguage),
-    localizedElement('p', 'introduction.safety', pageLanguage),
-  )
-  return panel
-}
+  constructor(pageLanguage: PageLanguage) {
+    this.pageLanguage = pageLanguage
+    this.stepList = new StepList(pageLanguage)
+    const main = document.createElement('main')
+    main.append(this.stepList.element, this.screenArea)
+    const footer = document.createElement('footer')
+    footer.append(localizedElement('p', 'affiliation.notice', pageLanguage))
+    document.body.append(this.header(), main, footer)
+    pageLanguage.follow(() => {
+      document.title = pageLanguage.text('page.title')
+      document.documentElement.lang = pageLanguage.language()
+    })
+  }
 
-export function showPage(pageLanguage: PageLanguage): void {
-  const main = document.createElement('main')
-  main.append(stepList('setup', pageLanguage), introduction(pageLanguage))
-  const footer = document.createElement('footer')
-  footer.append(localizedElement('p', 'affiliation.notice', pageLanguage))
-  document.body.append(pageHeader(pageLanguage), main, footer)
-  pageLanguage.follow(() => {
-    document.title = pageLanguage.text('page.title')
-    document.documentElement.lang = pageLanguage.language()
-  })
+  showDemoLabel(): void {
+    const demoLabel = localizedElement('p', 'demo.label', this.pageLanguage)
+    demoLabel.className = 'demo-label'
+    this.appName.append(demoLabel)
+  }
+
+  show(pageStep: PageStep, screen: HTMLElement): void {
+    this.stepList.mark(pageStep)
+    this.replaceScreen(screen)
+  }
+
+  showFailure(error: unknown): void {
+    this.replaceScreen(failureScreen(String(error), this.pageLanguage))
+  }
+
+  private replaceScreen(screen: HTMLElement): void {
+    const isFirstScreen = !this.screenArea.hasChildNodes()
+    this.screenArea.replaceChildren(screen)
+    const heading = screen.querySelector('h2')
+    if (heading !== null && !isFirstScreen) {
+      heading.tabIndex = -1
+      heading.focus()
+    }
+  }
+
+  private header(): HTMLElement {
+    const header = document.createElement('header')
+    const heading = document.createElement('h1')
+    heading.textContent = APP_NAME
+    this.appName.className = 'app-name'
+    this.appName.append(heading)
+    header.append(this.appName, languageSelector(this.pageLanguage))
+    return header
+  }
 }

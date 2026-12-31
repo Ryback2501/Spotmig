@@ -1,6 +1,7 @@
 import type { JobState } from './job-state.ts'
 import type { JobStep } from './job-step.ts'
 import type { Figures } from './progress-figures.ts'
+import type { Playlist, ReadCategoryName } from './snapshot-storage.ts'
 
 export interface MigrationUpdate {
   readonly phase: 'migration'
@@ -9,10 +10,14 @@ export interface MigrationUpdate {
   readonly step: JobStep | null
 }
 
+export type SnapshotPart =
+  | { readonly kind: 'playlist'; readonly playlist: Playlist }
+  | { readonly kind: 'category'; readonly name: ReadCategoryName }
+
 export interface SnapshotUpdate {
   readonly phase: 'snapshot'
   readonly state: JobState
-  readonly readCount: number
+  readonly readParts: readonly SnapshotPart[]
   readonly totalCount: number | null
 }
 

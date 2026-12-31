@@ -3,19 +3,30 @@ import { localizedElement } from './localized-element.ts'
 
 const PAGE_STEPS = ['setup', 'connect', 'snapshot', 'review', 'migrate', 'result'] as const
 
-type PageStep = (typeof PAGE_STEPS)[number]
+export type PageStep = (typeof PAGE_STEPS)[number]
 
-export function stepList(currentStep: PageStep, pageLanguage: PageLanguage): HTMLOListElement {
-  const list = document.createElement('ol')
-  list.className = 'step-list'
-  list.role = 'list'
-  for (const pageStep of PAGE_STEPS) {
-    const item = localizedElement('li', `step.${pageStep}`, pageLanguage)
-    item.ariaCurrent = pageStep === currentStep ? 'step' : null
-    list.append(item)
+export class StepList {
+  readonly element = document.createElement('ol')
+  private readonly itemByStep: ReadonlyMap<PageStep, HTMLLIElement>
+
+  constructor(pageLanguage: PageLanguage) {
+    this.itemByStep = new Map(
+      PAGE_STEPS.map((pageStep) => [
+        pageStep,
+        localizedElement('li', `step.${pageStep}`, pageLanguage),
+      ]),
+    )
+    this.element.className = 'step-list'
+    this.element.role = 'list'
+    this.element.append(...this.itemByStep.values())
+    pageLanguage.follow(() => {
+      this.element.ariaLabel = pageLanguage.text('steps.label')
+    })
   }
-  pageLanguage.follow(() => {
-    list.ariaLabel = pageLanguage.text('steps.label')
-  })
-  return list
+
+  mark(currentStep: PageStep): void {
+    for (const [pageStep, item] of this.itemByStep) {
+      item.ariaCurrent = pageStep === currentStep ? 'step' : null
+    }
+  }
 }

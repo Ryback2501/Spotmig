@@ -21,7 +21,8 @@ export class PacedHttpClient implements HttpClient {
   }
 
   private async sendAfterGap(request: HttpRequest): Promise<HttpResponse> {
-    await this.clock.sleep(Math.max(0, this.earliestStart - this.clock.now()))
+    const remainingGap = this.earliestStart - this.clock.now()
+    await this.clock.sleep(Math.min(Math.max(0, remainingGap), this.gapMilliseconds))
     try {
       return await this.httpClient.send(request)
     } finally {

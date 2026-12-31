@@ -56,4 +56,19 @@ describe('AccountIdsReader', () => {
 
     expect(accountClient.requests).toHaveLength(1)
   })
+
+  it.each([
+    ['Demo Source', 'Demo Source'],
+    [null, 'source'],
+  ])('names an account with the display name %j as %s', async (display_name, displayName) => {
+    const accountClient = {
+      send: () => Promise.resolve({ account_id: 'source-account', id: 'source', display_name }),
+    }
+    const tokenStorage = new MemoryTokenStorage('SOURCE', FIRST_TOKENS)
+
+    expect(await new AccountIdsReader(accountClient, tokenStorage).accountProfile()).toEqual({
+      accountIds: { accountId: 'source-account', userId: 'source' },
+      displayName,
+    })
+  })
 })

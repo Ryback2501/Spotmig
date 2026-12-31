@@ -17,7 +17,6 @@ import type { Wait } from '../spotify/stored-wait.ts'
 
 export const SCHEMA_VERSION = 1
 
-const KEY_PREFIX = 'spotmig:'
 const PAGE_NUMBER_LENGTH = 6
 
 export interface StoredRecord<Value> {
@@ -62,17 +61,15 @@ export function requestResult<Result>(request: IDBRequest<Result>): Promise<Resu
   })
 }
 
-function recordKey(name: string, id: string | undefined): string {
-  return id === undefined ? `${KEY_PREFIX}${name}` : `${KEY_PREFIX}${name}:${id}`
-}
-
 export class StoredRecords {
   private readonly objectStore: IDBObjectStore
   private readonly keyRange: typeof IDBKeyRange
+  private readonly keyPrefix: string
 
-  constructor(objectStore: IDBObjectStore, keyRange: typeof IDBKeyRange) {
+  constructor(objectStore: IDBObjectStore, keyRange: typeof IDBKeyRange, keyPrefix: string) {
     this.objectStore = objectStore
     this.keyRange = keyRange
+    this.keyPrefix = keyPrefix
   }
 
   async value<Name extends keyof RecordValues>(
@@ -80,7 +77,7 @@ export class StoredRecords {
     id?: string,
   ): Promise<RecordValues[Name] | null> {
     const record: StoredRecord<RecordValues[Name]> | undefined = await requestResult(
-      this.objectStore.get(recordKey(name, id)),
+      this.objectStore.get(this.recordKey(name, id)),
     )
     return record?.value ?? null
   }
@@ -90,11 +87,11 @@ export class StoredRecords {
     value: RecordValues[Name],
     id?: string,
   ): Promise<void> {
-    return this.put(recordKey(name, id), value)
+    return this.put(this.recordKey(name, id), value)
   }
 
   async delete(name: keyof RecordValues, id?: string): Promise<void> {
-    await requestResult(this.objectStore.delete(recordKey(name, id)))
+    await requestResult(this.objectStore.delete(this.recordKey(name, id)))
   }
 
   async pages<Name extends keyof PageValues>(
@@ -114,11 +111,16 @@ export class StoredRecords {
   ): Promise<void> {
     const pageCount = await requestResult(this.objectStore.count(this.pageRange(name, id)))
     const pageNumber = String(pageCount).padStart(PAGE_NUMBER_LENGTH, '0')
-    await this.put(`${recordKey(name, id)}:${pageNumber}`, page)
+    await this.put(`${this.recordKey(name, id)}:${pageNumber}`, page)
   }
 
   async deletePages(name: keyof PageValues, id: string): Promise<void> {
     await requestResult(this.objectStore.delete(this.pageRange(name, id)))
+  }
+
+  private recordKey(name: string, id: string | undefined): string {
+    const key = `${this.keyPrefix}${name}`
+    return id === undefined ? key : `${key}:${id}`
   }
 
   private async put(key: string, value: unknown): Promise<void> {
@@ -127,7 +129,7 @@ export class StoredRecords {
   }
 
   private pageRange(name: string, id: string | undefined): IDBKeyRange {
-    const firstKey = `${recordKey(name, id)}:`
+    const firstKey = `${this.recordKey(name, id)}:`
     return this.keyRange.bound(firstKey, `${firstKey}\uffff`)
   }
 }

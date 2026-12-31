@@ -1,6 +1,7 @@
 import { requestResult, SCHEMA_VERSION, StoredRecords } from './stored-records.ts'
 
 export const DATABASE_NAME = 'spotmig'
+export const DEMO_DATABASE_NAME = `${DATABASE_NAME}:demo`
 export const OBJECT_STORE_NAME = 'records'
 
 const VERSION_INDEX_NAME = 'schemaVersion'
@@ -36,8 +37,11 @@ export class JobDatabase {
     this.keyRange = keyRange
   }
 
-  static async open({ indexedDB, IDBKeyRange }: IndexedDbEnvironment): Promise<JobDatabase> {
-    const request = indexedDB.open(DATABASE_NAME)
+  static async open(
+    { indexedDB, IDBKeyRange }: IndexedDbEnvironment,
+    databaseName = DATABASE_NAME,
+  ): Promise<JobDatabase> {
+    const request = indexedDB.open(databaseName)
     request.addEventListener('upgradeneeded', () => {
       const objectStore = request.result.createObjectStore(OBJECT_STORE_NAME)
       objectStore.createIndex(VERSION_INDEX_NAME, VERSION_INDEX_NAME)
@@ -49,7 +53,7 @@ export class JobDatabase {
     const objectStore = this.database
       .transaction(OBJECT_STORE_NAME, 'readonly')
       .objectStore(OBJECT_STORE_NAME)
-    return work(new StoredRecords(objectStore, this.keyRange))
+    return work(this.storedRecords(objectStore))
   }
 
   async change(work: RecordsWork<void>): Promise<void> {
@@ -71,6 +75,10 @@ export class JobDatabase {
     this.database.close()
   }
 
+  private storedRecords(objectStore: IDBObjectStore): StoredRecords {
+    return new StoredRecords(objectStore, this.keyRange, `${this.database.name}:`)
+  }
+
   private changeTransaction(): IDBTransaction {
     return this.database.transaction(OBJECT_STORE_NAME, 'readwrite', { durability: 'strict' })
   }
@@ -80,7 +88,7 @@ export class JobDatabase {
       if (await this.hasNewerRecord(transaction)) {
         throw new SavedByNewerVersionError('a newer version of the app saved the job')
       }
-      await work(new StoredRecords(transaction.objectStore(OBJECT_STORE_NAME), this.keyRange))
+      await work(this.storedRecords(transaction.objectStore(OBJECT_STORE_NAME)))
     } catch (error) {
       if (transaction.error !== null) {
         throw transaction.error

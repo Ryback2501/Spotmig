@@ -13,15 +13,17 @@ export interface RawRecord {
 async function openedObjectStore(
   { indexedDB }: IndexedDbEnvironment,
   mode: IDBTransactionMode,
+  databaseName = DATABASE_NAME,
 ): Promise<IDBObjectStore> {
-  const database = await requestResult(indexedDB.open(DATABASE_NAME))
+  const database = await requestResult(indexedDB.open(databaseName))
   return database.transaction(OBJECT_STORE_NAME, mode).objectStore(OBJECT_STORE_NAME)
 }
 
 export async function storedRecords(
   environment: IndexedDbEnvironment,
+  databaseName = DATABASE_NAME,
 ): Promise<readonly RawRecord[]> {
-  const objectStore = await openedObjectStore(environment, 'readonly')
+  const objectStore = await openedObjectStore(environment, 'readonly', databaseName)
   const [keys, records] = await Promise.all([
     requestResult(objectStore.getAllKeys()),
     requestResult<StoredRecord<unknown>[]>(objectStore.getAll()),

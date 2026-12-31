@@ -25,19 +25,22 @@ describe('FakeSpotify reads', () => {
   it('answers who the account is', async () => {
     expect(await answerTo('GET', '/me')).toEqual({
       status: 200,
-      body: { account_id: 'source-account', id: 'source-user' },
+      body: { account_id: 'source-account', id: 'source-user', display_name: 'Source' },
     })
   })
 
   it.each([
-    ['DESTINATION', demoDestination(), 'demo-destination-account', 'destination'],
-    ['another demo account', demoOtherAccount(), 'demo-other-account', 'other'],
-  ])('answers who %s is', async (_name, { accessToken }, accountId, userId) => {
+    ['DESTINATION', demoDestination(), 'destination', 'Demo Destination'],
+    ['another demo account', demoOtherAccount(), 'other', 'Demo Other'],
+  ])('answers who %s is', async (_name, { accessToken }, id, display_name) => {
     const url = 'https://api.spotify.com/v1/me'
 
     const response = await new FakeSpotify(demoAccount()).send({ method: 'GET', url, accessToken })
 
-    expect(response).toEqual({ status: 200, body: { account_id: accountId, id: userId } })
+    expect(response).toEqual({
+      status: 200,
+      body: { account_id: `demo-${id}-account`, id, display_name },
+    })
   })
 
   it('lists the playlists with their version, without their entries', async () => {
