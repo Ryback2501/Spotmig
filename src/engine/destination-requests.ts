@@ -20,6 +20,18 @@ export function additionRequest(playlistId: string, uris: readonly string[]): Sp
   return { method: 'POST', path: `/playlists/${playlistId}/items`, body: { uris } }
 }
 
+export function insertionRequest(
+  playlistId: string,
+  uri: string,
+  position: number,
+): SpotifyRequest {
+  return {
+    method: 'POST',
+    path: `/playlists/${playlistId}/items`,
+    body: { uris: [uri], position },
+  }
+}
+
 export function saveRequest(uris: readonly string[]): SpotifyRequest {
   return { method: 'PUT', path: '/me/library', query: { uris: uris.join(',') } }
 }
