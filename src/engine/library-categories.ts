@@ -50,32 +50,35 @@ function audiobookItem(body: unknown): LibraryItem {
   return itemWithImages(body, 'audiobook', namesIn(body, 'authors'))
 }
 
-function datedEntry(itemName: string, item: (body: unknown) => LibraryItem): EntryReader {
+function datedEntryReader(
+  itemFieldName: string,
+  itemReader: (body: unknown) => LibraryItem,
+): EntryReader {
   return (body, position) => {
-    const itemBody = field(body, itemName)
+    const itemBody = field(body, itemFieldName)
     const addedAt = textField(body, 'added_at')
     return itemBody === null
       ? { position, item: null, skipReason: 'unavailable', addedAt }
-      : { position, item: item(itemBody), skipReason: null, addedAt }
+      : { position, item: itemReader(itemBody), skipReason: null, addedAt }
   }
 }
 
-function undatedEntry(item: (body: unknown) => LibraryItem): EntryReader {
-  return (body, position) => ({ position, item: item(body), skipReason: null, addedAt: null })
+function undatedEntryReader(itemReader: (body: unknown) => LibraryItem): EntryReader {
+  return (body, position) => ({ position, item: itemReader(body), skipReason: null, addedAt: null })
 }
 
 function entriesFrom(
   bodies: readonly unknown[],
   firstPosition: number,
-  entry: EntryReader,
+  entryReader: EntryReader,
 ): readonly CategoryEntry[] {
-  return bodies.map((body, index) => entry(body, firstPosition + index))
+  return bodies.map((body, index) => entryReader(body, firstPosition + index))
 }
 
 function categoryByOffset(
   name: ReadCategoryName,
   path: string,
-  entry: EntryReader,
+  entryReader: EntryReader,
 ): LibraryCategory {
   return {
     name,
@@ -86,7 +89,7 @@ function categoryByOffset(
       query: { limit: String(CATEGORY_LIMIT), offset: start },
     }),
     page: (body, start = '0') => ({
-      entries: entriesFrom(listField(body, 'items'), Number(start), entry),
+      entries: entriesFrom(listField(body, 'items'), Number(start), entryReader),
       nextStart: hasNextPage(body) ? String(Number(start) + CATEGORY_LIMIT) : null,
     }),
   }
@@ -111,7 +114,7 @@ const ARTISTS: LibraryCategory = {
       entries: entriesFrom(
         listField(artists, 'items'),
         earlierEntryCount,
-        undatedEntry(artistItem),
+        undatedEntryReader(artistItem),
       ),
       nextStart: field(cursors, 'after') === null ? null : textField(cursors, 'after'),
     }
@@ -119,19 +122,19 @@ const ARTISTS: LibraryCategory = {
 }
 
 export const LIBRARY_CATEGORIES: readonly LibraryCategory[] = [
-  categoryByOffset('likedSongs', '/me/tracks', datedEntry('track', trackItem)),
-  categoryByOffset('albums', '/me/albums', datedEntry('album', albumItem)),
+  categoryByOffset('likedSongs', '/me/tracks', datedEntryReader('track', trackItem)),
+  categoryByOffset('albums', '/me/albums', datedEntryReader('album', albumItem)),
   ARTISTS,
   {
-    ...categoryByOffset('podcasts', '/me/shows', datedEntry('show', showItem)),
+    ...categoryByOffset('podcasts', '/me/shows', datedEntryReader('show', showItem)),
     canBeUnavailable: true,
   },
   {
-    ...categoryByOffset('episodes', '/me/episodes', datedEntry('episode', episodeItem)),
+    ...categoryByOffset('episodes', '/me/episodes', datedEntryReader('episode', episodeItem)),
     canBeUnavailable: true,
   },
   {
-    ...categoryByOffset('audiobooks', '/me/audiobooks', undatedEntry(audiobookItem)),
+    ...categoryByOffset('audiobooks', '/me/audiobooks', undatedEntryReader(audiobookItem)),
     canBeUnavailable: true,
   },
 ]
