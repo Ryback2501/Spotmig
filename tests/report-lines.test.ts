@@ -84,7 +84,10 @@ describe('sim migrate --report', () => {
       'Road trip: 248 migrated, 2 skipped, 0 failed',
       '    #120 Kitchen Recording: local-file',
       '    #200 (unavailable item): unavailable',
-      ...FAILING_REPORT.slice(5),
+      'Podcasts: 4 migrated, 0 skipped, 1 failed',
+      '    #0 Midnight Highway Radio Hour: not-available-in-destination-country',
+      ...NOTES,
+      RETRY_OFFER,
     ])
   })
 
