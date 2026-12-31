@@ -4,6 +4,7 @@ import type { LikedOrder } from '../../src/engine/library-migration.ts'
 import { checkResumeAs, RESUME_OPTIONS, resumeOptions } from './resume-options.ts'
 import { CHANGE_OPTIONS, type ChangeValues } from './destination-changes.ts'
 import { LIBRARY_OPTIONS, likedOrderFrom } from './library-options.ts'
+import { RETRY_OPTIONS, type RetryOptions, retryOptions } from './retry-options.ts'
 import { selectorFrom } from './request-selector.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
 import type { ResumeOptions } from './simulated-job.ts'
@@ -15,6 +16,7 @@ const MIGRATE_OPTIONS = {
   ...CHANGE_OPTIONS,
   ...LIBRARY_OPTIONS,
   ...RESUME_OPTIONS,
+  ...RETRY_OPTIONS,
   select: { type: 'string', default: 'all' },
   'then-select': { type: 'string' },
   'show-destination': { type: 'string' },
@@ -32,6 +34,7 @@ export interface MigrateOptions {
   readonly changeValues: ChangeValues
   readonly runStops: RunStops
   readonly resumeOptions: ResumeOptions
+  readonly retryOptions: RetryOptions
   readonly editChoice: EditChoice | undefined
   readonly unsavedItemsText: string | undefined
   readonly shownName: string | undefined
@@ -75,6 +78,7 @@ export function migrateOptions(commandLine: readonly string[]): MigrateOptions {
       pauseSelector: pauseAt === undefined ? undefined : selectorFrom(pauseAt, '--pause-at'),
     },
     resumeOptions: { ...resumeOptions(values), resumesAfterUserPause },
+    retryOptions: retryOptions(values),
     editChoice: onEdited === undefined ? undefined : editChoiceFrom(onEdited),
     unsavedItemsText: values['not-in-destination'],
     shownName: values['show-destination'],

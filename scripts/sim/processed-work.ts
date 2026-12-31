@@ -58,3 +58,11 @@ export async function newLines(
   )
   return jobLines(job, await verificationById(newIds, migrationStorage), new Map(newResults))
 }
+
+export async function processedLines(
+  job: MigrationJob,
+  migrationStorage: MigrationStorage,
+): Promise<readonly string[]> {
+  const { playlistIds, resultByCategory: results } = await processedWork(job, migrationStorage)
+  return jobLines(job, await verificationById(playlistIds, migrationStorage), results)
+}

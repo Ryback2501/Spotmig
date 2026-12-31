@@ -13,6 +13,7 @@ import { unsavedUrisFrom } from './library-options.ts'
 import { destinationLines, libraryLines } from './migrate-report.ts'
 import { type MigrateOptions, migrateOptions } from './migrate-options.ts'
 import { closingLines } from './closing-lines.ts'
+import { refuseItem } from './retry-options.ts'
 import { selectionFrom } from './selection-option.ts'
 import { SimulatedJob } from './simulated-job.ts'
 import { SimulatedMigration } from './simulated-migration.ts'
@@ -44,15 +45,19 @@ function changeWhileInterrupted(
 function prepareDestination(
   fakeSpotify: FakeSpotify,
   jobs: readonly MigrationJob[],
-  { changeValues, unsavedItemsText }: MigrateOptions,
+  { changeValues, unsavedItemsText, retryOptions }: MigrateOptions,
 ): void {
   const changes = destinationChanges(changeValues, copiedPlaylists(jobs))
   for (const { playlistName, entriesChange } of changes) {
     fakeSpotify.changeBeforeReadBack(playlistName, entriesChange)
   }
+  const categories = jobs.flatMap((job) => job.categories)
   if (unsavedItemsText !== undefined) {
-    const categories = jobs.flatMap((job) => job.categories)
     fakeSpotify.leaveUnsaved(unsavedUrisFrom(unsavedItemsText, categories))
+  }
+  const { refusedItemText } = retryOptions
+  if (refusedItemText !== undefined) {
+    refuseItem(refusedItemText, { playlists: copiedPlaylists(jobs), categories }, fakeSpotify)
   }
 }
 
@@ -83,7 +88,7 @@ async function migrate(
   options: MigrateOptions,
   { run, simulatedJob }: MigrationRun,
 ): Promise<JobOutcome> {
-  const { selections, likedOrder, editChoice, shownName } = options
+  const { selections, likedOrder, editChoice, retryOptions, shownName } = options
   const { spotify, print } = run
   const { fakeSpotify } = spotify
   const jobs = selections.map((text) =>
@@ -93,6 +98,7 @@ async function migrate(
   const simulatedMigration = new SimulatedMigration(run, simulatedJob, {
     likedOrder,
     editChoice,
+    retryOptions,
     changeWhileInterrupted: changeWhileInterrupted(jobs, options, run),
   })
   const outcome = await simulatedMigration.run(jobs)
