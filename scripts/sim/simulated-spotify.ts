@@ -1,5 +1,6 @@
 import { demoAccount } from '../../src/fake/demo-account.ts'
 import { FakeSpotify } from '../../src/fake/fake-spotify.ts'
+import type { Clock } from '../../src/spotify/clock.ts'
 import type { HttpClient } from '../../src/spotify/http-client.ts'
 import { PacedHttpClient } from '../../src/spotify/paced-http-client.ts'
 import { LoggingHttpClient } from './logging-http-client.ts'
@@ -10,9 +11,10 @@ const REQUEST_GAP_MILLISECONDS = 100
 
 export type Print = (line: string) => void
 
-interface SimulatedSpotify {
+export interface SimulatedSpotify {
   readonly fakeSpotify: FakeSpotify
   readonly httpClient: HttpClient
+  readonly clock: Clock
 }
 
 function demoSpotify(options: ReadingOptions): FakeSpotify {
@@ -36,5 +38,6 @@ export function simulatedSpotify(options: ReadingOptions, print: Print): Simulat
   return {
     fakeSpotify,
     httpClient: new PacedHttpClient(httpClient, clock, REQUEST_GAP_MILLISECONDS),
+    clock,
   }
 }

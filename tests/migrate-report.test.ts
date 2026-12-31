@@ -22,7 +22,9 @@ it('shows every DESTINATION playlist with the same name', () => {
 it('prints no verification line for a playlist with nothing to copy', () => {
   const playlist = playlistToCopy('Unavailable', [unavailableEntry(0)])
 
-  expect(jobLines([playlist], new Map([['Unavailable', null]]))).toEqual([
+  const job = { playlists: [playlist], categories: [] }
+
+  expect(jobLines(job, new Map([['Unavailable', null]]), new Map())).toEqual([
     'Unavailable: 0 entries copied, 1 skipped',
   ])
 })
