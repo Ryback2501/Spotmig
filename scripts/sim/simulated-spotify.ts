@@ -58,7 +58,13 @@ export function simulatedSpotify(
   }
 }
 
-export function engineHttpClient({ spotify, jobStorage }: SimulatedRun): HttpClient {
-  const { httpClient, clock } = spotify
-  return new RetryingHttpClient(httpClient, new StoredWait(clock, jobStorage), seededRandom())
+export function engineHttpClient(
+  { spotify, jobStorage }: SimulatedRun,
+  waitClock = spotify.clock,
+): HttpClient {
+  return new RetryingHttpClient(
+    spotify.httpClient,
+    new StoredWait(waitClock, jobStorage),
+    seededRandom(),
+  )
 }

@@ -30,7 +30,9 @@ it needs no account. Its commands:
 - `snapshot` reads the demo library and lists its playlists and library categories. `--show "<playlist>"` prints every entry of
   one playlist, and `--log-requests` prints each request. `--change-during-read "<playlist>"` changes a
   playlist while it is read, as many times as `--changes <n>` says (once by default).
-  `--interrupt-at <n>` stops after the n-th request and continues with a fresh engine.
+  `--interrupt-at <n>` stops after the n-th request and continues with a fresh engine, and
+  `--interrupt-during-wait` does the same halfway through the first wait. `--resume-after <s>` resumes a
+  paused snapshot that many simulated seconds later, and is refused before the time Spotify gave.
   `--unavailable <podcasts|episodes|audiobooks>:<403|404>` makes Spotify refuse one category, and
   `--export <file>` writes the whole snapshot as JSON, replacing the file if it exists.
 - `plan` prints what a migration would copy and skip, how many requests it would need, and which playlist

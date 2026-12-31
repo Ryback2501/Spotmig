@@ -8,8 +8,16 @@ import { demoAccount } from '../../src/fake/demo-account.ts'
 import type { HttpClient } from '../../src/spotify/http-client.ts'
 import { SourceClient } from '../../src/spotify/source-client.ts'
 import { MemorySnapshotStorage } from '../../src/storage/memory-snapshot-storage.ts'
+import { InterruptingClock } from './interrupting-clock.ts'
 import { InterruptingHttpClient, SimulatedInterruption } from './interrupting-http-client.ts'
 import { engineHttpClient, type SimulatedRun } from './simulated-spotify.ts'
+
+export interface Interruptions {
+  readonly lastRequestNumber: number
+  readonly isDuringWait: boolean
+}
+
+const NO_INTERRUPTIONS: Interruptions = { lastRequestNumber: Infinity, isDuringWait: false }
 
 export class SimulatedSnapshot {
   private readonly simulatedRun: SimulatedRun
@@ -19,16 +27,15 @@ export class SimulatedSnapshot {
     this.simulatedRun = simulatedRun
   }
 
-  async take(lastRequestNumber = Infinity): Promise<JobOutcome> {
-    const httpClient = this.freshHttpClient()
+  async take(interruptions = NO_INTERRUPTIONS): Promise<JobOutcome> {
     try {
-      return await this.takeWith(new InterruptingHttpClient(httpClient, lastRequestNumber))
+      return await this.takeWith(this.interruptedHttpClient(interruptions))
     } catch (error) {
       if (!(error instanceof SimulatedInterruption)) {
         throw error
       }
       this.simulatedRun.print(`${error.message}: a fresh engine continues`)
-      return this.takeWith(this.freshHttpClient())
+      return this.takeWith(engineHttpClient(this.simulatedRun))
     }
   }
 
@@ -36,8 +43,11 @@ export class SimulatedSnapshot {
     return sourceSnapshot(this.snapshotStorage)
   }
 
-  private freshHttpClient(): HttpClient {
-    return engineHttpClient(this.simulatedRun)
+  private interruptedHttpClient({ lastRequestNumber, isDuringWait }: Interruptions): HttpClient {
+    const { clock } = this.simulatedRun.spotify
+    const waitClock = isDuringWait ? new InterruptingClock(clock) : clock
+    const httpClient = engineHttpClient(this.simulatedRun, waitClock)
+    return new InterruptingHttpClient(httpClient, lastRequestNumber)
   }
 
   private takeWith(httpClient: HttpClient): Promise<JobOutcome> {
