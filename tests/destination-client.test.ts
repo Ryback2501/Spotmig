@@ -58,4 +58,13 @@ describe('DestinationClient', () => {
     await expect(response).rejects.toMatchObject({ name: 'SpotifyRequestError', status: 403 })
     await expect(response).rejects.toThrow(/POST \/me\/playlists.*403/)
   })
+
+  it('says that DESTINATION was refused, and with which response', async () => {
+    const response = clientAnswering(403).send({ method: 'POST', path: '/me/playlists' })
+
+    await expect(response).rejects.toMatchObject({
+      role: 'DESTINATION',
+      response: { status: 403, body: { id: 'new-playlist' } },
+    })
+  })
 })
