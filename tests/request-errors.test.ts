@@ -190,7 +190,6 @@ describe('sim snapshot --inject', () => {
   it.each([
     ['403:1', 1, 'State: paused-forbidden (SOURCE)'],
     ['400:4', 4, 'State: paused-error (400)'],
-    ['401:2', 2, 'State: paused-error (401)'],
   ])('pauses at once with %s', async (error, requestCount, state) => {
     const lines = await linesOf('snapshot', '--inject', error, '--log-requests')
 

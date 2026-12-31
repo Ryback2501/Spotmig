@@ -22,11 +22,15 @@ export function loggedRequests(lines: readonly string[]): readonly LoggedRequest
 }
 
 export function printedLines(lines: readonly string[]): readonly string[] {
-  return lines.filter((line) => !line.startsWith('#'))
+  return lines.filter((line) => !/^(?:#|refresh )/.test(line))
 }
 
 export function sentTimes(lines: readonly string[], requestNumber: number): readonly number[] {
   return loggedRequests(lines)
     .filter(({ number }) => number === requestNumber)
     .map(({ sentAt }) => sentAt)
+}
+
+export function refreshLines(lines: readonly string[]): readonly string[] {
+  return lines.filter((line) => line.startsWith('refresh '))
 }
