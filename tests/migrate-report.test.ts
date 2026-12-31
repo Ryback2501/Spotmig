@@ -5,6 +5,14 @@ import type { PlaylistItem } from '../src/engine/snapshot-storage.ts'
 import { playlistToCopy, unavailableEntry } from './small-snapshot.ts'
 import { playlistOf, trackEntry } from './small-source.ts'
 
+const SONG: PlaylistItem = {
+  uri: 'spotify:track:song',
+  type: 'track',
+  name: 'Song',
+  artists: ['Ana', 'Northbound'],
+  coverUrl: null,
+}
+
 it('shows every DESTINATION playlist with the same name', () => {
   const playlists = [
     playlistOf({ name: 'Mix', entries: [trackEntry('a')] }),
@@ -29,15 +37,46 @@ it('prints no verification line for a playlist with nothing to copy', () => {
   ])
 })
 
+it.each([
+  [
+    'waits for a choice',
+    { status: 'edited-in-destination', expectedCount: 1, foundCount: 2 } as const,
+    'Mix: 1 entries copied, 1 skipped',
+  ],
+  [
+    'is left as it is',
+    {
+      status: 'left-edited',
+      expectedCount: 1,
+      foundCount: 2,
+      failedEntries: [
+        { position: 2, reason: 'edited-in-destination', item: { ...SONG, name: 'Last song' } },
+      ],
+    } as const,
+    'Mix: 1 entries copied, 1 skipped, 1 failed',
+  ],
+  [
+    'is left as it is after every entry was confirmed',
+    { status: 'left-edited', expectedCount: 2, foundCount: 3, failedEntries: [] } as const,
+    'Mix: 2 entries copied, 1 skipped, 0 failed',
+  ],
+])('counts what was copied to an edited playlist that %s', (_state, verification, countsLine) => {
+  const entries = [
+    { position: 0, item: SONG, skipReason: null },
+    unavailableEntry(1),
+    { position: 2, item: SONG, skipReason: null },
+  ]
+  const job = { playlists: [playlistToCopy('Mix', entries)], categories: [] }
+  const { expectedCount, foundCount } = verification
+
+  expect(jobLines(job, new Map([['Mix', verification]]), new Map())).toEqual([
+    countsLine,
+    `Mix: edited-in-destination (expected ${expectedCount}, found ${foundCount})`,
+  ])
+})
+
 it('shows a missing item and an item with no artists among the differences', () => {
-  const song: PlaylistItem = {
-    uri: 'spotify:track:song',
-    type: 'track',
-    name: 'Song',
-    artists: ['Ana', 'Northbound'],
-    coverUrl: null,
-  }
-  const talk: PlaylistItem = { ...song, type: 'episode', name: 'Talk', artists: [] }
+  const talk: PlaylistItem = { ...SONG, type: 'episode', name: 'Talk', artists: [] }
   const reason = 'differs-in-destination'
 
   const lines = verificationLines('Mix', {
@@ -45,8 +84,8 @@ it('shows a missing item and an item with no artists among the differences', () 
     matchCount: 4,
     regionalCount: 1,
     failedEntries: [
-      { position: 2, reason, expectedItem: song, foundItem: null },
-      { position: 7, reason, expectedItem: talk, foundItem: song },
+      { position: 2, reason, expectedItem: SONG, foundItem: null },
+      { position: 7, reason, expectedItem: talk, foundItem: SONG },
     ],
   })
 

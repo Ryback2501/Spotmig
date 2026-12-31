@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { PlaylistMigration } from '../src/engine/playlist-migration.ts'
 import type { SnapshotPlaylist } from '../src/engine/snapshot-playlists.ts'
 import { sourceSnapshot, takeSourceSnapshot } from '../src/engine/source-snapshot.ts'
 import { demoDestination } from '../src/fake/demo-destination.ts'
 import type { FakeAccount, FakeEntry, FakePlaylist } from '../src/fake/fake-account.ts'
 import { FakeSpotify } from '../src/fake/fake-spotify.ts'
-import { DestinationClient } from '../src/spotify/destination-client.ts'
 import type { HttpClient, HttpRequest, HttpResponse } from '../src/spotify/http-client.ts'
 import { SourceClient } from '../src/spotify/source-client.ts'
-import { MemoryMigrationStorage } from '../src/storage/memory-migration-storage.ts'
 import { MemorySnapshotStorage } from '../src/storage/memory-snapshot-storage.ts'
 import { accountIdsOf } from './account-parts.ts'
+import { migrationParts } from './migration-parts.ts'
 import { playlistNamed } from './small-snapshot.ts'
 import { playlistOf, sourceWith, trackEntry } from './small-source.ts'
 import { withToken } from './with-token.ts'
@@ -71,9 +69,9 @@ async function preparedMigration(
   )
   const { playlists } = await sourceSnapshot(snapshotStorage)
   const httpClient = new RecordingHttpClient(fakeSpotify)
-  const migrationStorage = new MemoryMigrationStorage()
-  const destinationClient = new DestinationClient(withToken(httpClient, destination.accessToken))
-  const migration = new PlaylistMigration(destinationClient, migrationStorage)
+  const { migrationStorage, playlistMigration: migration } = migrationParts(
+    withToken(httpClient, destination.accessToken),
+  )
   return { playlists, fakeSpotify, httpClient, migrationStorage, migration }
 }
 
@@ -229,8 +227,8 @@ describe('PlaylistMigration storage', () => {
           ? Promise.resolve({ status: 500, body: {} })
           : fakeSpotify.send(request),
     }
-    const migration = new PlaylistMigration(
-      new DestinationClient(withToken(refusingHttpClient, destination.accessToken)),
+    const { playlistMigration: migration } = migrationParts(
+      withToken(refusingHttpClient, destination.accessToken),
       migrationStorage,
     )
 
@@ -248,8 +246,8 @@ describe('PlaylistMigration storage', () => {
           ? Promise.resolve({ status: 500, body: {} })
           : fakeSpotify.send(request),
     }
-    const migration = new PlaylistMigration(
-      new DestinationClient(withToken(refusingHttpClient, demoDestination().accessToken)),
+    const { playlistMigration: migration } = migrationParts(
+      withToken(refusingHttpClient, demoDestination().accessToken),
       migrationStorage,
     )
 
@@ -349,8 +347,8 @@ describe('PlaylistMigration verification', () => {
           ? Promise.resolve({ status: 500, body: {} })
           : fakeSpotify.send(request),
     }
-    const migration = new PlaylistMigration(
-      new DestinationClient(withToken(refusingHttpClient, demoDestination().accessToken)),
+    const { playlistMigration: migration } = migrationParts(
+      withToken(refusingHttpClient, demoDestination().accessToken),
       migrationStorage,
     )
 
@@ -396,5 +394,53 @@ describe('PlaylistMigration later runs', () => {
     await migration.run([CHANGING_PLAYLIST])
 
     expect(httpClient.requests).toEqual([])
+  })
+})
+
+describe('PlaylistMigration resuming a copy', () => {
+  it('goes on with the copy it had created, and verifies it', async () => {
+    const { playlists, fakeSpotify, httpClient, migrationStorage, migration } =
+      await preparedMigration([namedPlaylist('Rock', { entries: ['a', 'b'].map(trackEntry) })])
+    const refusingHttpClient: HttpClient = {
+      send: (request) =>
+        request.url.endsWith('/items')
+          ? Promise.resolve({ status: 403, body: {} })
+          : fakeSpotify.send(request),
+    }
+    const { playlistMigration: refusedMigration } = migrationParts(
+      withToken(refusingHttpClient, demoDestination().accessToken),
+      migrationStorage,
+    )
+    await expect(refusedMigration.run(playlists)).rejects.toThrow(/items.*403/)
+
+    await migration.run(playlists)
+
+    expect(httpClient.sentLines()).not.toContain('POST /me/playlists')
+    expect(fakeSpotify.destinationPlaylists()).toMatchObject([
+      { name: 'Rock', entries: [{ item: { name: 'a' } }, { item: { name: 'b' } }] },
+    ])
+    expect(await migrationStorage.playlistVerification('Rock')).toMatchObject({ matchCount: 2 })
+  })
+
+  it('stores that the copy was edited, adds nothing, and copies the next playlist', async () => {
+    const { playlists, fakeSpotify, migrationStorage, migration } = await preparedMigration([
+      namedPlaylist('Rock'),
+      namedPlaylist('Jazz', { entries: ['a', 'b'].map(trackEntry) }),
+    ])
+    await migration.run(playlists.slice(1))
+    const copyId = (await migrationStorage.destinationPlaylistId('Jazz')) ?? ''
+    await migrationStorage.forgetPlaylistCopy('Jazz')
+    await migrationStorage.saveDestinationPlaylistId('Jazz', copyId)
+    await migrationStorage.saveAdditionProgress('Jazz', { confirmedCount: 1, pendingUris: [] })
+
+    await migration.run(playlists)
+
+    expect(await migrationStorage.playlistVerification('Jazz')).toEqual({
+      status: 'edited-in-destination',
+      expectedCount: 1,
+      foundCount: 2,
+    })
+    expect(fakeSpotify.destinationPlaylists().map(({ name }) => name)).toEqual(['Jazz', 'Rock'])
+    expect(await migrationStorage.processedPlaylistIds()).toEqual(['Jazz', 'Rock'])
   })
 })

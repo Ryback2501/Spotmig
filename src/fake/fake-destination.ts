@@ -35,6 +35,14 @@ export class FakeDestination {
     this.pendingChanges.set(playlistName, [...earlierChanges, entriesChange])
   }
 
+  edit(playlistName: string, entriesChange: EntriesChange): void {
+    const playlist = this.currentPlaylists.findLast(({ name }) => name === playlistName)
+    if (playlist === undefined) {
+      throw new Error(`DESTINATION has no playlist called "${playlistName}"`)
+    }
+    this.replaceEntries(playlist, entriesChange(playlist.entries))
+  }
+
   response({ method, body }: HttpRequest, path: string, url: URL): HttpResponse {
     if (method === 'GET' && path === '/me') {
       return accountResponse(this.account)

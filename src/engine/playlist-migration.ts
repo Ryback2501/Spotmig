@@ -6,6 +6,7 @@ import { ADDED_ENTRIES_LIMIT, additionRequest, creationRequest } from './destina
 import type { MigrationStorage } from './migration-storage.ts'
 import { entryPageRequest, playlistPageRequest } from './playlist-requests.ts'
 import { entryPage, playlistPage } from './playlist-responses.ts'
+import type { PlaylistAddition } from './playlist-addition.ts'
 import { playlistVerification } from './playlist-verification.ts'
 import { migratableEntries } from './snapshot-entries.ts'
 import type { PlaylistToCopy, SnapshotPlaylist } from './snapshot-playlists.ts'
@@ -14,10 +15,16 @@ import type { Page, PlaylistEntry } from './snapshot-storage.ts'
 export class PlaylistMigration {
   private readonly destinationClient: DestinationClient
   private readonly migrationStorage: MigrationStorage
+  private readonly playlistAddition: PlaylistAddition | undefined
 
-  constructor(destinationClient: DestinationClient, migrationStorage: MigrationStorage) {
+  constructor(
+    destinationClient: DestinationClient,
+    migrationStorage: MigrationStorage,
+    playlistAddition?: PlaylistAddition,
+  ) {
     this.destinationClient = destinationClient
     this.migrationStorage = migrationStorage
+    this.playlistAddition = playlistAddition
   }
 
   async run(playlists: readonly SnapshotPlaylist[]): Promise<void> {
@@ -34,6 +41,10 @@ export class PlaylistMigration {
   }
 
   private async copy({ playlist, entries }: PlaylistToCopy): Promise<void> {
+    const storedId = await this.migrationStorage.destinationPlaylistId(playlist.id)
+    if (this.playlistAddition !== undefined && storedId !== null) {
+      throw new Error('not implemented: resuming a copy')
+    }
     await this.readExistingPlaylistIds()
     const createdPlaylist = await this.destinationClient.send(creationRequest(playlist))
     const destinationPlaylistId = textField(createdPlaylist, 'id')

@@ -32,9 +32,11 @@ export function verificationLines(
   playlistName: string,
   verification: PlaylistVerification,
 ): readonly string[] {
-  if (verification.status === 'edited-in-destination') {
-    const { status, expectedCount, foundCount } = verification
-    return [`${playlistName}: ${status} (expected ${expectedCount}, found ${foundCount})`]
+  if (verification.status !== 'compared') {
+    const { expectedCount, foundCount } = verification
+    return [
+      `${playlistName}: edited-in-destination (expected ${expectedCount}, found ${foundCount})`,
+    ]
   }
   const { matchCount, regionalCount, failedEntries } = verification
   const differenceCount = failedEntries.length

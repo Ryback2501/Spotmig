@@ -177,4 +177,16 @@ describe('FakeSpotify reading a playlist of DESTINATION back', () => {
     })
     expect(secondResponse).toEqual(firstResponse)
   })
+
+  it('keeps a change for later when only the total and the last items are read', async () => {
+    const fakeSpotify = smallSpotify()
+    fakeSpotify.changeBeforeReadBack('Mix', (entries) => entries.slice(1))
+    const path = await newPlaylistPath(fakeSpotify, 'Mix', uris)
+
+    const totalResponse = await send(fakeSpotify, ['GET', `${path}?offset=3&fields=total,items`])
+    const readBackResponse = await send(fakeSpotify, ['GET', path])
+
+    expect(totalResponse.body).toEqual({ total: 3, items: [] })
+    expect(readBackResponse.body).toMatchObject({ total: 2 })
+  })
 })

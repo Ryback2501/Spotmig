@@ -9,6 +9,12 @@ export interface FailedEntry {
   readonly foundItem: PlaylistItem | null
 }
 
+export interface UncopiedEntry {
+  readonly position: number
+  readonly reason: 'edited-in-destination'
+  readonly item: PlaylistItem
+}
+
 export type PlaylistVerification =
   | {
       readonly status: 'compared'
@@ -20,6 +26,12 @@ export type PlaylistVerification =
       readonly status: 'edited-in-destination'
       readonly expectedCount: number
       readonly foundCount: number
+    }
+  | {
+      readonly status: 'left-edited'
+      readonly expectedCount: number
+      readonly foundCount: number
+      readonly failedEntries: readonly UncopiedEntry[]
     }
 
 type EntryComparison = 'match' | 'regional' | FailedEntry

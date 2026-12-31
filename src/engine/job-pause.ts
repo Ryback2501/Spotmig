@@ -13,6 +13,7 @@ export type JobPause =
   | { readonly state: 'paused-connection' }
   | { readonly state: 'paused-forbidden' | 'sign-in-needed'; readonly role: Role }
   | { readonly state: 'paused-error'; readonly status: number }
+  | { readonly state: 'waiting-for-choice'; readonly playlistName: string }
 
 function rateLimitPause(response: HttpResponse, now: number): JobPause {
   const state = saysQuotaExhausted(response) ? 'quota-exhausted' : 'paused-rate-limit'

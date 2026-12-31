@@ -11,6 +11,7 @@ type WriteKind = keyof typeof WRITE_TARGETS
 export interface RequestSelector {
   readonly kind: WriteKind | 'any'
   readonly number: number
+  readonly playlistName?: string
 }
 
 function isKind(kind: RequestSelector['kind'], { method, url }: HttpRequest): boolean {
