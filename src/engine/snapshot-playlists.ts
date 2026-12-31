@@ -6,12 +6,14 @@ import type {
   SourceAccount,
 } from './snapshot-storage.ts'
 
+export interface PlaylistToCopy {
+  readonly kind: 'to-copy'
+  readonly playlist: Playlist
+  readonly entries: readonly PlaylistEntry[]
+}
+
 export type SnapshotPlaylist =
-  | {
-      readonly kind: 'to-copy'
-      readonly playlist: Playlist
-      readonly entries: readonly PlaylistEntry[]
-    }
+  | PlaylistToCopy
   | { readonly kind: 'to-follow'; readonly playlist: Playlist }
   | { readonly kind: 'skipped'; readonly playlist: Playlist; readonly reason: PlaylistSkipReason }
 

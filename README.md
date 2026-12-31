@@ -33,6 +33,12 @@ it needs no account. Its commands:
   `--interrupt-at <n>` stops after the n-th request and continues with a fresh engine.
   `--unavailable <podcasts|episodes|audiobooks>:<403|404>` makes Spotify refuse one category, and
   `--export <file>` writes the whole snapshot as JSON, replacing the file if it exists.
+- `plan` prints what a migration would copy and skip, how many requests it would need, and which playlist
+  to try first, without writing anything. `--select <list>` chooses what to migrate: `playlists`,
+  `playlists:"<name>"`, `liked`, `albums`, `artists`, `followed`, `podcasts`, `episodes`, `audiobooks`,
+  `library` (everything except playlists), `all` (the default) or `none`, separated by commas. A
+  playlist name that contains a comma needs its quotes: `--select 'playlists:"Rock, pop"'`.
+  `--log-requests`, `--change-during-read`, `--changes` and `--unavailable` work as in `snapshot`.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
 
 The code has no comments: names, types and small functions explain it, and any other reasoning goes in
