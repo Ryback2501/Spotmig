@@ -15,7 +15,7 @@ import { inSourceOrder, migratableCount, type SnapshotEntry } from './snapshot-e
 import type { PlaylistToCopy, SnapshotPlaylist } from './snapshot-playlists.ts'
 import type { EntrySkipReason, PlaylistSkipReason } from './snapshot-storage.ts'
 import type { CategoryName } from './source-snapshot.ts'
-import { isStepProcessed } from './step-figures.ts'
+import { storedStep } from './step-figures.ts'
 
 type FailedEntry = RefusedEntry | DifferingEntry | UncopiedEntry | FailedItem
 
@@ -148,11 +148,9 @@ async function endedJob(
   { playlists, categories }: MigrationJob,
   migrationStorage: MigrationStorage,
 ): Promise<MigrationJob> {
-  const steps = await migrationStorage.jobSteps()
-  const areProcessed = await Promise.all(
-    steps.map((step) => isStepProcessed(step, migrationStorage)),
-  )
-  const unprocessedStep = steps.find((_step, index) => !areProcessed[index])
+  const savedSteps = await migrationStorage.jobSteps()
+  const steps = await Promise.all(savedSteps.map((step) => storedStep(step, migrationStorage)))
+  const unprocessedStep = steps.find(({ isProcessed }) => !isProcessed)
   if (unprocessedStep !== undefined) {
     throw new Error(`the job has not ended: "${unprocessedStep.container.name}" is not processed`)
   }

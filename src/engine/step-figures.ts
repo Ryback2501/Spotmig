@@ -81,20 +81,16 @@ function stepCounts(
   }
 }
 
-export async function isStepProcessed(
+export async function storedStep(
   step: JobStep,
   migrationStorage: MigrationStorage,
-): Promise<boolean> {
-  const { isProcessed } = await stepCounts(step, migrationStorage)
-  return isProcessed
-}
-
-export async function storedFigures(
-  step: JobStep,
-  migrationStorage: MigrationStorage,
-): Promise<Figures> {
+): Promise<JobStep> {
   const { totalCount } = step.figures
   const { migratedCount, failedCount, isProcessed } = await stepCounts(step, migrationStorage)
   const skippedCount = isProcessed ? totalCount - step.migratableCount : 0
-  return { migratedCount, skippedCount, failedCount, totalCount }
+  return {
+    ...step,
+    figures: { migratedCount, skippedCount, failedCount, totalCount },
+    isProcessed,
+  }
 }
