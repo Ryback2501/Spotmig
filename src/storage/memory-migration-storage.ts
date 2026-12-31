@@ -1,5 +1,6 @@
+import type { AdditionProgress } from '../engine/addition-progress.ts'
 import type { CategoryResult } from '../engine/category-result.ts'
-import type { AdditionProgress, MigrationStorage } from '../engine/migration-storage.ts'
+import type { MigrationStorage } from '../engine/migration-storage.ts'
 import type { PlaylistVerification } from '../engine/playlist-verification.ts'
 import type { CategoryName } from '../engine/source-snapshot.ts'
 

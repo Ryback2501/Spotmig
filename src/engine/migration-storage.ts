@@ -1,11 +1,7 @@
+import type { AdditionProgress } from './addition-progress.ts'
 import type { CategoryResult } from './category-result.ts'
 import type { PlaylistVerification } from './playlist-verification.ts'
 import type { CategoryName } from './source-snapshot.ts'
-
-export interface AdditionProgress {
-  readonly confirmedCount: number
-  readonly pendingUris: readonly string[]
-}
 
 export interface MigrationStorage {
   existingPlaylistIds(): Promise<readonly string[] | null>
