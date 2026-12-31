@@ -3,16 +3,14 @@ import { JobEngine } from './engine/job-engine.ts'
 import type { ProgressListener } from './engine/progress-update.ts'
 import { SnapshotJob } from './engine/snapshot-job.ts'
 import { SnapshotProgress } from './engine/snapshot-progress.ts'
-import { type DemoProblem, DemoSpotify } from './fake/demo-spotify.ts'
+import { DEMO_CLIENT_ID, type DemoProblem, DemoSpotify } from './fake/demo-spotify.ts'
 import { SystemClock } from './spotify/system-clock.ts'
 import { IndexedDbJobStorage } from './storage/indexed-db-job-storage.ts'
 import { IndexedDbSnapshotStorage } from './storage/indexed-db-snapshot-storage.ts'
 import type { JobDatabase } from './storage/job-database.ts'
 import { MemoryTokenStorage } from './storage/memory-token-storage.ts'
 
-const DEMO_CLIENT_ID = 'demo-client-id'
-
-export class DemoJob {
+export class DemoEngine {
   readonly accountConnections: AccountConnections
   readonly snapshotJob: SnapshotJob
 

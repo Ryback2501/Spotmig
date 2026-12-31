@@ -20,7 +20,7 @@ import { type JobProgress, rateLimitListener, ReportedJob } from './reported-job
 
 const REQUEST_GAP_MILLISECONDS = 100
 
-export interface JobEngineParts {
+interface JobEngineDependencies {
   readonly httpClient: HttpClient
   readonly formClient: FormClient
   readonly clientId: string
@@ -35,14 +35,14 @@ export class JobEngine {
   readonly accountIdsReaderByRole: Readonly<Record<Role, AccountIdsReader>>
   readonly reportedJob: ReportedJob
 
-  constructor(parts: JobEngineParts, jobProgress: JobProgress) {
-    const { clock, jobStorage, tokenStorageByRole } = parts
-    const httpClient = new PacedHttpClient(parts.httpClient, clock, REQUEST_GAP_MILLISECONDS)
+  constructor(dependencies: JobEngineDependencies, jobProgress: JobProgress) {
+    const { clock, jobStorage, tokenStorageByRole } = dependencies
+    const httpClient = new PacedHttpClient(dependencies.httpClient, clock, REQUEST_GAP_MILLISECONDS)
     const storedWait = new StoredWait(clock, jobStorage, rateLimitListener(jobProgress))
-    const pacedParts = { ...parts, httpClient }
-    this.sourceClient = new SourceClient(accountHttpClient('SOURCE', pacedParts, storedWait))
+    const pacedDependencies = { ...dependencies, httpClient }
+    this.sourceClient = new SourceClient(accountHttpClient('SOURCE', pacedDependencies, storedWait))
     const destinationClient = new DestinationClient(
-      accountHttpClient('DESTINATION', pacedParts, storedWait),
+      accountHttpClient('DESTINATION', pacedDependencies, storedWait),
     )
     this.accountIdsReaderByRole = {
       SOURCE: new AccountIdsReader(this.sourceClient, tokenStorageByRole.SOURCE),
@@ -55,7 +55,7 @@ export class JobEngine {
 
 function accountHttpClient(
   role: Role,
-  { httpClient, formClient, clientId, clock, random, tokenStorageByRole }: JobEngineParts,
+  { httpClient, formClient, clientId, clock, random, tokenStorageByRole }: JobEngineDependencies,
   storedWait: StoredWait,
 ): AccountHttpClient {
   const tokenRefresh = new TokenRefresh(

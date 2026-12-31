@@ -5,7 +5,7 @@ import { ProgressBar } from './progress-bar.ts'
 import { screenPanel } from './screen-panel.ts'
 import { snapshotRow } from './snapshot-row.ts'
 
-export interface SnapshotActions {
+interface SnapshotActions {
   openReview(): void
   download(): void
 }

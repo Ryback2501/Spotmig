@@ -4,7 +4,7 @@ import { JobEngine } from '../src/engine/job-engine.ts'
 import type { ProgressUpdate } from '../src/engine/progress-update.ts'
 import { SnapshotJob } from '../src/engine/snapshot-job.ts'
 import { SnapshotProgress } from '../src/engine/snapshot-progress.ts'
-import { type DemoProblem, DemoSpotify } from '../src/fake/demo-spotify.ts'
+import { DEMO_CLIENT_ID, type DemoProblem, DemoSpotify } from '../src/fake/demo-spotify.ts'
 import { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
 import { MemorySnapshotStorage } from '../src/storage/memory-snapshot-storage.ts'
 import { MemoryTokenStorage } from '../src/storage/memory-token-storage.ts'
@@ -23,7 +23,7 @@ export function demoParts(problem: DemoProblem | null = null) {
     {
       httpClient: demoSpotify.httpClient,
       formClient: demoSpotify.formClient,
-      clientId: 'demo-client-id',
+      clientId: DEMO_CLIENT_ID,
       clock,
       random: () => 0.5,
       tokenStorageByRole,

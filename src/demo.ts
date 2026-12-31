@@ -1,4 +1,4 @@
-import { DemoJob } from './demo-job.ts'
+import { DemoEngine } from './demo-engine.ts'
 import { snapshotFileName, snapshotFileText } from './engine/snapshot-file.ts'
 import type { DemoProblem } from './fake/demo-spotify.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
@@ -16,7 +16,7 @@ export async function startDemo(
 ): Promise<void> {
   const jobDatabase = await JobDatabase.open(window, DEMO_DATABASE_NAME)
   await jobDatabase.discardJob()
-  const { accountConnections, snapshotJob } = new DemoJob(jobDatabase, problem, (update) => {
+  const { accountConnections, snapshotJob } = new DemoEngine(jobDatabase, problem, (update) => {
     if (update.phase === 'snapshot') {
       snapshotScreen.showUpdate(update)
     }

@@ -11,6 +11,7 @@ import { FakeTokenEndpoint } from './fake-token-endpoint.ts'
 import { FakeTokens } from './fake-tokens.ts'
 import { TokenCheckingHttpClient } from './token-checking-http-client.ts'
 
+export const DEMO_CLIENT_ID = 'demo-client-id'
 export const DEMO_PROBLEMS = ['same-account'] as const
 
 export type DemoProblem = (typeof DEMO_PROBLEMS)[number]
