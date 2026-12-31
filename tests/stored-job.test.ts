@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { linesOf, loggedRequests } from './printed-lines.ts'
+import { linesOf, loggedRequests, refreshLines } from './printed-lines.ts'
 
 const INDEXED_DB = ['--store', 'indexeddb']
 const RECORD_LINE = /^(\S+) {2}schemaVersion (\d+) {2}(.+)$/
@@ -9,12 +9,13 @@ const RECORD_COUNT_LINE = /^Stored records: (\d+)$/
 interface PrintedRecord {
   readonly key: string
   readonly schemaVersion: number
+  readonly value: string
 }
 
 function printedRecords(lines: readonly string[]): readonly PrintedRecord[] {
   return lines.flatMap((line) => {
-    const [, key, schemaVersion] = RECORD_LINE.exec(line) ?? []
-    return key === undefined ? [] : [{ key, schemaVersion: Number(schemaVersion) }]
+    const [, key = '', schemaVersion, value] = RECORD_LINE.exec(line) ?? []
+    return value === undefined ? [] : [{ key, schemaVersion: Number(schemaVersion), value }]
   })
 }
 
@@ -81,11 +82,16 @@ describe('sim migrate --store indexeddb', () => {
     )
 
     expect(loggedRequests(lines)).toEqual([])
+    expect(refreshLines(lines)).toEqual([])
     expect(lines.at(-1)).toBe('Resume refused: saved-by-newer-version')
     expect(recordCounts(lines)).toEqual([2])
     expect(printedRecords(lines)).toEqual([
-      { key: 'spotmig:account-id-by-role', schemaVersion: 2 },
-      { key: 'spotmig:pause', schemaVersion: 2 },
+      {
+        key: 'spotmig:account-id-by-role',
+        schemaVersion: 2,
+        value: '{"SOURCE":"demo-source-account","DESTINATION":"demo-destination-account"}',
+      },
+      { key: 'spotmig:pause', schemaVersion: 2, value: '{"state":"paused"}' },
     ])
   })
 

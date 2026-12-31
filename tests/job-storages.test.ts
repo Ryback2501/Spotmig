@@ -47,6 +47,15 @@ function categoryPage(nextStart: string | null): CategoryPage {
   return { entries: [], nextStart }
 }
 
+async function saveAlbumPages(
+  snapshotStorage: SnapshotStorage,
+  pages: readonly CategoryPage[],
+): Promise<void> {
+  for (const page of pages) {
+    await snapshotStorage.saveCategoryPage('albums', page)
+  }
+}
+
 const COMPARED = { status: 'compared', matchCount: 1, regionalCount: 0, failedEntries: [] } as const
 const STEP: JobStep = {
   container: { kind: 'category', name: 'albums' },
@@ -100,9 +109,7 @@ describe.each([
     await snapshotStorage.savePlaylistPage(pageOf(playlistNamed('Jazz')))
     await snapshotStorage.saveEntryPage('rock', pageOf())
     await snapshotStorage.saveEntryPage('rock-2', { values: [], nextOffset: 7 })
-    for (const page of pages) {
-      await snapshotStorage.saveCategoryPage('albums', page)
-    }
+    await saveAlbumPages(snapshotStorage, pages)
 
     expect(await snapshotStorage.accountIds()).toEqual({ accountId: 'one', userId: 'user' })
     expect(await snapshotStorage.playlistPages()).toEqual([
