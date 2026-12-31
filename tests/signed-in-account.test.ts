@@ -35,6 +35,15 @@ describe('SignedInAccount before a request', () => {
     })
   })
 
+  it('keeps who signed in when it refreshes the token', async () => {
+    const accountIds = { accountId: 'destination-account', userId: 'destination-user' }
+    const { tokenStorage, signedInAccount } = signedInParts([], { ...FIRST_TOKENS, accountIds })
+
+    await signedInAccount.accessTokenAfterRefusal('access-1')
+
+    expect(await tokenStorage.tokens()).toMatchObject({ accessToken: 'access-2', accountIds })
+  })
+
   it('sends the refresh token and the client id, and no client secret', async () => {
     const { clock, formClient, signedInAccount } = signedInParts([])
     await clock.sleep(3_600_000)

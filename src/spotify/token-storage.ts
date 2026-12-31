@@ -1,9 +1,11 @@
+import type { AccountIds } from './account-ids.ts'
 import type { Role } from './spotify-request.ts'
 
 export interface AccountTokens {
   readonly accessToken: string
   readonly expiresAt: number
   readonly refreshToken: string
+  readonly accountIds?: AccountIds
 }
 
 export interface TokenStorage {

@@ -7,8 +7,16 @@ import { type HttpResponse, NetworkError } from '../src/spotify/http-client.ts'
 import type { RequestOutcome } from '../src/spotify/request-retries.ts'
 import { SignInNeededError } from '../src/spotify/signed-in-account.ts'
 import { SourceClient } from '../src/spotify/source-client.ts'
+import { type Role, SpotifyRequestError } from '../src/spotify/spotify-request.ts'
 import { TokenRefreshError } from '../src/spotify/token-refresh.ts'
 import { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
+import {
+  type AccountOutcome,
+  DESTINATION_IDS,
+  OTHER_IDS,
+  signedInAccounts,
+  SOURCE_IDS,
+} from './account-parts.ts'
 import { withToken } from './with-token.ts'
 
 const RATE_LIMIT: HttpResponse = { status: 429, body: { error: { status: 429 } } }
@@ -17,10 +25,13 @@ const QUOTA_EXHAUSTED: HttpResponse = {
   body: { error: { status: 429, reason: 'QUOTA_EXCEEDED' } },
 }
 
-function preparedJob() {
+function preparedJob(
+  outcomeByRole: Partial<Record<Role, AccountOutcome>> = {},
+  jobStorage = new MemoryJobStorage(),
+) {
   const clock = new SimulatedClock()
-  const jobStorage = new MemoryJobStorage()
-  return { clock, jobStorage, job: new PausableJob(jobStorage, clock) }
+  const { askedRoles, jobAccounts } = signedInAccounts(outcomeByRole, jobStorage)
+  return { clock, jobStorage, askedRoles, job: new PausableJob(jobStorage, clock, jobAccounts) }
 }
 
 function readAnswered(response: HttpResponse): () => Promise<void> {
@@ -214,5 +225,76 @@ describe('PausableJob resumes', () => {
     await jobStorage.savePause(pause)
 
     expect(await job.run(() => Promise.resolve())).toEqual({ status: 'finished' })
+  })
+})
+
+describe('PausableJob checks the accounts', () => {
+  const FORBIDDEN = new SpotifyRequestError('GET /me failed', 'DESTINATION', {
+    status: 403,
+    body: {},
+  })
+
+  it('before the work, and gives it their ids', async () => {
+    const { askedRoles, job } = preparedJob()
+    const work = vi.fn(() => Promise.resolve())
+
+    await job.run(work)
+
+    expect(askedRoles).toEqual(['SOURCE', 'DESTINATION'])
+    expect(work).toHaveBeenCalledExactlyOnceWith({
+      SOURCE: SOURCE_IDS,
+      DESTINATION: DESTINATION_IDS,
+    })
+  })
+
+  it('and does no work with the same account twice', async () => {
+    const { job } = preparedJob({ DESTINATION: SOURCE_IDS })
+    const work = vi.fn(() => Promise.resolve())
+
+    expect(await job.run(work)).toEqual({
+      status: 'accounts-refused',
+      refusal: { reason: 'same-account', accountId: 'source-account' },
+    })
+
+    expect(work).not.toHaveBeenCalled()
+  })
+
+  it('and keeps the pause of a job that another account tries to resume', async () => {
+    const { jobStorage, job } = preparedJob()
+    await job.run(() => Promise.reject(new NetworkError('network down')))
+    const { job: resumedJob } = preparedJob({ DESTINATION: OTHER_IDS }, jobStorage)
+    const work = vi.fn(() => Promise.resolve())
+
+    expect(await resumedJob.run(work)).toEqual({
+      status: 'accounts-refused',
+      refusal: {
+        reason: 'different-account',
+        role: 'DESTINATION',
+        accountId: 'other-account',
+        storedAccountId: 'destination-account',
+      },
+    })
+
+    expect(work).not.toHaveBeenCalled()
+    expect(await jobStorage.pause()).toEqual({ state: 'paused-connection' })
+  })
+
+  it('only when it is not too early to resume', async () => {
+    const { jobStorage, askedRoles, job } = preparedJob()
+    await jobStorage.savePause({ state: 'quota-exhausted', notBefore: 1000 })
+
+    expect(await job.run(() => Promise.resolve())).toEqual({ status: 'refused', notBefore: 1000 })
+
+    expect(askedRoles).toEqual([])
+  })
+
+  it('and pauses when Spotify refuses one of them', async () => {
+    const { jobStorage, job } = preparedJob({ DESTINATION: FORBIDDEN })
+    const pause = { state: 'paused-forbidden', role: 'DESTINATION' }
+
+    expect(await job.run(() => Promise.resolve())).toEqual({ status: 'paused', pause })
+
+    expect(await jobStorage.pause()).toEqual(pause)
+    expect(await jobStorage.accountIdByRole()).toBeNull()
   })
 })
