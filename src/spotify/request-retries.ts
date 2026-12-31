@@ -1,11 +1,13 @@
+import { Backoff, MAXIMUM_ATTEMPTS } from './backoff.ts'
 import { type HttpResponse, NetworkError } from './http-client.ts'
 import { retryAfterMilliseconds, saysQuotaExhausted, saysRateLimit } from './rate-limit.ts'
 import type { StoredWait } from './stored-wait.ts'
 
-const MAXIMUM_ATTEMPTS = 5
-const FIRST_WAIT_LIMIT_MILLISECONDS = 1000
-
 export type RequestOutcome = HttpResponse | NetworkError
+
+export function isUncertain(outcome: RequestOutcome): boolean {
+  return outcome instanceof NetworkError || outcome.status >= 500
+}
 
 export function canWriteAgain(outcome: RequestOutcome): boolean {
   return (
@@ -14,16 +16,16 @@ export function canWriteAgain(outcome: RequestOutcome): boolean {
 }
 
 export function canReadAgain(outcome: RequestOutcome): boolean {
-  return outcome instanceof NetworkError || outcome.status >= 500 || canWriteAgain(outcome)
+  return isUncertain(outcome) || canWriteAgain(outcome)
 }
 
 export class RequestRetries {
   private readonly storedWait: StoredWait
-  private readonly random: () => number
+  private readonly backoff: Backoff
 
   constructor(storedWait: StoredWait, random: () => number) {
     this.storedWait = storedWait
-    this.random = random
+    this.backoff = new Backoff(storedWait, random)
   }
 
   async send(
@@ -35,7 +37,7 @@ export class RequestRetries {
       if (!canSendAgain(outcome)) {
         return outcome
       }
-      await this.storedWait.start(this.waitAfter(outcome, attemptNumber))
+      await this.startWait(outcome, attemptNumber)
     }
     return this.sendAfterWait(attempt)
   }
@@ -52,13 +54,11 @@ export class RequestRetries {
     }
   }
 
-  private waitAfter(outcome: RequestOutcome, attemptNumber: number): number {
+  private startWait(outcome: RequestOutcome, attemptNumber: number): Promise<void> {
     const isRateLimit = !(outcome instanceof NetworkError) && saysRateLimit(outcome)
     const requestedWait = isRateLimit ? retryAfterMilliseconds(outcome) : null
-    return requestedWait ?? this.randomWait(attemptNumber)
-  }
-
-  private randomWait(attemptNumber: number): number {
-    return Math.round(this.random() * FIRST_WAIT_LIMIT_MILLISECONDS * 2 ** (attemptNumber - 1))
+    return requestedWait === null
+      ? this.backoff.start(attemptNumber)
+      : this.storedWait.start(requestedWait)
   }
 }

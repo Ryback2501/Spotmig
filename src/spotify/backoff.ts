@@ -1,5 +1,8 @@
 import type { StoredWait } from './stored-wait.ts'
 
+export const MAXIMUM_ATTEMPTS = 5
+const FIRST_WAIT_LIMIT_MILLISECONDS = 1000
+
 export class Backoff {
   private readonly storedWait: StoredWait
   private readonly random: () => number
@@ -10,7 +13,7 @@ export class Backoff {
   }
 
   start(attemptNumber: number): Promise<void> {
-    const parts = [this.storedWait, this.random, attemptNumber].length
-    return Promise.reject(new Error(`not implemented: a wait with ${parts} parts`))
+    const waitLimit = FIRST_WAIT_LIMIT_MILLISECONDS * 2 ** (attemptNumber - 1)
+    return this.storedWait.start(Math.round(this.random() * waitLimit))
   }
 }
