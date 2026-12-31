@@ -235,9 +235,85 @@ button[aria-disabled='true'] {
   font-weight: 700;
 }
 
-.row-kind {
+.row-detail {
   color: var(--secondary-text);
   font-size: 0.875rem;
+}
+
+.choice {
+  grid-template-columns: 24px 48px minmax(0, 1fr);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.choice:has([type='radio']) {
+  grid-template-columns: 24px minmax(0, 1fr);
+}
+
+.choice:has(:disabled) {
+  color: var(--secondary-text);
+  cursor: not-allowed;
+}
+
+.choice:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.choice input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: inherit;
+  outline: none;
+}
+
+.choices {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.choices legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.nested-rows {
+  margin: 4px 0 0 16px;
+}
+
+.suggestion,
+.plan-summary {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--raised-surface);
+}
+
+.suggestion button {
+  background: var(--hover-surface);
+}
+
+.panel .plan-total {
+  color: var(--primary-text);
+  font-weight: 700;
+}
+
+.skipped-row {
+  padding: 8px 0;
+}
+
+.row-detail-part {
+  display: inline-block;
 }
 
 .cover {
