@@ -12,7 +12,6 @@ import { additionRequest } from './destination-requests.ts'
 import type { DestinationWrites } from './destination-writes.ts'
 import type { MigrationStorage } from './migration-storage.ts'
 import { copyContent, type PlaylistCopy, storedProgress } from './playlist-copy.ts'
-import { isRefusedBatch } from './refused-batch.ts'
 import type { MigratableEntry } from './snapshot-entries.ts'
 import type { PlaylistItem } from './snapshot-storage.ts'
 
@@ -62,22 +61,7 @@ export class PlaylistAddition {
     return null
   }
 
-  private async addPendingBatch(
-    progress: AdditionProgress,
-    copy: PlaylistCopy,
-    entries: PlaylistEntries,
-  ): Promise<AdditionProgress | CopyEdit> {
-    try {
-      return await this.sendPendingBatch(progress, copy, entries)
-    } catch (error) {
-      if (isRefusedBatch(error)) {
-        return withoutRefusedBatch(progress, entries, error.status)
-      }
-      throw error
-    }
-  }
-
-  private sendPendingBatch(
+  private addPendingBatch(
     progress: AdditionProgress,
     copy: PlaylistCopy,
     entries: PlaylistEntries,
@@ -91,6 +75,7 @@ export class PlaylistAddition {
           confirmedCount: confirmedCount + pendingUris.length,
           pendingUris: [],
         }),
+        refusedResult: (status) => withoutRefusedBatch(progress, entries, status),
         findResult: async () => {
           const newProgress = await this.checkedProgress(progress, copy, entries)
           const isUnchanged = !isEdit(newProgress) && newProgress.confirmedCount === confirmedCount

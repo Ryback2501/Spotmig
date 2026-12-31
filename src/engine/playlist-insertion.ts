@@ -11,7 +11,6 @@ import {
 } from './insertion-progress.ts'
 import type { MigrationStorage } from './migration-storage.ts'
 import { copyContent, type PlaylistCopy, storedProgress } from './playlist-copy.ts'
-import { isRefusedBatch } from './refused-batch.ts'
 import type { MigratableEntry } from './snapshot-entries.ts'
 import type { PlaylistItem } from './snapshot-storage.ts'
 
@@ -71,22 +70,7 @@ export class PlaylistInsertion {
     return null
   }
 
-  private async insert(
-    progress: AdditionProgress,
-    copy: PlaylistCopy,
-    insertion: Insertion,
-  ): Promise<AdditionProgress | CopyEdit> {
-    try {
-      return await this.sendInsertion(progress, copy, insertion)
-    } catch (error) {
-      if (isRefusedBatch(error)) {
-        return progressAfterRefusal(progress, insertion, error.status)
-      }
-      throw error
-    }
-  }
-
-  private sendInsertion(
+  private insert(
     progress: AdditionProgress,
     copy: PlaylistCopy,
     insertion: Insertion,
@@ -96,6 +80,7 @@ export class PlaylistInsertion {
       insertionRequest(copy.destinationPlaylistId, refusedEntry.item.uri, index),
       {
         confirmedResult: () => progressAfterInsertion(progress, insertion),
+        refusedResult: (status) => progressAfterRefusal(progress, insertion, status),
         findResult: async () => {
           const newProgress = await this.checkedProgress(progress, copy, insertion)
           const isUnchanged =

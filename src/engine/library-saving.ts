@@ -2,7 +2,6 @@ import type { Clock } from '../spotify/clock.ts'
 import { SAVED_ITEMS_LIMIT, saveRequest } from './destination-requests.ts'
 import type { DestinationWrites } from './destination-writes.ts'
 import type { MigrationStorage } from './migration-storage.ts'
-import { isRefusedBatch } from './refused-batch.ts'
 import {
   NOTHING_SAVED,
   progressAfterRefusal,
@@ -65,21 +64,14 @@ export class LibrarySaving {
     return progress.refusedItems
   }
 
-  private async progressAfterSending(
+  private progressAfterSending(
     progress: SavingProgress,
     batch: readonly string[],
   ): Promise<SavingProgress> {
-    try {
-      await this.destinationWrites.send(saveRequest(batch), {
-        confirmedResult: () => 'saved',
-        findResult: () => Promise.resolve(null),
-      })
-      return progressAfterSave(progress, batch)
-    } catch (error) {
-      if (isRefusedBatch(error)) {
-        return progressAfterRefusal(progress, batch, error.status)
-      }
-      throw error
-    }
+    return this.destinationWrites.send<SavingProgress>(saveRequest(batch), {
+      confirmedResult: () => progressAfterSave(progress, batch),
+      refusedResult: (status) => progressAfterRefusal(progress, batch, status),
+      findResult: () => Promise.resolve(null),
+    })
   }
 }

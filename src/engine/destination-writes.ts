@@ -6,15 +6,17 @@ import { SignInNeededError } from '../spotify/signed-in-account.ts'
 import { type SpotifyRequest, SpotifyRequestError } from '../spotify/spotify-request.ts'
 import { TokenRefreshError } from '../spotify/token-refresh.ts'
 import { PausedByUserError, type UserPause } from '../spotify/user-pause.ts'
+import { isRefusedBatch } from './refused-batch.ts'
 
 export interface WriteResult<Result> {
   confirmedResult(body: unknown): Result
   findResult(): Promise<Result | null>
   cancel?(): Promise<void>
+  refusedResult?(status: number): Result
 }
 
-type SendingOutcome =
-  { readonly status: 'confirmed'; readonly body: unknown } | { readonly status: 'uncertain' }
+type SendingOutcome<Result> =
+  { readonly status: 'known'; readonly result: Result } | { readonly status: 'uncertain' }
 
 function isUncertainWrite(error: unknown): boolean {
   return error instanceof SpotifyRequestError
@@ -45,8 +47,8 @@ export class DestinationWrites {
   async send<Result>(request: SpotifyRequest, result: WriteResult<Result>): Promise<Result> {
     for (let attemptNumber = 1; ; attemptNumber += 1) {
       const outcome = await this.sendingOutcome(request, result, attemptNumber)
-      if (outcome.status === 'confirmed') {
-        return result.confirmedResult(outcome.body)
+      if (outcome.status === 'known') {
+        return outcome.result
       }
       await this.backoff.start(attemptNumber)
       const foundResult = await this.userPause.postponeDuring(() => result.findResult())
@@ -56,14 +58,18 @@ export class DestinationWrites {
     }
   }
 
-  private async sendingOutcome(
+  private async sendingOutcome<Result>(
     request: SpotifyRequest,
-    result: WriteResult<unknown>,
+    result: WriteResult<Result>,
     attemptNumber: number,
-  ): Promise<SendingOutcome> {
+  ): Promise<SendingOutcome<Result>> {
     try {
-      return { status: 'confirmed', body: await this.destinationClient.send(request) }
+      const body = await this.destinationClient.send(request)
+      return { status: 'known', result: result.confirmedResult(body) }
     } catch (error) {
+      if (result.refusedResult !== undefined && isRefusedBatch(error)) {
+        return { status: 'known', result: result.refusedResult(error.status) }
+      }
       if (attemptNumber === 1 && isCertainlyNotApplied(error)) {
         await result.cancel?.()
       }
