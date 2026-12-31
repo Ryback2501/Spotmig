@@ -69,6 +69,39 @@ describe('sim snapshot --export', () => {
     expect(categories.albums.entries[0]).toMatchObject({ item: { coverUrl: expect.any(String) } })
   })
 
+  it('writes as many entries as each playlist and category has', async () => {
+    const { playlists, categories } = JSON.parse(await exportedText('snapshot.json'))
+
+    expect(playlists.map(({ entries }: { entries?: unknown[] }) => entries?.length)).toEqual([
+      250,
+      5,
+      12,
+      undefined,
+      undefined,
+    ])
+    expect(categories).toMatchObject({
+      likedSongs: { entries: { length: 120 } },
+      albums: { entries: { length: 30 } },
+      artists: { entries: { length: 60 } },
+      followedPlaylists: { entries: { length: 2 } },
+      podcasts: { entries: { length: 5 } },
+      episodes: { entries: { length: 10 } },
+      audiobooks: { entries: { length: 4 } },
+    })
+  })
+
+  it('writes a skipped playlist with its reason and no entries', async () => {
+    const changing = ['--change-during-read', 'Road trip', '--changes', '5']
+
+    const { playlists } = JSON.parse(await exportedText('snapshot.json', ...changing))
+
+    expect(playlists[0]).toEqual({
+      kind: 'skipped',
+      playlist: expect.objectContaining({ name: 'Road trip' }),
+      reason: 'source-changing',
+    })
+  })
+
   it('writes an unavailable category with no entries', async () => {
     const text = await exportedText('snapshot.json', '--unavailable', 'audiobooks:403')
 
