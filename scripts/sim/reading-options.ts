@@ -31,9 +31,9 @@ export interface ReadingOptions {
   readonly refusedRead: RefusedRead | undefined
 }
 
-export function wholeNumber(text: string, optionName: string): number {
-  if (!/^[1-9]\d*$/.test(text)) {
-    throw new Error(`${optionName} needs a whole number from 1, not "${text}"`)
+export function wholeNumber(text: string, optionName: string, minimum = 1): number {
+  if (!/^\d+$/.test(text) || Number(text) < minimum) {
+    throw new Error(`${optionName} needs a whole number from ${minimum}, not "${text}"`)
   }
   return Number(text)
 }
