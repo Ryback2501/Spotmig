@@ -42,7 +42,7 @@ export class LibrarySaving {
     return this.save(category, uris, EXACT_ORDER_PACE)
   }
 
-  startAgain(category: CategoryName): Promise<void> {
+  forgetProgress(category: CategoryName): Promise<void> {
     return this.migrationStorage.saveSavingProgress(category, NOTHING_SAVED)
   }
 

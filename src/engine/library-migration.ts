@@ -51,8 +51,7 @@ export class LibraryMigration {
   async run(categories: readonly PlannedCategory[], likedOrder: LikedOrder): Promise<void> {
     for (const category of categories) {
       if ((await this.migrationStorage.categoryResult(category.name)) === null) {
-        const result = await this.migrate(category, likedOrder)
-        await this.migrationStorage.saveCategoryResult(category.name, result)
+        await this.finish(category.name, await this.migrate(category, likedOrder))
       }
     }
   }
@@ -72,11 +71,14 @@ export class LibraryMigration {
       const failedItems = await this.failedItems(name)
       const failedPositions = new Set(failedItems.map(({ position }) => position))
       const failedEntries = entries.filter(({ position }) => failedPositions.has(position))
-      await this.librarySaving.startAgain(name)
       const stillFailedItems = await this.save(name, failedEntries, likedOrder)
-      const result = savedResult(entries, stillFailedItems)
-      await this.migrationStorage.saveCategoryResult(name, result)
+      await this.finish(name, savedResult(entries, stillFailedItems))
     }
+  }
+
+  private async finish(name: CategoryName, result: CategoryResult): Promise<void> {
+    await this.librarySaving.forgetProgress(name)
+    await this.migrationStorage.saveCategoryResult(name, result)
   }
 
   private async failedItems(name: CategoryName): Promise<readonly FailedItem[]> {
