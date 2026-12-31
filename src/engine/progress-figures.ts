@@ -10,7 +10,7 @@ export function processedCount({ migratedCount, skippedCount, failedCount }: Fig
 }
 
 export function percentageOf(partCount: number, totalCount: number): number {
-  return totalCount === 0 ? 100 : Math.floor((partCount / totalCount) * 100)
+  return totalCount === 0 ? 100 : Math.floor((partCount * 100) / totalCount)
 }
 
 export function percentage(figures: Figures): number {
