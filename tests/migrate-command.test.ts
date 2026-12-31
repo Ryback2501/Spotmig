@@ -1,10 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { simulationReport } from '../scripts/sim/simulation.ts'
+import { FakeSpotify } from '../src/fake/fake-spotify.ts'
 
 const FOCUS_COPIED = 'Focus: 12 entries copied, 0 skipped'
 const SHORT_LIST_COPIED = 'Short list: 5 entries copied, 0 skipped'
 const ROAD_TRIP_COPIED = 'Road trip: 248 entries copied, 2 skipped'
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 async function migrateLines(...options: readonly string[]): Promise<readonly string[]> {
   return (await simulationReport(['migrate', ...options])).split('\n')
@@ -166,11 +171,13 @@ describe('sim migrate --then-select', () => {
   })
 
   it('refuses a wrong later selection before anything is copied', async () => {
-    const options = ['--select', 'playlists', '--then-select', 'songs', '--log-requests']
+    const send = vi.spyOn(FakeSpotify.prototype, 'send')
 
-    const refusal = await migrateLines(...options).catch((error: unknown) => String(error))
+    await expect(
+      migrateLines('--select', 'playlists', '--then-select', 'songs', '--log-requests'),
+    ).rejects.toThrow(/"songs"/)
 
-    expect(refusal).toMatch(/"songs"/)
-    expect(refusal).not.toMatch(/copied|POST/)
+    expect(send).toHaveBeenCalledTimes(19)
+    expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ method: 'POST' }))
   })
 })
