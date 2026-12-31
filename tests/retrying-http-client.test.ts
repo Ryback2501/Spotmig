@@ -201,7 +201,7 @@ describe('RetryingHttpClient without sending again', () => {
 describe('RetryingHttpClient over the storage of an interrupted one', () => {
   it('sends nothing before the stored wait ends', async () => {
     const { jobStorage, spotify, httpClient } = preparedClient([])
-    await jobStorage.saveWaitEnd(600_200)
+    await jobStorage.saveWait({ end: 600_200, reason: 'rate-limit' })
 
     await httpClient.send(requestWith('GET'))
 
