@@ -246,6 +246,20 @@ describe('PlaylistSnapshot after an interruption', () => {
     },
   )
 
+  it.each([1, 2, 3])(
+    'gives no playlists while the snapshot is unfinished after request %i',
+    async (stopAfter) => {
+      const playlists = Array.from({ length: 101 }, (_, index) =>
+        playlistOf({ id: `mix-${index}`, owner: { id: 'friend', display_name: 'Friend' } }),
+      )
+      const storage = new MemorySnapshotStorage()
+      const stopped = new StoppingHttpClient(new FakeSpotify(sourceWith(...playlists)), stopAfter)
+      await expect(snapshotOver(stopped, storage).take()).rejects.toThrow('stopped')
+
+      await expect(snapshotPlaylists(storage)).rejects.toThrow(/not complete/)
+    },
+  )
+
   it('sends nothing more once the snapshot is complete', async () => {
     const storage = new MemorySnapshotStorage()
     await snapshotOver(new FakeSpotify(longPlaylist()), storage).take()
