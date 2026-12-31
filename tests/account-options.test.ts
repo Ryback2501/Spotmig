@@ -91,6 +91,15 @@ describe('sim snapshot --interrupt-at with two accounts', () => {
     expect(loggedRequests(lines)).toHaveLength(SNAPSHOT_REQUEST_COUNT)
   })
 
+  it('does not read them again when a token was refreshed before the interruption', async () => {
+    const options = ['--expire-at', '5', '--interrupt-at', '7', '--log-requests']
+
+    const lines = await linesOf('snapshot', ...options)
+
+    expect(printedLines(lines)[0]).toMatch(/^Interrupted after request 7/)
+    expect(accountReads(lines)).toEqual([SOURCE_READ, DESTINATION_READ])
+  })
+
   it.each([1, 2, 3])('interrupts after request %i of the run', async (requestNumber) => {
     const options = ['--interrupt-at', String(requestNumber), '--log-requests']
 

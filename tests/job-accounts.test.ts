@@ -37,6 +37,15 @@ describe('JobAccounts when a job starts', () => {
   })
 })
 
+describe('JobAccounts with one user id in two accounts', () => {
+  it('accepts them, because only the account id counts', async () => {
+    const destinationIds = { accountId: 'destination-account', userId: 'source-user' }
+    const { jobAccounts } = signedInAccounts({ DESTINATION: destinationIds })
+
+    expect(await jobAccounts.check()).toMatchObject({ status: 'accepted' })
+  })
+})
+
 describe('JobAccounts when a job continues', () => {
   it('accepts the accounts the job started with', async () => {
     const { jobAccounts } = signedInAccounts({}, await startedJob())

@@ -31,6 +31,21 @@ describe('AccountIdsReader', () => {
     expect(accountClient.requests).toEqual([])
   })
 
+  it('keeps the tokens of a refresh that happens during the request', async () => {
+    const tokenStorage = new MemoryTokenStorage('DESTINATION', FIRST_TOKENS)
+    const refreshedTokens = { accessToken: 'access-2', expiresAt: 7200, refreshToken: 'refresh-2' }
+    const refreshingClient = {
+      send: async () => {
+        await tokenStorage.saveTokens(refreshedTokens)
+        return { account_id: 'destination-account', id: 'destination-user' }
+      },
+    }
+
+    await new AccountIdsReader(refreshingClient, tokenStorage).accountIds()
+
+    expect(await tokenStorage.tokens()).toEqual({ ...refreshedTokens, accountIds: DESTINATION_IDS })
+  })
+
   it('asks again after a new sign-in', async () => {
     const tokenStorage = new MemoryTokenStorage('DESTINATION', FIRST_TOKENS)
     await readerOver(tokenStorage).reader.accountIds()
