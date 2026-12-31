@@ -1,6 +1,6 @@
 import type { HttpClient, HttpMethod } from './http-client.ts'
 
-export const API_URL = 'https://api.spotify.com/v1'
+const API_URL = 'https://api.spotify.com/v1'
 
 export interface SpotifyRequest {
   readonly method: HttpMethod
@@ -31,8 +31,22 @@ export class SourceClient {
     this.accessToken = accessToken
   }
 
-  send(request: SpotifyRequest): Promise<unknown> {
-    const parts = [request.method, request.path, typeof this.httpClient, this.accessToken.length]
-    return Promise.reject(new Error(`not implemented: ${parts.join(' ')}`))
+  async send(request: SpotifyRequest): Promise<unknown> {
+    const { method, path, query = {} } = request
+    if (method !== 'GET') {
+      throw new SourceWriteError(`${method} ${path} refused: the SOURCE account is never changed`)
+    }
+    const url = new URL(`${API_URL}${path}`)
+    url.search = new URLSearchParams(query).toString()
+    const response = await this.httpClient.send({
+      method,
+      url: url.href,
+      accessToken: this.accessToken,
+    })
+    if (response.status !== 200) {
+      const message = `${method} ${path} failed with status ${response.status}`
+      throw new SpotifyRequestError(message, response.status)
+    }
+    return response.body
   }
 }

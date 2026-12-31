@@ -1,11 +1,14 @@
 import type { Clock } from '../../src/spotify/clock.ts'
 
 export class SimulatedClock implements Clock {
+  private milliseconds = 0
+
   now(): number {
-    throw new Error('not implemented: simulated time')
+    return this.milliseconds
   }
 
   sleep(milliseconds: number): Promise<void> {
-    return Promise.reject(new Error(`not implemented: sleep ${milliseconds}`))
+    this.milliseconds += milliseconds
+    return Promise.resolve()
   }
 }
