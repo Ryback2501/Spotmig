@@ -4,7 +4,10 @@ import {
   button,
   connectBothAccounts,
   currentStep,
+  DOWNLOAD_BUTTON,
+  REVIEW_BUTTON,
   SNAPSHOT_BUTTON,
+  SNAPSHOT_TIMEOUT,
   SOURCE_BUTTON,
 } from './demo-parts.ts'
 import { languageButton } from './page-parts.ts'
@@ -57,4 +60,35 @@ test('a snapshot that fails is reported', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('the disk is full')
   await expect(currentStep(page)).toHaveText(['Snapshot'])
   await expect(page.getByRole('progressbar')).toHaveCount(0)
+})
+
+test('a download that fails keeps the finished snapshot on the page', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.goto('./?demo')
+  await connectBothAccounts(page)
+  await button(page, SNAPSHOT_BUTTON).click()
+  await expect(button(page, DOWNLOAD_BUTTON)).toBeVisible(SNAPSHOT_TIMEOUT)
+  await breakStorage(page)
+
+  await button(page, DOWNLOAD_BUTTON).click()
+
+  await expect(page.getByText('could not be downloaded')).toContainText('the disk is full')
+  await expect(page.getByText('9 / 9')).toBeVisible()
+  await expect(button(page, REVIEW_BUTTON)).toBeEnabled()
+})
+
+test('an error from outside the app leaves the page as it is', async ({ page }) => {
+  await page.goto('./?demo')
+  await expect(button(page, SOURCE_BUTTON)).toBeEnabled()
+  const outsideError = page.waitForEvent('pageerror')
+
+  await page.evaluate(() => {
+    setTimeout(() => {
+      throw new Error('from an extension')
+    })
+  })
+  await outsideError
+
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(button(page, SOURCE_BUTTON)).toBeEnabled()
 })
