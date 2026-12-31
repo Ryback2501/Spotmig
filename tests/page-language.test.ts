@@ -57,8 +57,11 @@ describe('LanguageStorage', () => {
     expect(new LanguageStorage(() => storageWith(texts)).language()).toBeNull()
   })
 
-  it('goes on without a browser that refuses to store', () => {
-    const languageStorage = new LanguageStorage(refusedStorage)
+  it.each([
+    ['refuses to store', refusedStorage],
+    ['has no storage', () => null],
+  ])('goes on when the browser %s', (_name, openStorage) => {
+    const languageStorage = new LanguageStorage(openStorage)
 
     languageStorage.saveLanguage('es')
 
