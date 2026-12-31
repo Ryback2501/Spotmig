@@ -112,6 +112,19 @@ describe('PlaylistInsertion', () => {
     expect(namesInCopy(fakeSpotify)).toEqual(NAMES)
   })
 
+  it('knows an insertion again when the app closed right after it was applied', async () => {
+    const { insertion, copy, entries, fakeSpotify, httpClient } = await preparedInsertion(
+      [1, 3],
+      ['confirmed', 'interrupted'],
+    )
+    await expect(insertion.insertRefusedEntries(copy, entries)).rejects.toThrow('the app closed')
+
+    expect(await insertion.insertRefusedEntries(copy, entries)).toBeNull()
+
+    expect(httpClient.additionSizes).toEqual([1, 1])
+    expect(namesInCopy(fakeSpotify)).toEqual(NAMES)
+  })
+
   it('goes on after an interruption that hid an applied insertion', async () => {
     const { insertion, copy, entries, fakeSpotify, httpClient, migrationStorage, progress } =
       await preparedInsertion([1, 3])

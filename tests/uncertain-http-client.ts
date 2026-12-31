@@ -11,6 +11,7 @@ export type AdditionFate =
   | 'confirmed'
   | 'response lost'
   | 'never sent'
+  | 'interrupted'
   | { readonly appliedCount: number }
   | { readonly status: number }
 
@@ -45,11 +46,14 @@ export class UncertainHttpClient implements HttpClient {
     if (typeof fate === 'object' && 'status' in fate) {
       return { status: fate.status, body: {} }
     }
-    if (fate === 'response lost') {
+    if (fate === 'response lost' || fate === 'interrupted') {
       await this.fakeSpotify.send(request)
     } else if (fate !== 'never sent') {
       const body = { uris: uris.slice(0, fate.appliedCount) }
       await this.fakeSpotify.send({ ...request, body })
+    }
+    if (fate === 'interrupted') {
+      throw new Error('the app closed')
     }
     throw new NetworkError('the connection dropped')
   }
