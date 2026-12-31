@@ -49,7 +49,7 @@ export class PausableJob {
   }
 
   private async runWithAccounts(work: JobWork): Promise<JobOutcome> {
-    const accountCheck = await this.jobAccounts.check()
+    const accountCheck = await this.jobAccounts.checkAndStore()
     if (accountCheck.status === 'refused') {
       return { status: 'accounts-refused', refusal: accountCheck.refusal }
     }

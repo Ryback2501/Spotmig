@@ -64,13 +64,13 @@ function followedPlaylists(playlists: readonly SnapshotPlaylist[]): SnapshotCate
 }
 
 export async function sourceSnapshot(snapshotStorage: SnapshotStorage): Promise<SourceSnapshot> {
-  const account = await snapshotStorage.account()
-  if (account === null) {
+  const accountIds = await snapshotStorage.accountIds()
+  if (accountIds === null) {
     throw new Error('the snapshot has not been started')
   }
   const playlists = await snapshotPlaylists(snapshotStorage)
   return {
-    account,
+    account: accountIds,
     playlists,
     categories: {
       likedSongs: await readCategory('likedSongs', snapshotStorage),

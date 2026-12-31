@@ -63,8 +63,8 @@ export interface PlaylistReading {
 }
 
 export interface SnapshotStorage {
-  account(): Promise<AccountIds | null>
-  saveAccount(account: AccountIds): Promise<void>
+  accountIds(): Promise<AccountIds | null>
+  saveAccountIds(accountIds: AccountIds): Promise<void>
   playlistPages(): Promise<readonly Page<Playlist>[]>
   savePlaylistPage(page: Page<Playlist>): Promise<void>
   playlistReading(playlistId: string): Promise<PlaylistReading | null>

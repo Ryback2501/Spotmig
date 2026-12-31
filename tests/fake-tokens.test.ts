@@ -71,11 +71,11 @@ describe('the access tokens of the fake Spotify', () => {
 
   it('stop working when somebody else signs in for the same role', () => {
     const fakeTokens = new FakeTokens(new SimulatedClock(), 'kept')
-    const earlier = fakeTokens.signIn('DESTINATION', 'first-account')
-    const later = fakeTokens.signIn('DESTINATION', 'second-account')
+    const earlierTokens = fakeTokens.signIn('DESTINATION', 'first-account')
+    const laterTokens = fakeTokens.signIn('DESTINATION', 'second-account')
 
-    expect(fakeTokens.accountToken(earlier.accessToken)).toBeNull()
-    expect(fakeTokens.accountToken(later.accessToken)).toBe('second-account')
+    expect(fakeTokens.accountToken(earlierTokens.accessToken)).toBeNull()
+    expect(fakeTokens.accountToken(laterTokens.accessToken)).toBe('second-account')
   })
 
   it('get a 401 when nobody received them', async () => {

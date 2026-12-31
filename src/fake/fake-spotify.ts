@@ -80,7 +80,7 @@ export class FakeSpotify implements HttpClient {
         : this.destination.response(request, path, requestUrl)
     }
     const account = [this.source, this.otherAccount].find(
-      (readable) => readable.accessToken === accessToken,
+      (readableAccount) => readableAccount.accessToken === accessToken,
     )
     if (account === undefined) {
       return refusal(401, 'unknown-token')

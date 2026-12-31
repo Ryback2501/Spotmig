@@ -170,16 +170,16 @@ describe('sim snapshot --resume-as', () => {
 })
 
 describe('sim with a wrong account option', () => {
-  const INTERRUPTED = ['--interrupt-at', '4']
+  const INTERRUPT_OPTIONS = ['--interrupt-at', '4']
 
   it.each([
     [
       ['--resume-as', 'destination:other'],
       /--resume-as needs --interrupt-at, --interrupt-during-wait or --resume-after/,
     ],
-    [[...INTERRUPTED, '--resume-as', 'other'], /--resume-as needs .*, not "other"/],
-    [[...INTERRUPTED, '--resume-as', 'both:other'], /--resume-as needs .*, not "both:other"/],
-    [[...INTERRUPTED, '--resume-as', 'source:me'], /--resume-as needs .*, not "source:me"/],
+    [[...INTERRUPT_OPTIONS, '--resume-as', 'other'], /--resume-as needs .*, not "other"/],
+    [[...INTERRUPT_OPTIONS, '--resume-as', 'both:other'], /--resume-as needs .*, not "both:other"/],
+    [[...INTERRUPT_OPTIONS, '--resume-as', 'source:me'], /--resume-as needs .*, not "source:me"/],
   ])('refuses %j, and sends nothing', async (options, message) => {
     const send = vi.spyOn(FakeSpotify.prototype, 'send')
 

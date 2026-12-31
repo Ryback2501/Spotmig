@@ -38,7 +38,7 @@ export class PlaylistSnapshot {
   }
 
   async take(): Promise<void> {
-    await this.snapshotStorage.saveAccount(this.sourceAccountIds)
+    await this.snapshotStorage.saveAccountIds(this.sourceAccountIds)
     await this.readPlaylistList()
     const playlists = await listedPlaylists(this.snapshotStorage)
     for (const playlist of playlists.filter((listed) => isOwned(listed, this.sourceAccountIds))) {

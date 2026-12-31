@@ -14,7 +14,7 @@ import {
   type AccountOutcome,
   DESTINATION_IDS,
   OTHER_IDS,
-  signedInAccounts,
+  jobAccountsParts,
   SOURCE_IDS,
 } from './account-parts.ts'
 import { withToken } from './with-token.ts'
@@ -30,7 +30,7 @@ function preparedJob(
   jobStorage = new MemoryJobStorage(),
 ) {
   const clock = new SimulatedClock()
-  const { askedRoles, jobAccounts } = signedInAccounts(outcomeByRole, jobStorage)
+  const { askedRoles, jobAccounts } = jobAccountsParts(outcomeByRole, jobStorage)
   return { clock, jobStorage, askedRoles, job: new PausableJob(jobStorage, clock, jobAccounts) }
 }
 
@@ -229,7 +229,7 @@ describe('PausableJob resumes', () => {
 })
 
 describe('PausableJob checks the accounts', () => {
-  const FORBIDDEN = new SpotifyRequestError('GET /me failed', 'DESTINATION', {
+  const FORBIDDEN_ERROR = new SpotifyRequestError('GET /me failed', 'DESTINATION', {
     status: 403,
     body: {},
   })
@@ -289,7 +289,7 @@ describe('PausableJob checks the accounts', () => {
   })
 
   it('and pauses when Spotify refuses one of them', async () => {
-    const { jobStorage, job } = preparedJob({ DESTINATION: FORBIDDEN })
+    const { jobStorage, job } = preparedJob({ DESTINATION: FORBIDDEN_ERROR })
     const pause = { state: 'paused-forbidden', role: 'DESTINATION' }
 
     expect(await job.run(() => Promise.resolve())).toEqual({ status: 'paused', pause })

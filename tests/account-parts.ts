@@ -35,7 +35,7 @@ export class ScriptedAccountClient {
   }
 }
 
-export function signedInAccounts(
+export function jobAccountsParts(
   outcomeByRole: Partial<Record<Role, AccountOutcome>> = {},
   jobStorage = new MemoryJobStorage(),
 ) {
@@ -50,9 +50,13 @@ export function signedInAccounts(
     }
     return new AccountIdsReader(loggingClient, new MemoryTokenStorage(role, FIRST_TOKENS))
   }
-  const readerByRole = {
+  const accountIdsReaderByRole = {
     SOURCE: readerOf('SOURCE', SOURCE_IDS),
     DESTINATION: readerOf('DESTINATION', DESTINATION_IDS),
   }
-  return { askedRoles, jobStorage, jobAccounts: new JobAccounts(readerByRole, jobStorage) }
+  return {
+    askedRoles,
+    jobStorage,
+    jobAccounts: new JobAccounts(accountIdsReaderByRole, jobStorage),
+  }
 }

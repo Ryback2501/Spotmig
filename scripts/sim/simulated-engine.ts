@@ -58,11 +58,11 @@ export function simulatedEngine(
   const { clock } = simulatedRun.spotify
   const sourceClient = new SourceClient(httpClientByRole.SOURCE)
   const destinationClient = new DestinationClient(httpClientByRole.DESTINATION)
-  const readerByRole = {
+  const accountIdsReaderByRole = {
     SOURCE: new AccountIdsReader(sourceClient, tokenStorageByRole.SOURCE),
     DESTINATION: new AccountIdsReader(destinationClient, tokenStorageByRole.DESTINATION),
   }
-  const jobAccounts = new JobAccounts(readerByRole, jobStorage)
+  const jobAccounts = new JobAccounts(accountIdsReaderByRole, jobStorage)
   const pausableJob = new PausableJob(jobStorage, clock, jobAccounts)
   return { sourceClient, destinationClient, pausableJob, clock }
 }

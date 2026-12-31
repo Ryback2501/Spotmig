@@ -25,24 +25,27 @@ function differentAccount(role: Role, accountId: string, storedAccountId: string
 }
 
 export class JobAccounts {
-  private readonly readerByRole: Readonly<Record<Role, AccountIdsReader>>
+  private readonly accountIdsReaderByRole: Readonly<Record<Role, AccountIdsReader>>
   private readonly jobStorage: JobStorage
 
-  constructor(readerByRole: Readonly<Record<Role, AccountIdsReader>>, jobStorage: JobStorage) {
-    this.readerByRole = readerByRole
+  constructor(
+    accountIdsReaderByRole: Readonly<Record<Role, AccountIdsReader>>,
+    jobStorage: JobStorage,
+  ) {
+    this.accountIdsReaderByRole = accountIdsReaderByRole
     this.jobStorage = jobStorage
   }
 
-  async check(): Promise<AccountCheck> {
-    const storedIdByRole = await this.jobStorage.accountIdByRole()
-    return storedIdByRole === null
-      ? this.checkAndStoreAccounts()
-      : this.checkStoredAccounts(storedIdByRole)
+  async checkAndStore(): Promise<AccountCheck> {
+    const storedAccountIdByRole = await this.jobStorage.accountIdByRole()
+    return storedAccountIdByRole === null
+      ? this.startWithAccounts()
+      : this.continueWithAccounts(storedAccountIdByRole)
   }
 
-  private async checkAndStoreAccounts(): Promise<AccountCheck> {
-    const source = await this.readerByRole.SOURCE.accountIds()
-    const destination = await this.readerByRole.DESTINATION.accountIds()
+  private async startWithAccounts(): Promise<AccountCheck> {
+    const source = await this.accountIdsReaderByRole.SOURCE.accountIds()
+    const destination = await this.accountIdsReaderByRole.DESTINATION.accountIds()
     if (source.accountId === destination.accountId) {
       return {
         status: 'refused',
@@ -56,14 +59,20 @@ export class JobAccounts {
     return { status: 'accepted', accountIdsByRole: { SOURCE: source, DESTINATION: destination } }
   }
 
-  private async checkStoredAccounts(storedIdByRole: AccountIdByRole): Promise<AccountCheck> {
-    const source = await this.readerByRole.SOURCE.accountIds()
-    if (source.accountId !== storedIdByRole.SOURCE) {
-      return differentAccount('SOURCE', source.accountId, storedIdByRole.SOURCE)
+  private async continueWithAccounts(
+    storedAccountIdByRole: AccountIdByRole,
+  ): Promise<AccountCheck> {
+    const source = await this.accountIdsReaderByRole.SOURCE.accountIds()
+    if (source.accountId !== storedAccountIdByRole.SOURCE) {
+      return differentAccount('SOURCE', source.accountId, storedAccountIdByRole.SOURCE)
     }
-    const destination = await this.readerByRole.DESTINATION.accountIds()
-    if (destination.accountId !== storedIdByRole.DESTINATION) {
-      return differentAccount('DESTINATION', destination.accountId, storedIdByRole.DESTINATION)
+    const destination = await this.accountIdsReaderByRole.DESTINATION.accountIds()
+    if (destination.accountId !== storedAccountIdByRole.DESTINATION) {
+      return differentAccount(
+        'DESTINATION',
+        destination.accountId,
+        storedAccountIdByRole.DESTINATION,
+      )
     }
     return { status: 'accepted', accountIdsByRole: { SOURCE: source, DESTINATION: destination } }
   }
