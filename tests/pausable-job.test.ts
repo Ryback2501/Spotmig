@@ -4,7 +4,10 @@ import { SimulatedClock } from '../scripts/sim/simulated-clock.ts'
 import { PausableJob } from '../src/engine/pausable-job.ts'
 import { DestinationClient } from '../src/spotify/destination-client.ts'
 import { type HttpResponse, NetworkError } from '../src/spotify/http-client.ts'
+import type { RequestOutcome } from '../src/spotify/request-retries.ts'
+import { SignInNeededError } from '../src/spotify/signed-in-account.ts'
 import { SourceClient } from '../src/spotify/source-client.ts'
+import { TokenRefreshError } from '../src/spotify/token-refresh.ts'
 import { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
 
 const RATE_LIMIT: HttpResponse = { status: 429, body: { error: { status: 429 } } }
@@ -32,6 +35,10 @@ function writeAnswered(response: HttpResponse): () => Promise<void> {
   return async () => {
     await destinationClient.send({ method: 'PUT', path: '/me/library' })
   }
+}
+
+function refreshFailed(outcome: RequestOutcome): () => Promise<void> {
+  return () => Promise.reject(new TokenRefreshError('refreshing failed', outcome))
 }
 
 describe('PausableJob runs', () => {
@@ -95,7 +102,51 @@ describe('PausableJob runs', () => {
       { state: 'paused-forbidden', role: 'DESTINATION' },
     ],
     ['a 400', writeAnswered({ status: 400, body: {} }), { state: 'paused-error', status: 400 }],
-    ['a 401', readAnswered({ status: 401, body: {} }), { state: 'paused-error', status: 401 }],
+    [
+      'a second 401 for SOURCE',
+      readAnswered({ status: 401, body: {} }),
+      { state: 'sign-in-needed', role: 'SOURCE' },
+    ],
+    [
+      'an account that has to sign in again',
+      () => Promise.reject(new SignInNeededError('DESTINATION')),
+      { state: 'sign-in-needed', role: 'DESTINATION' },
+    ],
+    [
+      'a refresh with a network error',
+      refreshFailed(new NetworkError('network down')),
+      { state: 'paused-connection' },
+    ],
+    [
+      'a refresh with a 503',
+      refreshFailed({ status: 503, body: {} }),
+      { state: 'paused-connection' },
+    ],
+    [
+      'a refresh with a rate limit',
+      refreshFailed({ ...RATE_LIMIT, retryAfter: '600' }),
+      { state: 'paused-rate-limit', notBefore: 600_200 },
+    ],
+    [
+      'a refresh with an exhausted quota',
+      refreshFailed(QUOTA_EXHAUSTED),
+      { state: 'quota-exhausted', notBefore: null },
+    ],
+    [
+      'a refresh with a 400',
+      refreshFailed({ status: 400, body: {} }),
+      { state: 'paused-error', status: 400 },
+    ],
+    [
+      'a refresh with a 401',
+      refreshFailed({ status: 401, body: {} }),
+      { state: 'paused-error', status: 401 },
+    ],
+    [
+      'a refresh with a 403',
+      refreshFailed({ status: 403, body: {} }),
+      { state: 'paused-error', status: 403 },
+    ],
   ])('pauses after %s, and stores why', async (_name, work, pause) => {
     const { clock, jobStorage, job } = preparedJob()
     await clock.sleep(200)

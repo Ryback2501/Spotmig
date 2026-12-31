@@ -1,10 +1,13 @@
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
-export interface HttpRequest {
+export interface AccountRequest {
   readonly method: HttpMethod
   readonly url: string
-  readonly accessToken: string
   readonly body?: unknown
+}
+
+export interface HttpRequest extends AccountRequest {
+  readonly accessToken: string
 }
 
 export interface HttpResponse {
@@ -19,4 +22,8 @@ export class NetworkError extends Error {
 
 export interface HttpClient {
   send(request: HttpRequest): Promise<HttpResponse>
+}
+
+export interface AccountHttpClient {
+  send(request: AccountRequest): Promise<HttpResponse>
 }

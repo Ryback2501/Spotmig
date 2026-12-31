@@ -1,7 +1,7 @@
 import {
-  type HttpClient,
+  type AccountHttpClient,
+  type AccountRequest,
   type HttpMethod,
-  type HttpRequest,
   type HttpResponse,
   NetworkError,
 } from './http-client.ts'
@@ -27,18 +27,18 @@ function responseOf(outcome: Outcome): HttpResponse {
   return outcome
 }
 
-export class RetryingHttpClient implements HttpClient {
-  private readonly httpClient: HttpClient
+export class RetryingHttpClient implements AccountHttpClient {
+  private readonly httpClient: AccountHttpClient
   private readonly storedWait: StoredWait
   private readonly random: () => number
 
-  constructor(httpClient: HttpClient, storedWait: StoredWait, random: () => number) {
+  constructor(httpClient: AccountHttpClient, storedWait: StoredWait, random: () => number) {
     this.httpClient = httpClient
     this.storedWait = storedWait
     this.random = random
   }
 
-  async send(request: HttpRequest): Promise<HttpResponse> {
+  async send(request: AccountRequest): Promise<HttpResponse> {
     for (let attempt = 1; attempt < MAXIMUM_ATTEMPTS; attempt += 1) {
       const outcome = await this.sendAfterWait(request)
       if (!canSendAgain(request.method, outcome)) {
@@ -49,7 +49,7 @@ export class RetryingHttpClient implements HttpClient {
     return responseOf(await this.sendAfterWait(request))
   }
 
-  private async sendAfterWait(request: HttpRequest): Promise<Outcome> {
+  private async sendAfterWait(request: AccountRequest): Promise<Outcome> {
     await this.storedWait.waitOut()
     try {
       return await this.httpClient.send(request)
