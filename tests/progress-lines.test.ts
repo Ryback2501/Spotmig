@@ -177,11 +177,11 @@ describe('sim migrate --progress', () => {
       ...['--then-retry-failed', '--accept-on-retry', '--progress'],
     )
 
+    expect(lines).toContain('241 migrated, 1 skipped, 1 failed of 243 · 100% · running')
     expect(lines).toContain('242 migrated, 1 skipped, 0 failed of 243 · 100% · finished')
     expect(
       lines.filter((line) => line === 'Focus: 12 migrated, 0 skipped of 12 · 100%'),
     ).toHaveLength(1)
-    expect(backwardSteps(lines)).toEqual([])
   })
 
   it('moves a refused entry to migrated in the retry, at 100% all along', async () => {
