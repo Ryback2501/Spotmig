@@ -144,11 +144,14 @@ describe('sim snapshot --unavailable', () => {
     )
   })
 
-  it.each(['albums:403', 'audiobooks:500', 'audiobooks'])('refuses %s', async (unavailable) => {
-    await expect(simulationReport(['snapshot', '--unavailable', unavailable])).rejects.toThrow(
-      /--unavailable needs/,
-    )
-  })
+  it.each(['albums:403', 'audiobooks:500', 'audiobooks', 'audiobooks:403:404'])(
+    'refuses %s',
+    async (unavailable) => {
+      await expect(simulationReport(['snapshot', '--unavailable', unavailable])).rejects.toThrow(
+        /--unavailable needs/,
+      )
+    },
+  )
 })
 
 describe('sim snapshot --change-during-read', () => {
