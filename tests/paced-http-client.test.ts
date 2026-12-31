@@ -37,6 +37,18 @@ describe('PacedHttpClient', () => {
     expect(slowHttpClient.events).toEqual(['start 0', 'end 30', 'start 130', 'end 160'])
   })
 
+  it('never waits longer than the gap, even when the clock is set back', async () => {
+    const clock = new SimulatedClock()
+    const slowHttpClient = new SlowHttpClient(clock)
+    const httpClient = new PacedHttpClient(slowHttpClient, clock, 100)
+    await httpClient.send(REQUEST)
+    await clock.sleep(-1000)
+
+    await httpClient.send(REQUEST)
+
+    expect(slowHttpClient.events).toEqual(['start 0', 'end 30', 'start -870', 'end -840'])
+  })
+
   it('keeps sending after a request that failed', async () => {
     let isFirst = true
     const httpClient = new PacedHttpClient(
