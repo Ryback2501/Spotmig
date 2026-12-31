@@ -24,6 +24,10 @@ Requires Node 22.18 or later, the first 22.x version that runs TypeScript files 
 The dev server runs on `127.0.0.1` rather than `localhost`, because Spotify only accepts loopback IP
 addresses as plain-HTTP redirect URIs.
 
+The page is in Spanish when that is the browser's preferred language, and in English otherwise. The language
+chosen in its header is kept in `localStorage`, under `spotmig:language`. Every text is in both `src/i18n/english.ts`
+and `src/i18n/spanish.ts`, and `npm run lint` fails when the Spanish one lacks a text.
+
 The simulator runs the migration engine against a fake Spotify held in memory, with simulated time, so
 it needs no account. Its commands:
 
