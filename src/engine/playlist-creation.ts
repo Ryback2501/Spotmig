@@ -31,6 +31,7 @@ export class PlaylistCreation {
       (await this.destinationWrites.send(creationRequest(playlist), {
         confirmedResult: (body) => textField(body, 'id'),
         findResult: lostCopyId,
+        cancel: () => this.migrationStorage.cancelPlaylistCreation(playlist.id),
       }))
     await this.migrationStorage.saveDestinationPlaylistId(playlist.id, copyId)
     return copyId

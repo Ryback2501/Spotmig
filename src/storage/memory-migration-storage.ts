@@ -28,6 +28,11 @@ export class MemoryMigrationStorage implements MigrationStorage {
     return Promise.resolve()
   }
 
+  cancelPlaylistCreation(sourcePlaylistId: string): Promise<void> {
+    this.startedCreationIds.delete(sourcePlaylistId)
+    return Promise.resolve()
+  }
+
   hasStartedPlaylistCreation(sourcePlaylistId: string): Promise<boolean> {
     return Promise.resolve(this.startedCreationIds.has(sourcePlaylistId))
   }

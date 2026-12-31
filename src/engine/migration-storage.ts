@@ -11,6 +11,7 @@ export interface MigrationStorage {
   existingPlaylistIds(): Promise<readonly string[] | null>
   saveExistingPlaylistIds(playlistIds: readonly string[]): Promise<void>
   startPlaylistCreation(sourcePlaylistId: string): Promise<void>
+  cancelPlaylistCreation(sourcePlaylistId: string): Promise<void>
   hasStartedPlaylistCreation(sourcePlaylistId: string): Promise<boolean>
   copyIds(): Promise<readonly string[]>
   destinationPlaylistId(sourcePlaylistId: string): Promise<string | null>

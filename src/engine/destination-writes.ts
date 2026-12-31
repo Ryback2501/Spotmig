@@ -2,12 +2,15 @@ import { type Backoff, MAXIMUM_ATTEMPTS } from '../spotify/backoff.ts'
 import type { DestinationClient } from '../spotify/destination-client.ts'
 import { NetworkError } from '../spotify/http-client.ts'
 import { isUncertain } from '../spotify/request-retries.ts'
+import { SignInNeededError } from '../spotify/signed-in-account.ts'
 import { type SpotifyRequest, SpotifyRequestError } from '../spotify/spotify-request.ts'
-import type { UserPause } from '../spotify/user-pause.ts'
+import { TokenRefreshError } from '../spotify/token-refresh.ts'
+import { PausedByUserError, type UserPause } from '../spotify/user-pause.ts'
 
 export interface WriteResult<Result> {
   confirmedResult(body: unknown): Result
   findResult(): Promise<Result | null>
+  cancel?(): Promise<void>
 }
 
 type SendingOutcome =
@@ -17,6 +20,15 @@ function isUncertainWrite(error: unknown): boolean {
   return error instanceof SpotifyRequestError
     ? isUncertain(error.response)
     : error instanceof NetworkError
+}
+
+function isCertainlyNotApplied(error: unknown): boolean {
+  return (
+    (error instanceof SpotifyRequestError && !isUncertain(error.response)) ||
+    error instanceof PausedByUserError ||
+    error instanceof SignInNeededError ||
+    error instanceof TokenRefreshError
+  )
 }
 
 export class DestinationWrites {
@@ -32,7 +44,7 @@ export class DestinationWrites {
 
   async send<Result>(request: SpotifyRequest, result: WriteResult<Result>): Promise<Result> {
     for (let attemptNumber = 1; ; attemptNumber += 1) {
-      const outcome = await this.sendingOutcome(request, attemptNumber)
+      const outcome = await this.sendingOutcome(request, result, attemptNumber)
       if (outcome.status === 'confirmed') {
         return result.confirmedResult(outcome.body)
       }
@@ -46,11 +58,15 @@ export class DestinationWrites {
 
   private async sendingOutcome(
     request: SpotifyRequest,
+    result: WriteResult<unknown>,
     attemptNumber: number,
   ): Promise<SendingOutcome> {
     try {
       return { status: 'confirmed', body: await this.destinationClient.send(request) }
     } catch (error) {
+      if (attemptNumber === 1 && isCertainlyNotApplied(error)) {
+        await result.cancel?.()
+      }
       if (attemptNumber === MAXIMUM_ATTEMPTS || !isUncertainWrite(error)) {
         throw error
       }

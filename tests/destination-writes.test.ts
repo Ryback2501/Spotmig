@@ -91,25 +91,25 @@ describe('DestinationWrites with a write that was certainly not applied', () => 
     ['a pause by the user', new PausedByUserError()],
     ['a sign-in that is needed', new SignInNeededError('DESTINATION')],
     ['a failed refresh', new TokenRefreshError('refreshing failed', LOST)],
-  ])('says so after %s', async (_name, error) => {
+  ])('cancels it after %s', async (_name, error) => {
     const { destinationWrites } = destinationParts({ send: () => Promise.reject(error) })
-    const result = { ...resultFinding(null), notApplied: vi.fn(() => Promise.resolve()) }
+    const result = { ...resultFinding(null), cancel: vi.fn(() => Promise.resolve()) }
 
     await expect(destinationWrites.send(WRITE, result)).rejects.toThrow(error)
 
-    expect(result.notApplied).toHaveBeenCalledOnce()
+    expect(result.cancel).toHaveBeenCalledOnce()
   })
 
   it.each<[string, Error]>([
     ['5 uncertain attempts', LOST],
     ['an error it does not know', new Error('the engine stopped')],
-  ])('does not say so after %s', async (_name, error) => {
+  ])('does not cancel it after %s', async (_name, error) => {
     const { destinationWrites } = destinationParts({ send: () => Promise.reject(error) })
-    const result = { ...resultFinding(null), notApplied: vi.fn(() => Promise.resolve()) }
+    const result = { ...resultFinding(null), cancel: vi.fn(() => Promise.resolve()) }
 
     await expect(destinationWrites.send(WRITE, result)).rejects.toThrow(error)
 
-    expect(result.notApplied).not.toHaveBeenCalled()
+    expect(result.cancel).not.toHaveBeenCalled()
   })
 })
 
