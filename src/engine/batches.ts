@@ -7,3 +7,7 @@ export function batchesOf<Value>(
     values.slice(index * batchSize, (index + 1) * batchSize),
   )
 }
+
+export function halfSizes(batchSize: number): readonly [number, number] {
+  return [Math.ceil(batchSize / 2), Math.floor(batchSize / 2)]
+}

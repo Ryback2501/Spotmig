@@ -1,6 +1,6 @@
 import type { RequestSelector } from './request-counter.ts'
 
-export const SELECTOR_FORMS = 'N, create:N, add:N, add:"<name>":N or save:N'
+export const SELECTOR_FORMS = 'N, create:N, add:N, add:"<name>":N, save:N or retry:N'
 
 function namedAdditionSelector(text: string): RequestSelector | null {
   const [, quotedName, digits] = /^add:(.+):([1-9]\d*)$/.exec(text) ?? []
@@ -12,12 +12,12 @@ function namedAdditionSelector(text: string): RequestSelector | null {
 }
 
 export function requestSelector(text: string): RequestSelector | null {
-  const [, kind, digits] = /^(?:(create|add|save):)?([1-9]\d*)$/.exec(text) ?? []
+  const [, kind, digits] = /^(?:(create|add|save|retry):)?([1-9]\d*)$/.exec(text) ?? []
   if (digits === undefined) {
     return namedAdditionSelector(text)
   }
-  const isWriteKind = kind === 'create' || kind === 'add' || kind === 'save'
-  return { kind: isWriteKind ? kind : 'any', number: Number(digits) }
+  const isNamedKind = kind === 'create' || kind === 'add' || kind === 'save' || kind === 'retry'
+  return { kind: isNamedKind ? kind : 'any', number: Number(digits) }
 }
 
 export function selectorFrom(text: string, optionName: string): RequestSelector {

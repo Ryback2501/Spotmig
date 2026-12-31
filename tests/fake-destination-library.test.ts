@@ -90,6 +90,22 @@ describe('FakeSpotify library of DESTINATION', () => {
     expect(fakeSpotify.destinationLibraryUris()).toEqual([])
   })
 
+  it('refuses every save with a chosen item, until it accepts it', async () => {
+    const fakeSpotify = new FakeSpotify(demoAccount())
+    fakeSpotify.refuseSave('spotify:track:demo2')
+
+    const refusedResponse = await send(fakeSpotify, ['PUT', SAVED_PATH], trackUris(3))
+    const otherResponse = await send(fakeSpotify, ['PUT', SAVED_PATH], trackUris(2))
+    fakeSpotify.acceptRefusedItems()
+    const laterResponse = await send(fakeSpotify, ['PUT', SAVED_PATH], trackUris(3))
+
+    expect(refusedResponse).toMatchObject({
+      status: 400,
+      body: { error: { reason: 'refused-item' } },
+    })
+    expect([otherResponse.status, laterResponse.status]).toEqual([200, 200])
+  })
+
   it('accepts a save but leaves the chosen items out', async () => {
     const fakeSpotify = new FakeSpotify(demoAccount())
     const uris = ['spotify:show:demo1', 'spotify:show:demo2']

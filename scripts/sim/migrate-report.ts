@@ -1,9 +1,14 @@
-import type { CategoryResult } from '../../src/engine/category-result.ts'
+import type { CategoryResult, FailedItem } from '../../src/engine/category-result.ts'
 import type { MigrationJob } from '../../src/engine/migration.ts'
 import type { PlannedCategory } from '../../src/engine/migration-plan.ts'
 import { entryPage } from '../../src/engine/playlist-responses.ts'
 import { migratableCount } from '../../src/engine/snapshot-entries.ts'
-import type { FailedEntry, PlaylistVerification } from '../../src/engine/playlist-verification.ts'
+import type { RefusedEntry } from '../../src/engine/addition-progress.ts'
+import {
+  type DifferingEntry,
+  differingEntriesIn,
+  type PlaylistVerification,
+} from '../../src/engine/playlist-verification.ts'
 import type { SnapshotPlaylist } from '../../src/engine/snapshot-playlists.ts'
 import type { PlaylistEntry } from '../../src/engine/snapshot-storage.ts'
 import {
@@ -14,13 +19,40 @@ import {
 import type { FakePlaylist } from '../../src/fake/fake-account.ts'
 import { CATEGORY_LABELS, entryLine, itemText, playlistLine } from './snapshot-lines.ts'
 
+function refusedEntriesIn(verification: PlaylistVerification | null): readonly RefusedEntry[] {
+  return verification === null || verification.status === 'edited-in-destination'
+    ? []
+    : [...verification.failedEntries].filter((entry) => entry.reason === 'rejected-by-spotify')
+}
+
 function copiedCount(
   entries: readonly PlaylistEntry[],
   verification: PlaylistVerification | null,
 ): number {
   return verification === null || verification.status === 'compared'
-    ? migratableCount(entries)
+    ? migratableCount(entries) - refusedEntriesIn(verification).length
     : verification.expectedCount
+}
+
+function uncopiedText(verification: PlaylistVerification | null): string {
+  if (verification?.status === 'left-edited') {
+    return `, ${verification.failedEntries.length} failed`
+  }
+  const refusedCount = refusedEntriesIn(verification).length
+  return refusedCount === 0 ? '' : `, ${refusedCount} failed`
+}
+
+function failedLine(failedItem: FailedItem | RefusedEntry): string {
+  const { position, reason, item } = failedItem
+  const statusText = reason === 'rejected-by-spotify' ? ` (${failedItem.status})` : ''
+  return `    position ${position} ${reason}${statusText}: ${itemText(item)}`
+}
+
+function gapText(refusedEntries: readonly RefusedEntry[]): string {
+  const positions = refusedEntries.map(({ position }) => position).join(', ')
+  return refusedEntries.length === 1
+    ? `1 gap at position ${positions}`
+    : `${refusedEntries.length} gaps at positions ${positions}`
 }
 
 function processedLine(
@@ -32,12 +64,11 @@ function processedLine(
   }
   const { playlist, entries } = snapshotPlaylist
   const skippedCount = entries.length - migratableCount(entries)
-  const failedText =
-    verification?.status === 'left-edited' ? `, ${verification.failedEntries.length} failed` : ''
+  const failedText = uncopiedText(verification)
   return `${playlist.name}: ${copiedCount(entries, verification)} entries copied, ${skippedCount} skipped${failedText}`
 }
 
-function differenceLine({ position, reason, expectedItem, foundItem }: FailedEntry): string {
+function differenceLine({ position, reason, expectedItem, foundItem }: DifferingEntry): string {
   return `    position ${position} ${reason}: expected ${itemText(expectedItem)}, found ${itemText(foundItem)}`
 }
 
@@ -52,14 +83,17 @@ export function verificationLines(
     ]
   }
   const { matchCount, regionalCount, failedEntries } = verification
-  const differenceCount = failedEntries.length
-  if (regionalCount === 0 && differenceCount === 0) {
+  const refusedEntries = refusedEntriesIn(verification)
+  const differingEntries = differingEntriesIn(verification)
+  const differenceCount = differingEntries.length
+  if (regionalCount === 0 && failedEntries.length === 0) {
     return [`${playlistName}: ${matchCount} / ${matchCount} match`]
   }
   const differences = `${differenceCount} ${differenceCount === 1 ? 'difference' : 'differences'}`
+  const gaps = refusedEntries.length === 0 ? '' : `, ${gapText(refusedEntries)}`
   return [
-    `${playlistName}: ${matchCount} match, ${regionalCount} same track (different regional version), ${differences}`,
-    ...failedEntries.map(differenceLine),
+    `${playlistName}: ${matchCount} match, ${regionalCount} same track (different regional version), ${differences}${gaps}`,
+    ...differingEntries.map(differenceLine),
   ]
 }
 
@@ -70,7 +104,11 @@ function processedLines(
   const line = processedLine(snapshotPlaylist, verification)
   return verification === null
     ? [line]
-    : [line, ...verificationLines(snapshotPlaylist.playlist.name, verification)]
+    : [
+        line,
+        ...refusedEntriesIn(verification).map(failedLine),
+        ...verificationLines(snapshotPlaylist.playlist.name, verification),
+      ]
 }
 
 function savedCategoryLines(
@@ -84,9 +122,7 @@ function savedCategoryLines(
   const skippedCount = entries.length - migratableCount(entries)
   return [
     `${CATEGORY_LABELS[name]}: ${savedCount} saved, ${skippedCount} skipped, ${failedItems.length} failed`,
-    ...failedItems.map(
-      ({ position, reason, item }) => `    position ${position} ${reason}: ${itemText(item)}`,
-    ),
+    ...failedItems.map(failedLine),
   ]
 }
 

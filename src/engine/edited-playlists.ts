@@ -1,6 +1,8 @@
+import { acceptedEntries } from './addition-progress.ts'
 import type { MigrationStorage } from './migration-storage.ts'
+import { storedProgress } from './playlist-copy.ts'
 import type { UncopiedEntry } from './playlist-verification.ts'
-import { migratableEntries } from './snapshot-entries.ts'
+import { inSourceOrder, migratableEntries } from './snapshot-entries.ts'
 import type { PlaylistToCopy, SnapshotPlaylist } from './snapshot-playlists.ts'
 
 export class ChoiceNeededError extends Error {
@@ -40,13 +42,16 @@ export class EditedPlaylists {
     if (verification?.status !== 'edited-in-destination') {
       throw new Error(`the playlist "${playlist.name}" does not wait for a choice`)
     }
-    const failedEntries = migratableEntries(entries)
+    const { refusedEntries } = await storedProgress(this.migrationStorage, playlist.id)
+    const uncopiedEntries = acceptedEntries(migratableEntries(entries), refusedEntries)
       .slice(verification.expectedCount)
       .map((entry): UncopiedEntry => ({ ...entry, reason: 'edited-in-destination' }))
+    const { expectedCount, foundCount, differingEntries = [] } = verification
     await this.migrationStorage.savePlaylistVerification(playlist.id, {
-      ...verification,
       status: 'left-edited',
-      failedEntries,
+      expectedCount,
+      foundCount,
+      failedEntries: inSourceOrder([...refusedEntries, ...differingEntries, ...uncopiedEntries]),
     })
   }
 

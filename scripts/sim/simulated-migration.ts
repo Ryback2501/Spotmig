@@ -1,15 +1,14 @@
 import { EditedPlaylists } from '../../src/engine/edited-playlists.ts'
-import { LibraryMigration, type LikedOrder } from '../../src/engine/library-migration.ts'
-import { LibrarySaving } from '../../src/engine/library-saving.ts'
-import { Migration, type MigrationJob } from '../../src/engine/migration.ts'
+import type { LikedOrder } from '../../src/engine/library-migration.ts'
+import type { MigrationJob } from '../../src/engine/migration.ts'
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
-import { PlaylistAddition } from '../../src/engine/playlist-addition.ts'
-import { PlaylistCreation } from '../../src/engine/playlist-creation.ts'
-import { PlaylistMigration } from '../../src/engine/playlist-migration.ts'
+import { UserPause } from '../../src/spotify/user-pause.ts'
 import { MemoryMigrationStorage } from '../../src/storage/memory-migration-storage.ts'
 import type { DestinationChange } from './destination-changes.ts'
-import { newLines, processedWork } from './processed-work.ts'
-import type { SimulatedEngine } from './simulated-engine.ts'
+import { type MigrationParts, migrationParts } from './migration-parts.ts'
+import { newLines, processedLines, processedWork } from './processed-work.ts'
+import type { RetryOptions } from './retry-options.ts'
+import { type SimulatedEngine, simulatedEngine } from './simulated-engine.ts'
 import type { SimulatedJob } from './simulated-job.ts'
 import type { SimulatedRun } from './simulated-run.ts'
 
@@ -18,8 +17,11 @@ export type EditChoice = 'skip' | 'fresh-copy'
 interface MigrationChoices {
   readonly likedOrder: LikedOrder
   readonly editChoice?: EditChoice | undefined
+  readonly retryOptions?: RetryOptions
   readonly changeWhileInterrupted?: DestinationChange | undefined
 }
+
+type JobRun = (parts: MigrationParts) => Promise<void>
 
 function waitsForChoice(outcome: JobOutcome): boolean {
   return outcome.status === 'paused' && outcome.pause.state === 'waiting-for-choice'
@@ -43,28 +45,61 @@ export class SimulatedMigration {
   }
 
   async run(jobs: readonly MigrationJob[]): Promise<JobOutcome> {
-    const { print } = this.simulatedRun
     for (const job of jobs) {
-      const earlierWork = await processedWork(job, this.migrationStorage)
-      const outcome = await this.runWithChoices(job)
-      const lines = await newLines(job, earlierWork, this.migrationStorage)
-      lines.forEach(print)
+      const outcome = await this.migrate(job)
       if (outcome.status !== 'finished') {
         return outcome
       }
-      if (lines.length === 0) {
-        print('Nothing to migrate')
-      }
     }
-    return { status: 'finished' }
+    const lastJob = jobs.at(-1)
+    const { retryOptions } = this.migrationChoices
+    return lastJob !== undefined && retryOptions?.retriesFailedItems === true
+      ? this.retry(lastJob, retryOptions)
+      : { status: 'finished' }
   }
 
-  private async runWithChoices(job: MigrationJob): Promise<JobOutcome> {
+  private async migrate(job: MigrationJob): Promise<JobOutcome> {
+    const { print } = this.simulatedRun
+    const { likedOrder } = this.migrationChoices
+    const earlierWork = await processedWork(job, this.migrationStorage)
+    const outcome = await this.runWithChoices(job, ({ migration }) =>
+      migration.run(job, likedOrder),
+    )
+    const lines = await newLines(job, earlierWork, this.migrationStorage)
+    lines.forEach(print)
+    if (outcome.status === 'finished' && lines.length === 0) {
+      print('Nothing to migrate')
+    }
+    return outcome
+  }
+
+  private async retry(job: MigrationJob, { acceptsOnRetry }: RetryOptions): Promise<JobOutcome> {
+    const { spotify, print } = this.simulatedRun
+    const { likedOrder } = this.migrationChoices
+    spotify.runPhase.startRetry()
+    if (acceptsOnRetry) {
+      spotify.fakeSpotify.acceptRefusedItems()
+    }
+    const { failedItemsRetry } = this.partsWith(simulatedEngine(this.simulatedRun, new UserPause()))
+    const retryableJob = await failedItemsRetry.retryableJob(job)
+    if (retryableJob.playlists.length + retryableJob.categories.length === 0) {
+      print('Nothing to retry')
+      return { status: 'finished' }
+    }
+    const outcome = await this.runWithChoices(job, (parts) =>
+      parts.failedItemsRetry.run(job, likedOrder),
+    )
+    const lines = await processedLines(retryableJob, this.migrationStorage)
+    lines.forEach(print)
+    return outcome
+  }
+
+  private async runWithChoices(job: MigrationJob, jobRun: JobRun): Promise<JobOutcome> {
     const { editChoice } = this.migrationChoices
-    let outcome = await this.runResumably(job)
+    let outcome = await this.runResumably(jobRun)
     while (editChoice !== undefined && waitsForChoice(outcome)) {
       await this.choose(editChoice, job)
-      outcome = await this.runResumably(job)
+      outcome = await this.runResumably(jobRun)
     }
     return outcome
   }
@@ -77,12 +112,9 @@ export class SimulatedMigration {
     }
   }
 
-  private runResumably(job: MigrationJob): Promise<JobOutcome> {
+  private runResumably(jobRun: JobRun): Promise<JobOutcome> {
     return this.simulatedJob.run({
-      attempt: (engine) => {
-        const migration = this.migrationWith(engine)
-        return engine.pausableJob.run(() => migration.run(job, this.migrationChoices.likedOrder))
-      },
+      attempt: (engine) => engine.pausableJob.run(() => jobRun(this.partsWith(engine))),
       whileInterrupted: () => {
         this.changeDestination()
       },
@@ -97,26 +129,7 @@ export class SimulatedMigration {
     }
   }
 
-  private migrationWith(engine: SimulatedEngine): Migration {
-    const { destinationClient, destinationPlaylists, destinationWrites, clock } = engine
-    const { migrationStorage } = this
-    const playlistMigration = new PlaylistMigration(destinationPlaylists, migrationStorage, {
-      playlistCreation: new PlaylistCreation(
-        destinationPlaylists,
-        migrationStorage,
-        destinationWrites,
-      ),
-      playlistAddition: new PlaylistAddition(
-        destinationClient,
-        migrationStorage,
-        destinationWrites,
-      ),
-    })
-    const libraryMigration = new LibraryMigration(
-      destinationClient,
-      migrationStorage,
-      new LibrarySaving(destinationWrites, migrationStorage, clock),
-    )
-    return new Migration(playlistMigration, libraryMigration, this.editedPlaylists)
+  private partsWith(engine: SimulatedEngine): MigrationParts {
+    return migrationParts(engine, this.migrationStorage, this.editedPlaylists)
   }
 }

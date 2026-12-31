@@ -19,6 +19,11 @@ const CATEGORY_NAMES_BY_VALUE = new Map<string, readonly CategoryName[]>([
   ['none', []],
 ])
 
+export function categoryNameOf(value: string): CategoryName | undefined {
+  const names = CATEGORY_NAMES_BY_VALUE.get(value) ?? []
+  return names.length === 1 ? names[0] : undefined
+}
+
 function playlistIdsNamed(
   playlistName: string,
   ownedPlaylists: readonly SnapshotPlaylist[],

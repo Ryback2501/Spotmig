@@ -11,12 +11,14 @@ export type AdditionFate =
   | 'confirmed'
   | 'response lost'
   | 'never sent'
+  | 'interrupted'
   | { readonly appliedCount: number }
   | { readonly status: number }
 
 export class UncertainHttpClient implements HttpClient {
   readonly additionSizes: number[] = []
   readonly readUrls: string[] = []
+  readonly statusByReadNumber = new Map<number, number>()
   private readonly fakeSpotify: FakeSpotify
   private readonly additionFates: readonly AdditionFate[]
 
@@ -31,6 +33,10 @@ export class UncertainHttpClient implements HttpClient {
     }
     if (request.method === 'GET' && request.url.includes('/items')) {
       this.readUrls.push(request.url)
+      const status = this.statusByReadNumber.get(this.readUrls.length)
+      if (status !== undefined) {
+        return Promise.resolve({ status, body: {} })
+      }
     }
     return this.fakeSpotify.send(request)
   }
@@ -45,9 +51,14 @@ export class UncertainHttpClient implements HttpClient {
     if (typeof fate === 'object' && 'status' in fate) {
       return { status: fate.status, body: {} }
     }
-    if (fate !== 'never sent') {
-      const appliedCount = fate === 'response lost' ? uris.length : fate.appliedCount
-      await this.fakeSpotify.send({ ...request, body: { uris: uris.slice(0, appliedCount) } })
+    if (fate === 'response lost' || fate === 'interrupted') {
+      await this.fakeSpotify.send(request)
+    } else if (fate !== 'never sent') {
+      const body = { uris: uris.slice(0, fate.appliedCount) }
+      await this.fakeSpotify.send({ ...request, body })
+    }
+    if (fate === 'interrupted') {
+      throw new Error('the app closed')
     }
     throw new NetworkError('the connection dropped')
   }

@@ -95,3 +95,24 @@ it('shows a missing item and an item with no artists among the differences', () 
     '    position 7 differs-in-destination: expected Talk - -, found Song - Ana, Northbound',
   ])
 })
+
+it('names the gaps apart from the differences, and lists the refused entries first', () => {
+  const entries = [0, 1, 2].map((position) => ({ position, item: SONG, skipReason: null }))
+  const job = { playlists: [playlistToCopy('Mix', entries)], categories: [] }
+  const verification = {
+    status: 'compared',
+    matchCount: 1,
+    regionalCount: 0,
+    failedEntries: [
+      { position: 0, reason: 'rejected-by-spotify', status: 404, item: SONG },
+      { position: 2, reason: 'differs-in-destination', expectedItem: SONG, foundItem: null },
+    ],
+  } as const
+
+  expect(jobLines(job, new Map([['Mix', verification]]), new Map())).toEqual([
+    'Mix: 2 entries copied, 0 skipped, 1 failed',
+    '    position 0 rejected-by-spotify (404): Song - Ana, Northbound',
+    'Mix: 1 match, 0 same track (different regional version), 1 difference, 1 gap at position 0',
+    '    position 2 differs-in-destination: expected Song - Ana, Northbound, found (unavailable item)',
+  ])
+})

@@ -91,4 +91,43 @@ describe('playlistVerification', () => {
       foundCount,
     })
   })
+
+  it('leaves a gap for a refused entry, and compares the later ones with their own item', () => {
+    const [first, second, third] = [item('a'), item('b'), item('c')]
+    const refusedEntry = { position: 1, reason: 'rejected-by-spotify', status: 400, item: second }
+
+    const verification = playlistVerification(
+      entriesOf(first, second, third),
+      entriesOf(first, item('x')),
+      [{ ...refusedEntry, reason: 'rejected-by-spotify' }],
+    )
+
+    expect(verification).toEqual({
+      status: 'compared',
+      matchCount: 1,
+      regionalCount: 0,
+      failedEntries: [
+        refusedEntry,
+        {
+          position: 2,
+          reason: 'differs-in-destination',
+          expectedItem: third,
+          foundItem: item('x'),
+        },
+      ],
+    })
+  })
+
+  it('counts the gaps when it looks for an edit', () => {
+    const refusedEntry = {
+      position: 1,
+      reason: 'rejected-by-spotify',
+      status: 400,
+      item: item('b'),
+    } as const
+
+    expect(
+      playlistVerification(migratableEntries(3), migratableEntries(3), [refusedEntry]),
+    ).toEqual({ status: 'edited-in-destination', expectedCount: 2, foundCount: 3 })
+  })
 })

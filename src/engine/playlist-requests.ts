@@ -27,11 +27,8 @@ export function entryPageRequest(playlistId: string, offset: number): SpotifyReq
   }
 }
 
-export function unconfirmedEntriesRequest(
-  playlistId: string,
-  confirmedCount: number,
-): SpotifyRequest {
-  const { query, ...request } = entryPageRequest(playlistId, confirmedCount)
+export function laterEntriesRequest(playlistId: string, firstIndex: number): SpotifyRequest {
+  const { query, ...request } = entryPageRequest(playlistId, firstIndex)
   return { ...request, query: { ...query, fields: `total,${ENTRY_PAGE_FIELDS}` } }
 }
 

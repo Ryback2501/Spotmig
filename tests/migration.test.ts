@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { NOTHING_ADDED } from '../src/engine/addition-progress.ts'
 import { ChoiceNeededError } from '../src/engine/edited-playlists.ts'
 import type { MigrationJob } from '../src/engine/migration.ts'
 import type { PlaylistToCopy } from '../src/engine/snapshot-playlists.ts'
@@ -120,12 +121,47 @@ describe('EditedPlaylists', () => {
   it('forgets how much of the edited copy was confirmed when it is copied again', async () => {
     const { editedPlaylists, migrationStorage } = preparedJob()
     await migrationStorage.saveDestinationPlaylistId('Rock', 'edited-copy')
-    await migrationStorage.saveAdditionProgress('Rock', { confirmedCount: 1, pendingUris: [] })
+    await migrationStorage.saveAdditionProgress('Rock', {
+      ...NOTHING_ADDED,
+      confirmedCount: 1,
+    })
 
     await editedPlaylists.copyAgain(playlistToCopy('Rock', ENTRIES))
 
     expect(await migrationStorage.destinationPlaylistId('Rock')).toBeNull()
     expect(await migrationStorage.additionProgress('Rock')).toBeNull()
+  })
+
+  it('keeps a refused entry among the failed ones, with its own reason', async () => {
+    const { editedPlaylists, migrationStorage } = preparedJob()
+    const refusedEntry = { position: 0, reason: 'rejected-by-spotify', status: 400 } as const
+    const uri = 'spotify:track:a'
+    const item = {
+      uri,
+      type: 'track',
+      name: 'a',
+      artists: ['The Lanterns'],
+      coverUrl: null,
+    } as const
+    await migrationStorage.saveAdditionProgress('Rock', {
+      ...NOTHING_ADDED,
+      confirmedCount: 1,
+      refusedEntries: [{ ...refusedEntry, item }],
+    })
+    await migrationStorage.savePlaylistVerification('Rock', {
+      status: 'edited-in-destination',
+      expectedCount: 1,
+      foundCount: 2,
+    })
+
+    await editedPlaylists.skip(playlistToCopy('Rock', ENTRIES))
+
+    expect(await migrationStorage.playlistVerification('Rock')).toMatchObject({
+      failedEntries: [
+        { position: 0, reason: 'rejected-by-spotify', status: 400 },
+        { position: 3, reason: 'edited-in-destination' },
+      ],
+    })
   })
 
   it('fails no entry when all of them were confirmed', async () => {

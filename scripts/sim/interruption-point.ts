@@ -1,6 +1,7 @@
 import type { AccountRequest, HttpResponse } from '../../src/spotify/http-client.ts'
 import { RequestCounter, type RequestSelector } from './request-counter.ts'
 import { selectorText } from './request-selector.ts'
+import type { RunPhase } from './run-phase.ts'
 
 export type InterruptionMode = 'not applied' | 'applied without a response' | 'stored'
 
@@ -15,11 +16,12 @@ export class SimulatedInterruption extends Error {
 
 export class InterruptionPoint {
   private readonly interruption: Interruption | undefined
-  private readonly requestCounter = new RequestCounter()
+  private readonly requestCounter: RequestCounter
   private isPassed = false
 
-  constructor(interruption: Interruption | undefined) {
+  constructor(interruption: Interruption | undefined, runPhase: RunPhase) {
     this.interruption = interruption
+    this.requestCounter = new RequestCounter(runPhase)
   }
 
   hasInterrupted(): boolean {

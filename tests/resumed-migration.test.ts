@@ -230,7 +230,7 @@ describe('sim migrate --resume-after', () => {
     ['paused-rate-limit', ['--rate-limit-at', 'save:2', '--times', '5']],
     ['paused-connection', ['--inject', '503:save:2', '--times', '5']],
     ['paused-forbidden (DESTINATION)', ['--inject', '403:save:2']],
-    ['paused-error (400)', ['--inject', '400:save:2']],
+    ['paused-error (400)', ['--inject', '400:33']],
   ])('continues a job in the state %s', async (state, options) => {
     const lines = await linesOf(...LIBRARY, ...options, '--resume-after', '60')
 

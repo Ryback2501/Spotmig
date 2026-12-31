@@ -1,11 +1,8 @@
+import type { AdditionProgress } from './addition-progress.ts'
 import type { CategoryResult } from './category-result.ts'
 import type { PlaylistVerification } from './playlist-verification.ts'
+import type { SavingProgress } from './saving-progress.ts'
 import type { CategoryName } from './source-snapshot.ts'
-
-export interface AdditionProgress {
-  readonly confirmedCount: number
-  readonly pendingUris: readonly string[]
-}
 
 export interface MigrationStorage {
   existingPlaylistIds(): Promise<readonly string[] | null>
@@ -26,8 +23,8 @@ export interface MigrationStorage {
   processedPlaylistIds(): Promise<readonly string[]>
   markPlaylistProcessed(sourcePlaylistId: string): Promise<void>
   forgetPlaylistCopy(sourcePlaylistId: string): Promise<void>
-  savedItemCount(category: CategoryName): Promise<number>
-  saveSavedItemCount(category: CategoryName, itemCount: number): Promise<void>
+  savingProgress(category: CategoryName): Promise<SavingProgress | null>
+  saveSavingProgress(category: CategoryName, progress: SavingProgress): Promise<void>
   categoryResult(category: CategoryName): Promise<CategoryResult | null>
   saveCategoryResult(category: CategoryName, result: CategoryResult): Promise<void>
 }
