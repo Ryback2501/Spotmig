@@ -1,8 +1,9 @@
+import { acceptedEntries, type RefusedEntry } from './addition-progress.ts'
 import { isRegionalVersion } from './regional-version.ts'
 import { type MigratableEntry, migratableEntries } from './snapshot-entries.ts'
 import type { PlaylistEntry, PlaylistItem } from './snapshot-storage.ts'
 
-export interface FailedEntry {
+export interface DifferingEntry {
   readonly position: number
   readonly reason: 'differs-in-destination'
   readonly expectedItem: PlaylistItem
@@ -20,7 +21,7 @@ export type PlaylistVerification =
       readonly status: 'compared'
       readonly matchCount: number
       readonly regionalCount: number
-      readonly failedEntries: readonly FailedEntry[]
+      readonly failedEntries: readonly (DifferingEntry | RefusedEntry)[]
     }
   | {
       readonly status: 'edited-in-destination'
@@ -31,10 +32,10 @@ export type PlaylistVerification =
       readonly status: 'left-edited'
       readonly expectedCount: number
       readonly foundCount: number
-      readonly failedEntries: readonly UncopiedEntry[]
+      readonly failedEntries: readonly (UncopiedEntry | RefusedEntry)[]
     }
 
-type EntryComparison = 'match' | 'regional' | FailedEntry
+type EntryComparison = 'match' | 'regional' | DifferingEntry
 
 function entryComparison(
   { position, item }: MigratableEntry<PlaylistItem>,
@@ -51,8 +52,9 @@ function entryComparison(
 export function playlistVerification(
   entries: readonly PlaylistEntry[],
   foundEntries: readonly PlaylistEntry[],
+  refusedEntries: readonly RefusedEntry[] = [],
 ): PlaylistVerification {
-  const expectedEntries = migratableEntries(entries)
+  const expectedEntries = acceptedEntries(migratableEntries(entries), refusedEntries)
   const expectedCount = expectedEntries.length
   const foundCount = foundEntries.length
   if (foundCount !== expectedCount) {
@@ -61,10 +63,13 @@ export function playlistVerification(
   const comparisons = expectedEntries.map((entry, index) =>
     entryComparison(entry, foundEntries[index]?.item ?? null),
   )
+  const differingEntries = comparisons.filter((comparison) => typeof comparison !== 'string')
   return {
     status: 'compared',
     matchCount: comparisons.filter((comparison) => comparison === 'match').length,
     regionalCount: comparisons.filter((comparison) => comparison === 'regional').length,
-    failedEntries: comparisons.filter((comparison) => typeof comparison !== 'string'),
+    failedEntries: [...refusedEntries, ...differingEntries].toSorted(
+      (one, other) => one.position - other.position,
+    ),
   }
 }

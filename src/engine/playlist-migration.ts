@@ -1,8 +1,7 @@
-import type { DestinationPlaylists } from './destination-playlists.ts'
+import type { CopyVerification } from './copy-verification.ts'
 import type { MigrationStorage } from './migration-storage.ts'
 import type { PlaylistAddition } from './playlist-addition.ts'
 import type { PlaylistCreation } from './playlist-creation.ts'
-import { type PlaylistVerification, playlistVerification } from './playlist-verification.ts'
 import { migratableEntries } from './snapshot-entries.ts'
 import type { PlaylistToCopy, SnapshotPlaylist } from './snapshot-playlists.ts'
 
@@ -12,17 +11,17 @@ export interface PlaylistWriters {
 }
 
 export class PlaylistMigration {
-  private readonly destinationPlaylists: DestinationPlaylists
   private readonly migrationStorage: MigrationStorage
+  private readonly copyVerification: CopyVerification
   private readonly playlistWriters: PlaylistWriters
 
   constructor(
-    destinationPlaylists: DestinationPlaylists,
     migrationStorage: MigrationStorage,
+    copyVerification: CopyVerification,
     playlistWriters: PlaylistWriters,
   ) {
-    this.destinationPlaylists = destinationPlaylists
     this.migrationStorage = migrationStorage
+    this.copyVerification = copyVerification
     this.playlistWriters = playlistWriters
   }
 
@@ -43,22 +42,15 @@ export class PlaylistMigration {
     const { playlistCreation, playlistAddition } = this.playlistWriters
     const storedId = await this.migrationStorage.destinationPlaylistId(playlist.id)
     const destinationPlaylistId = storedId ?? (await playlistCreation.create(playlist))
-    const items = migratableEntries(entries).map(({ item }) => item)
-    if (items.length === 0) {
+    const copiedEntries = migratableEntries(entries)
+    if (copiedEntries.length === 0) {
       return
     }
     const copy = { sourcePlaylistId: playlist.id, destinationPlaylistId }
     const copyEdit =
       storedId === null
-        ? await playlistAddition.start(copy, items)
-        : await playlistAddition.resume(copy, items)
-    const verification: PlaylistVerification =
-      copyEdit === null
-        ? playlistVerification(
-            entries,
-            await this.destinationPlaylists.entries(destinationPlaylistId),
-          )
-        : { status: 'edited-in-destination', ...copyEdit }
-    await this.migrationStorage.savePlaylistVerification(playlist.id, verification)
+        ? await playlistAddition.start(copy, copiedEntries)
+        : await playlistAddition.resume(copy, copiedEntries)
+    await this.copyVerification.verify(copy, entries, copyEdit)
   }
 }
