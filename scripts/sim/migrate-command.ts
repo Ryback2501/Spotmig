@@ -20,7 +20,7 @@ interface MigrateOptions {
   readonly selections: readonly string[]
   readonly likedOrder: LikedOrder
   readonly changeValues: ChangeValues
-  readonly unsavedItems: string | undefined
+  readonly unsavedItemsText: string | undefined
   readonly shownName: string | undefined
 }
 
@@ -42,7 +42,7 @@ function migrateOptions(commandLine: readonly string[]): MigrateOptions {
     selections: laterSelect === undefined ? [select] : [select, laterSelect],
     likedOrder: likedOrderFrom(values['liked-order']),
     changeValues: values,
-    unsavedItems: values['not-in-destination'],
+    unsavedItemsText: values['not-in-destination'],
     shownName: values['show-destination'],
   }
 }
@@ -50,16 +50,16 @@ function migrateOptions(commandLine: readonly string[]): MigrateOptions {
 function prepareDestination(
   fakeSpotify: FakeSpotify,
   jobs: readonly MigrationJob[],
-  { changeValues, unsavedItems }: MigrateOptions,
+  { changeValues, unsavedItemsText }: MigrateOptions,
 ): void {
   const playlists = jobs.flatMap((job) => job.playlists)
   const copiedPlaylists = playlists.filter((playlist) => playlist.kind === 'to-copy')
   for (const { playlistName, entriesChange } of destinationChanges(changeValues, copiedPlaylists)) {
     fakeSpotify.changeBeforeReadBack(playlistName, entriesChange)
   }
-  if (unsavedItems !== undefined) {
+  if (unsavedItemsText !== undefined) {
     const categories = jobs.flatMap((job) => job.categories)
-    fakeSpotify.leaveUnsaved(unsavedUrisFrom(unsavedItems, categories))
+    fakeSpotify.leaveUnsaved(unsavedUrisFrom(unsavedItemsText, categories))
   }
 }
 

@@ -6,7 +6,7 @@ const URIS_MAXIMUM_LIMIT = 40
 export class FakeDestinationLibrary {
   private readonly knownUris: ReadonlySet<string>
   private readonly currentUris = new Set<string>()
-  private readonly unavailableUris = new Set<string>()
+  private readonly leftUnsavedUris = new Set<string>()
 
   constructor(knownUris: ReadonlySet<string>) {
     this.knownUris = knownUris
@@ -18,7 +18,7 @@ export class FakeDestinationLibrary {
 
   leaveUnsaved(uris: readonly string[]): void {
     for (const uri of uris) {
-      this.unavailableUris.add(uri)
+      this.leftUnsavedUris.add(uri)
     }
   }
 
@@ -39,7 +39,7 @@ export class FakeDestinationLibrary {
     if (uris.some((uri) => !this.knownUris.has(uri))) {
       return refusal(400, 'unknown-item')
     }
-    for (const uri of uris.filter((sentUri) => !this.unavailableUris.has(sentUri))) {
+    for (const uri of uris.filter((sentUri) => !this.leftUnsavedUris.has(sentUri))) {
       this.currentUris.add(uri)
     }
     return { status: 200, body: null }
