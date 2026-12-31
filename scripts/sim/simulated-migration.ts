@@ -1,5 +1,6 @@
 import { EditedPlaylists } from '../../src/engine/edited-playlists.ts'
 import { LibraryMigration, type LikedOrder } from '../../src/engine/library-migration.ts'
+import { LibrarySaving } from '../../src/engine/library-saving.ts'
 import { Migration, type MigrationJob } from '../../src/engine/migration.ts'
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
 import { PlaylistAddition } from '../../src/engine/playlist-addition.ts'
@@ -112,7 +113,11 @@ export class SimulatedMigration {
         destinationWrites,
       ),
     })
-    const libraryMigration = new LibraryMigration(destinationClient, migrationStorage, clock)
+    const libraryMigration = new LibraryMigration(
+      destinationClient,
+      migrationStorage,
+      new LibrarySaving(destinationWrites, migrationStorage, clock),
+    )
     return new Migration(playlistMigration, libraryMigration, this.editedPlaylists)
   }
 }

@@ -27,8 +27,11 @@ export function destinationPlaylistsOf(destinationClient: DestinationClient): De
   )
 }
 
-export function destinationParts(httpClient: AccountHttpClient, userPause = new UserPause()) {
-  const clock = new SimulatedClock()
+export function destinationParts(
+  httpClient: AccountHttpClient,
+  userPause = new UserPause(),
+  clock = new SimulatedClock(),
+) {
   const storedWait = new StoredWait(clock, new MemoryJobStorage())
   const pausableHttpClient = new PausableHttpClient(httpClient, userPause)
   const destinationClient = new DestinationClient(
