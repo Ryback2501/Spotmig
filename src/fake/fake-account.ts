@@ -34,9 +34,52 @@ export interface FakePlaylist {
   readonly entries: readonly FakeEntry[]
 }
 
+export interface FakeAlbum {
+  readonly type: 'album'
+  readonly uri: string
+  readonly name: string
+  readonly artists: readonly { readonly name: string }[]
+  readonly images: readonly FakeImage[]
+}
+
+export interface FakeArtist {
+  readonly type: 'artist'
+  readonly id: string
+  readonly uri: string
+  readonly name: string
+  readonly images: readonly FakeImage[]
+}
+
+export interface FakeShow {
+  readonly type: 'show'
+  readonly uri: string
+  readonly name: string
+  readonly publisher: string
+  readonly images: readonly FakeImage[]
+}
+
+export interface FakeAudiobook {
+  readonly type: 'audiobook'
+  readonly uri: string
+  readonly name: string
+  readonly authors: readonly { readonly name: string }[]
+  readonly narrators: readonly { readonly name: string }[]
+  readonly images: readonly FakeImage[]
+}
+
+export interface FakeLibrary {
+  readonly tracks: readonly { readonly added_at: string; readonly track: FakeTrack | null }[]
+  readonly albums: readonly { readonly added_at: string; readonly album: FakeAlbum }[]
+  readonly artists: readonly FakeArtist[]
+  readonly shows: readonly { readonly added_at: string; readonly show: FakeShow }[]
+  readonly episodes: readonly { readonly added_at: string; readonly episode: FakeEpisode }[]
+  readonly audiobooks: readonly FakeAudiobook[]
+}
+
 export interface FakeAccount {
   readonly accessToken: string
   readonly accountId: string
   readonly userId: string
   readonly playlists: readonly FakePlaylist[]
+  readonly library: FakeLibrary
 }

@@ -53,6 +53,10 @@ export class FakeSpotify implements HttpClient {
     this.pendingChanges.set(playlist.id, changes)
   }
 
+  refuseReads(path: string, status: number): void {
+    throw new Error(`not implemented: refuse ${path} with ${status}`)
+  }
+
   send(request: HttpRequest): Promise<HttpResponse> {
     return Promise.resolve(this.response(request))
   }

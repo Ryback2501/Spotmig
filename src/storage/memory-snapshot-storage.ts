@@ -55,4 +55,20 @@ export class MemorySnapshotStorage implements SnapshotStorage {
     this.savedEntryPages.set(playlistId, [...earlierPages, structuredClone(page)])
     return Promise.resolve()
   }
+
+  categoryPages(): Promise<never> {
+    return Promise.reject(new Error('not implemented: category pages'))
+  }
+
+  saveCategoryPage(): Promise<never> {
+    return Promise.reject(new Error('not implemented: category pages'))
+  }
+
+  isCategoryUnavailable(): Promise<never> {
+    return Promise.reject(new Error('not implemented: unavailable categories'))
+  }
+
+  markCategoryUnavailable(): Promise<never> {
+    return Promise.reject(new Error('not implemented: unavailable categories'))
+  }
 }

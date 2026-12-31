@@ -156,5 +156,6 @@ export function demoAccount(): FakeAccount {
     accountId: 'demo-source-account',
     userId: SOURCE_OWNER.id,
     playlists: demoPlaylists(),
+    library: { tracks: [], albums: [], artists: [], shows: [], episodes: [], audiobooks: [] },
   }
 }
