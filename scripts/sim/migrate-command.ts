@@ -14,6 +14,7 @@ import { destinationLines, libraryLines } from './migrate-report.ts'
 import { type MigrateOptions, migrateOptions } from './migrate-options.ts'
 import { closingLines } from './closing-lines.ts'
 import { selectionFrom } from './selection-option.ts'
+import { SimulatedJob } from './simulated-job.ts'
 import { SimulatedMigration } from './simulated-migration.ts'
 import { SimulatedSnapshot } from './simulated-snapshot.ts'
 import { type SimulatedRun, simulatedRun } from './simulated-run.ts'
@@ -72,10 +73,15 @@ function canShow(shownName: string, fakeSpotify: FakeSpotify): boolean {
   )
 }
 
+interface MigrationRun {
+  readonly run: SimulatedRun
+  readonly simulatedJob: SimulatedJob
+}
+
 async function migrate(
   snapshot: SourceSnapshot,
   options: MigrateOptions,
-  run: SimulatedRun,
+  { run, simulatedJob }: MigrationRun,
 ): Promise<JobOutcome> {
   const { selections, likedOrder, editChoice, shownName } = options
   const { spotify, print } = run
@@ -84,7 +90,7 @@ async function migrate(
     migrationPlan(snapshot, selectionFrom(text, snapshot.playlists)),
   )
   prepareDestination(fakeSpotify, jobs, options)
-  const simulatedMigration = new SimulatedMigration(run, {
+  const simulatedMigration = new SimulatedMigration(run, simulatedJob, {
     likedOrder,
     editChoice,
     changeWhileInterrupted: changeWhileInterrupted(jobs, options, run),
@@ -101,12 +107,15 @@ export async function migrateReport(commandLine: readonly string[]): Promise<str
   const options = migrateOptions(commandLine)
   const lines: string[] = []
   const print = (line: string): number => lines.push(line)
-  const run = simulatedRun(options.runOptions, print, options.interruptionSelector)
-  const simulatedSnapshot = new SimulatedSnapshot(run)
+  const run = simulatedRun(options.runOptions, print, {
+    interruptionSelector: options.interruptionSelector,
+  })
+  const simulatedJob = new SimulatedJob(run)
+  const simulatedSnapshot = new SimulatedSnapshot(simulatedJob)
   const snapshotOutcome = await simulatedSnapshot.take()
   const outcome =
     snapshotOutcome.status === 'finished'
-      ? await migrate(await simulatedSnapshot.result(), options, run)
+      ? await migrate(await simulatedSnapshot.result(), options, { run, simulatedJob })
       : snapshotOutcome
   return [...lines, ...(await closingLines(outcome, run))].join('\n')
 }

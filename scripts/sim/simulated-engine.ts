@@ -34,19 +34,18 @@ export interface SimulatedEngine {
 }
 
 export function signedInAccount(
-  { spotify, jobStorage, tokenStorageByRole }: SimulatedRun,
+  { spotify, jobStorage, tokenStorageByRole, waitClock }: SimulatedRun,
   role: Role,
-  waitClock = spotify.clock,
 ): SignedInAccount {
   const requestRetries = new RequestRetries(new StoredWait(waitClock, jobStorage), seededRandom())
   const tokenRefresh = new TokenRefresh(spotify.formClient, DEMO_CLIENT_ID, requestRetries)
   return new SignedInAccount(tokenStorageByRole[role], tokenRefresh, spotify.clock)
 }
 
-function engineHttpClients(simulatedRun: SimulatedRun, waitClock: Clock): HttpClientByRole {
-  const { spotify, jobStorage, interruptionPoint } = simulatedRun
+function engineHttpClients(simulatedRun: SimulatedRun): HttpClientByRole {
+  const { spotify, jobStorage, interruptionPoint, waitClock } = simulatedRun
   const engineHttpClient = (role: Role): AccountHttpClient => {
-    const account = signedInAccount(simulatedRun, role, waitClock)
+    const account = signedInAccount(simulatedRun, role)
     const signedInHttpClient = new SignedInHttpClient(spotify.httpClient, account)
     const storedWait = new StoredWait(waitClock, jobStorage)
     const httpClient = new RetryingHttpClient(signedInHttpClient, storedWait, seededRandom())
@@ -55,13 +54,10 @@ function engineHttpClients(simulatedRun: SimulatedRun, waitClock: Clock): HttpCl
   return { SOURCE: engineHttpClient('SOURCE'), DESTINATION: engineHttpClient('DESTINATION') }
 }
 
-export function simulatedEngine(
-  simulatedRun: SimulatedRun,
-  waitClock = simulatedRun.spotify.clock,
-): SimulatedEngine {
+export function simulatedEngine(simulatedRun: SimulatedRun): SimulatedEngine {
   const { jobStorage, tokenStorageByRole } = simulatedRun
   const { clock } = simulatedRun.spotify
-  const httpClientByRole = engineHttpClients(simulatedRun, waitClock)
+  const httpClientByRole = engineHttpClients(simulatedRun)
   const sourceClient = new SourceClient(httpClientByRole.SOURCE)
   const destinationClient = new DestinationClient(httpClientByRole.DESTINATION)
   const accountIdsReaderByRole = {

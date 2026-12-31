@@ -2,10 +2,12 @@ import type { JobStorage } from '../../src/engine/job-storage.ts'
 import { demoAccount } from '../../src/fake/demo-account.ts'
 import { demoDestination } from '../../src/fake/demo-destination.ts'
 import type { FakeAccount } from '../../src/fake/fake-account.ts'
+import type { Clock } from '../../src/spotify/clock.ts'
 import type { Role } from '../../src/spotify/spotify-request.ts'
 import type { TokenStorage } from '../../src/spotify/token-storage.ts'
 import { MemoryJobStorage } from '../../src/storage/memory-job-storage.ts'
 import { MemoryTokenStorage } from '../../src/storage/memory-token-storage.ts'
+import { InterruptingClock } from './interrupting-clock.ts'
 import { InterruptionPoint } from './interruption-point.ts'
 import type { RequestSelector } from './request-counter.ts'
 import type { RunOptions } from './run-options.ts'
@@ -16,8 +18,14 @@ export interface SimulatedRun {
   readonly jobStorage: JobStorage
   readonly tokenStorageByRole: Readonly<Record<Role, TokenStorage>>
   readonly interruptionPoint: InterruptionPoint
+  readonly waitClock: Clock
   readonly printsTokens: boolean
   readonly print: Print
+}
+
+export interface RunInterruption {
+  readonly interruptionSelector?: RequestSelector | undefined
+  readonly isInterruptedDuringWait?: boolean
 }
 
 export async function signInAgain(
@@ -31,7 +39,7 @@ export async function signInAgain(
 export function simulatedRun(
   options: RunOptions,
   print: Print,
-  interruptionSelector?: RequestSelector,
+  { interruptionSelector, isInterruptedDuringWait = false }: RunInterruption = {},
 ): SimulatedRun {
   const spotify = simulatedSpotify(options, print)
   const source = demoAccount()
@@ -46,6 +54,7 @@ export function simulatedRun(
       DESTINATION: signInAccount('DESTINATION', destination.accessToken),
     },
     interruptionPoint: new InterruptionPoint(interruptionSelector),
+    waitClock: isInterruptedDuringWait ? new InterruptingClock(spotify.clock) : spotify.clock,
     printsTokens: options.tokenOptions.printsTokens,
     print,
   }

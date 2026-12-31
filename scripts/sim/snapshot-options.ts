@@ -1,38 +1,26 @@
 import { parseArgs } from 'node:util'
 
-import type { Role } from '../../src/spotify/spotify-request.ts'
+import { CONTINUE_OPTIONS, continueOptions } from './continue-options.ts'
 import { wholeNumber } from './reading-options.ts'
-import type { RequestSelector } from './request-counter.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
-import { roleNamed } from './role-name.ts'
+import type { ContinueOptions } from './simulated-job.ts'
+import type { RunInterruption } from './simulated-run.ts'
 
 const SNAPSHOT_OPTIONS = {
   ...RUN_OPTIONS,
+  ...CONTINUE_OPTIONS,
   show: { type: 'string' },
   'interrupt-at': { type: 'string' },
   'interrupt-during-wait': { type: 'boolean', default: false },
-  'resume-after': { type: 'string' },
-  'resume-as': { type: 'string' },
   export: { type: 'string' },
 } as const
 
 export interface SnapshotOptions {
   readonly runOptions: RunOptions
   readonly shownPlaylistName: string | undefined
-  readonly interruptionSelector: RequestSelector | undefined
-  readonly isInterruptedDuringWait: boolean
-  readonly resumeAfterSeconds: number | undefined
-  readonly otherAccountRole: Role | undefined
+  readonly runInterruption: RunInterruption
+  readonly continueOptions: ContinueOptions
   readonly exportFile: string | undefined
-}
-
-function otherAccountRoleFrom(text: string): Role {
-  const [, roleName = ''] = /^(.*):other$/.exec(text) ?? []
-  const role = roleNamed(roleName)
-  if (role === undefined) {
-    throw new Error(`--resume-as needs <source|destination>:other, not "${text}"`)
-  }
-  return role
 }
 
 export function snapshotOptions(commandLine: readonly string[]): SnapshotOptions {
@@ -54,14 +42,14 @@ export function snapshotOptions(commandLine: readonly string[]): SnapshotOptions
   return {
     runOptions: runOptions(values),
     shownPlaylistName: values.show,
-    interruptionSelector:
-      interruptAt === undefined
-        ? undefined
-        : { kind: 'any', number: wholeNumber(interruptAt, '--interrupt-at') },
-    isInterruptedDuringWait,
-    resumeAfterSeconds:
-      resumeAfter === undefined ? undefined : wholeNumber(resumeAfter, '--resume-after', 0),
-    otherAccountRole: resumeAs === undefined ? undefined : otherAccountRoleFrom(resumeAs),
+    runInterruption: {
+      interruptionSelector:
+        interruptAt === undefined
+          ? undefined
+          : { kind: 'any', number: wholeNumber(interruptAt, '--interrupt-at') },
+      isInterruptedDuringWait,
+    },
+    continueOptions: continueOptions(values),
     exportFile: values.export,
   }
 }

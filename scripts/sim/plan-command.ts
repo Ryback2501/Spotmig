@@ -5,6 +5,7 @@ import { closingLines } from './closing-lines.ts'
 import { planLines } from './plan-report.ts'
 import { RUN_OPTIONS, runOptions } from './run-options.ts'
 import { selectionFrom } from './selection-option.ts'
+import { SimulatedJob } from './simulated-job.ts'
 import { SimulatedSnapshot } from './simulated-snapshot.ts'
 import { simulatedRun } from './simulated-run.ts'
 
@@ -15,7 +16,7 @@ export async function planReport(commandLine: readonly string[]): Promise<string
   })
   const lines: string[] = []
   const run = simulatedRun(runOptions(values), (line) => lines.push(line))
-  const simulatedSnapshot = new SimulatedSnapshot(run)
+  const simulatedSnapshot = new SimulatedSnapshot(new SimulatedJob(run))
   const outcome = await simulatedSnapshot.take()
   if (outcome.status !== 'finished') {
     return [...lines, ...(await closingLines(outcome, run))].join('\n')
