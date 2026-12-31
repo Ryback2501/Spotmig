@@ -1,11 +1,13 @@
 import type { AccountRequest, HttpResponse } from '../../src/spotify/http-client.ts'
-import { textField } from '../../src/spotify/json-fields.ts'
+import { listField, textField } from '../../src/spotify/json-fields.ts'
 
 const WRITE_TARGETS = {
   create: /^POST \/v1\/me\/playlists$/,
   add: /^POST \/v1\/playlists\/([^/]+)\/items$/,
   save: /^PUT \/v1\/me\/library$/,
 } as const
+
+const PLAYLIST_LIST_TARGET = /^GET \/v1\/me\/playlists$/
 
 type WriteKind = keyof typeof WRITE_TARGETS
 
@@ -44,7 +46,7 @@ export class RequestCounter {
     const response = await send()
     if (response.status < 400) {
       this.failedIndexes.delete(index)
-      this.rememberPlaylistName(request, response)
+      this.rememberPlaylistNames(request, response)
     }
     return response
   }
@@ -88,9 +90,18 @@ export class RequestCounter {
     return this.playlistNameById.get(playlistId)
   }
 
-  private rememberPlaylistName(request: AccountRequest, { body }: HttpResponse): void {
+  private rememberPlaylistNames(request: AccountRequest, { body }: HttpResponse): void {
     if (isKind('create', request)) {
-      this.playlistNameById.set(textField(body, 'id'), textField(request.body, 'name'))
+      this.rememberPlaylistName(body)
     }
+    if (PLAYLIST_LIST_TARGET.test(targetOf(request))) {
+      for (const playlist of listField(body, 'items')) {
+        this.rememberPlaylistName(playlist)
+      }
+    }
+  }
+
+  private rememberPlaylistName(playlist: unknown): void {
+    this.playlistNameById.set(textField(playlist, 'id'), textField(playlist, 'name'))
   }
 }
