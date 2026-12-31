@@ -1,0 +1,51 @@
+import { AccountConnections } from './engine/account-connections.ts'
+import { JobEngine } from './engine/job-engine.ts'
+import type { ProgressListener } from './engine/progress-update.ts'
+import { SnapshotJob } from './engine/snapshot-job.ts'
+import { SnapshotProgress } from './engine/snapshot-progress.ts'
+import { type DemoProblem, DemoSpotify } from './fake/demo-spotify.ts'
+import { SystemClock } from './spotify/system-clock.ts'
+import { IndexedDbJobStorage } from './storage/indexed-db-job-storage.ts'
+import { IndexedDbSnapshotStorage } from './storage/indexed-db-snapshot-storage.ts'
+import type { JobDatabase } from './storage/job-database.ts'
+import { MemoryTokenStorage } from './storage/memory-token-storage.ts'
+
+const DEMO_CLIENT_ID = 'demo-client-id'
+
+export class DemoJob {
+  readonly accountConnections: AccountConnections
+  readonly snapshotJob: SnapshotJob
+
+  constructor(
+    jobDatabase: JobDatabase,
+    problem: DemoProblem | null,
+    progressListener: ProgressListener,
+  ) {
+    const clock = new SystemClock()
+    const demoSpotify = new DemoSpotify(clock, problem)
+    const tokenStorageByRole = {
+      SOURCE: new MemoryTokenStorage('SOURCE', null),
+      DESTINATION: new MemoryTokenStorage('DESTINATION', null),
+    }
+    const snapshotStorage = new IndexedDbSnapshotStorage(jobDatabase)
+    const snapshotProgress = new SnapshotProgress(snapshotStorage, progressListener)
+    const jobEngine = new JobEngine(
+      {
+        httpClient: demoSpotify.httpClient,
+        formClient: demoSpotify.formClient,
+        clientId: DEMO_CLIENT_ID,
+        clock,
+        random: Math.random,
+        tokenStorageByRole,
+        jobStorage: new IndexedDbJobStorage(jobDatabase),
+      },
+      snapshotProgress,
+    )
+    this.snapshotJob = new SnapshotJob(jobEngine, snapshotStorage, snapshotProgress)
+    this.accountConnections = new AccountConnections(
+      (role) => Promise.resolve(demoSpotify.signIn(role)),
+      tokenStorageByRole,
+      jobEngine.accountIdsReaderByRole,
+    )
+  }
+}
