@@ -81,6 +81,13 @@ describe('sim migrate with an uncertain add', () => {
     expect(lastCopiedEntries(lines, 248)).toEqual(await sourceEntries('Road trip'))
   })
 
+  it('applies a part of the add with that request number', async () => {
+    const lines = await linesOf(...ROAD_TRIP, '--partial-apply-at', '24:30', '--log-requests')
+
+    expect(uriCounts(lines)).toEqual([100, 100, 70, 48])
+    expect(printedLines(lines)).toEqual(ROAD_TRIP_LINES)
+  })
+
   it('prints the total after the status', async () => {
     const lines = await linesOf(...ROAD_TRIP, '--fail-before-apply-at', 'add:2', '--log-requests')
 

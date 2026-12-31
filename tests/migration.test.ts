@@ -117,6 +117,17 @@ describe('EditedPlaylists', () => {
     expect(await editedPlaylists.waiting([playlist])).toEqual([])
   })
 
+  it('forgets how much of the edited copy was confirmed when it is copied again', async () => {
+    const { editedPlaylists, migrationStorage } = preparedJob()
+    await migrationStorage.saveDestinationPlaylistId('Rock', 'edited-copy')
+    await migrationStorage.saveAdditionProgress('Rock', { confirmedCount: 1, pendingUris: [] })
+
+    await editedPlaylists.copyAgain(playlistToCopy('Rock', ENTRIES))
+
+    expect(await migrationStorage.destinationPlaylistId('Rock')).toBeNull()
+    expect(await migrationStorage.additionProgress('Rock')).toBeNull()
+  })
+
   it('fails no entry when all of them were confirmed', async () => {
     const { migrationStorage } = await skippedPlaylist(3, 4)
 
