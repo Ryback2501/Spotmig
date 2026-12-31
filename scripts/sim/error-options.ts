@@ -14,7 +14,7 @@ export const ERROR_OPTIONS = {
   gap: { type: 'string' },
 } as const
 
-type ErrorValues = Readonly<Partial<Record<keyof typeof ERROR_OPTIONS, string | undefined>>>
+export type ErrorValues = Readonly<Partial<Record<keyof typeof ERROR_OPTIONS, string | undefined>>>
 
 export interface InjectedError {
   readonly selector: RequestSelector

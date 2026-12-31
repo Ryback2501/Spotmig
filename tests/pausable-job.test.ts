@@ -9,6 +9,7 @@ import { SignInNeededError } from '../src/spotify/signed-in-account.ts'
 import { SourceClient } from '../src/spotify/source-client.ts'
 import { TokenRefreshError } from '../src/spotify/token-refresh.ts'
 import { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
+import { withToken } from './with-token.ts'
 
 const RATE_LIMIT: HttpResponse = { status: 429, body: { error: { status: 429 } } }
 const QUOTA_EXHAUSTED: HttpResponse = {
@@ -23,7 +24,9 @@ function preparedJob() {
 }
 
 function readAnswered(response: HttpResponse): () => Promise<void> {
-  const sourceClient = new SourceClient({ send: () => Promise.resolve(response) }, 'source-token')
+  const sourceClient = new SourceClient(
+    withToken({ send: () => Promise.resolve(response) }, 'source-token'),
+  )
   return async () => {
     await sourceClient.send({ method: 'GET', path: '/me' })
   }
@@ -31,7 +34,7 @@ function readAnswered(response: HttpResponse): () => Promise<void> {
 
 function writeAnswered(response: HttpResponse): () => Promise<void> {
   const httpClient = { send: () => Promise.resolve(response) }
-  const destinationClient = new DestinationClient(httpClient, 'destination-token')
+  const destinationClient = new DestinationClient(withToken(httpClient, 'destination-token'))
   return async () => {
     await destinationClient.send({ method: 'PUT', path: '/me/library' })
   }

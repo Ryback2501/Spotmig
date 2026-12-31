@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { DestinationClient } from '../src/spotify/destination-client.ts'
 import type { HttpClient, HttpRequest } from '../src/spotify/http-client.ts'
+import { withToken } from './with-token.ts'
 
 function clientAnswering(status: number, requests: HttpRequest[] = []): DestinationClient {
   const httpClient: HttpClient = {
@@ -10,7 +11,7 @@ function clientAnswering(status: number, requests: HttpRequest[] = []): Destinat
       return Promise.resolve({ status, body: { id: 'new-playlist' } })
     },
   }
-  return new DestinationClient(httpClient, 'destination-token')
+  return new DestinationClient(withToken(httpClient, 'destination-token'))
 }
 
 describe('DestinationClient', () => {

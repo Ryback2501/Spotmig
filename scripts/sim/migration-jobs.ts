@@ -6,11 +6,11 @@ import { type JobOutcome, PausableJob } from '../../src/engine/pausable-job.ts'
 import { PlaylistMigration } from '../../src/engine/playlist-migration.ts'
 import type { PlaylistVerification } from '../../src/engine/playlist-verification.ts'
 import type { CategoryName } from '../../src/engine/source-snapshot.ts'
-import { demoDestination } from '../../src/fake/demo-destination.ts'
 import { DestinationClient } from '../../src/spotify/destination-client.ts'
 import { MemoryMigrationStorage } from '../../src/storage/memory-migration-storage.ts'
 import { jobLines, type MigrationJob } from './migrate-report.ts'
-import { engineHttpClient, type SimulatedRun } from './simulated-spotify.ts'
+import { engineHttpClient } from './simulated-engine.ts'
+import type { SimulatedRun } from './simulated-run.ts'
 
 interface SelectedJobs {
   readonly jobs: readonly MigrationJob[]
@@ -75,8 +75,8 @@ function migrationWork(
   migrationStorage: MigrationStorage,
   simulatedRun: SimulatedRun,
 ): (job: MigrationJob) => Promise<void> {
-  const httpClient = engineHttpClient(simulatedRun)
-  const destinationClient = new DestinationClient(httpClient, demoDestination().accessToken)
+  const httpClient = engineHttpClient(simulatedRun, 'DESTINATION')
+  const destinationClient = new DestinationClient(httpClient)
   const { clock } = simulatedRun.spotify
   const playlistMigration = new PlaylistMigration(destinationClient, migrationStorage)
   const libraryMigration = new LibraryMigration(destinationClient, migrationStorage, clock)

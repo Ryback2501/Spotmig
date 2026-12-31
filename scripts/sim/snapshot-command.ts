@@ -1,9 +1,8 @@
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
 import type { SourceSnapshot } from '../../src/engine/source-snapshot.ts'
-import { MemoryJobStorage } from '../../src/storage/memory-job-storage.ts'
 import { outcomeLines } from './outcome-lines.ts'
 import { SimulatedSnapshot } from './simulated-snapshot.ts'
-import { type Print, type SimulatedRun, simulatedSpotify } from './simulated-spotify.ts'
+import { type SimulatedRun, simulatedRun } from './simulated-run.ts'
 import { exportSnapshot } from './snapshot-export.ts'
 import { type SnapshotOptions, snapshotOptions } from './snapshot-options.ts'
 import { entryLines, summaryLines } from './snapshot-report.ts'
@@ -40,11 +39,9 @@ async function takeSnapshot(
 export async function snapshotReport(commandLine: readonly string[]): Promise<string> {
   const options = snapshotOptions(commandLine)
   const lines: string[] = []
-  const print: Print = (line) => lines.push(line)
-  const spotify = simulatedSpotify(options.readingOptions, options.errorOptions, print)
-  const simulatedRun = { spotify, jobStorage: new MemoryJobStorage(), print }
-  const simulatedSnapshot = new SimulatedSnapshot(simulatedRun)
-  const outcome = await takeSnapshot(simulatedSnapshot, options, simulatedRun)
+  const run = simulatedRun(options.runOptions, (line) => lines.push(line))
+  const simulatedSnapshot = new SimulatedSnapshot(run)
+  const outcome = await takeSnapshot(simulatedSnapshot, options, run)
   lines.push(...outcomeLines(outcome))
   if (outcome.status === 'finished') {
     lines.push(...(await resultLines(await simulatedSnapshot.result(), options)))

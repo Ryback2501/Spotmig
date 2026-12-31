@@ -4,13 +4,13 @@ import {
   type SourceSnapshot,
   takeSourceSnapshot,
 } from '../../src/engine/source-snapshot.ts'
-import { demoAccount } from '../../src/fake/demo-account.ts'
-import type { HttpClient } from '../../src/spotify/http-client.ts'
+import type { AccountHttpClient } from '../../src/spotify/http-client.ts'
 import { SourceClient } from '../../src/spotify/source-client.ts'
 import { MemorySnapshotStorage } from '../../src/storage/memory-snapshot-storage.ts'
 import { InterruptingClock } from './interrupting-clock.ts'
 import { InterruptingHttpClient, SimulatedInterruption } from './interrupting-http-client.ts'
-import { engineHttpClient, type SimulatedRun } from './simulated-spotify.ts'
+import { engineHttpClient } from './simulated-engine.ts'
+import type { SimulatedRun } from './simulated-run.ts'
 
 export interface Interruptions {
   readonly lastRequestNumber: number
@@ -35,7 +35,7 @@ export class SimulatedSnapshot {
         throw error
       }
       this.simulatedRun.print(`${error.message}: a fresh engine continues`)
-      return this.takeWith(engineHttpClient(this.simulatedRun))
+      return this.takeWith(engineHttpClient(this.simulatedRun, 'SOURCE'))
     }
   }
 
@@ -43,15 +43,18 @@ export class SimulatedSnapshot {
     return sourceSnapshot(this.snapshotStorage)
   }
 
-  private interruptedHttpClient({ lastRequestNumber, isDuringWait }: Interruptions): HttpClient {
+  private interruptedHttpClient({
+    lastRequestNumber,
+    isDuringWait,
+  }: Interruptions): AccountHttpClient {
     const { clock } = this.simulatedRun.spotify
     const waitClock = isDuringWait ? new InterruptingClock(clock) : clock
-    const httpClient = engineHttpClient(this.simulatedRun, waitClock)
+    const httpClient = engineHttpClient(this.simulatedRun, 'SOURCE', waitClock)
     return new InterruptingHttpClient(httpClient, lastRequestNumber)
   }
 
-  private takeWith(httpClient: HttpClient): Promise<JobOutcome> {
-    const sourceClient = new SourceClient(httpClient, demoAccount().accessToken)
+  private takeWith(httpClient: AccountHttpClient): Promise<JobOutcome> {
+    const sourceClient = new SourceClient(httpClient)
     const { spotify, jobStorage } = this.simulatedRun
     const pausableJob = new PausableJob(jobStorage, spotify.clock)
     return pausableJob.run(() => takeSourceSnapshot(sourceClient, this.snapshotStorage))
