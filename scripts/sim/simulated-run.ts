@@ -18,14 +18,16 @@ export interface SimulatedRun {
 
 export function simulatedRun(options: RunOptions, print: Print): SimulatedRun {
   const spotify = simulatedSpotify(options, print)
+  const source = demoAccount()
+  const destination = options.usesSameAccount ? source : demoDestination()
   const signInAccount = (role: Role, accessToken: string): TokenStorage =>
     new MemoryTokenStorage(role, spotify.fakeTokens.signIn(role, accessToken))
   return {
     spotify,
     jobStorage: new MemoryJobStorage(),
     tokenStorageByRole: {
-      SOURCE: signInAccount('SOURCE', demoAccount().accessToken),
-      DESTINATION: signInAccount('DESTINATION', demoDestination().accessToken),
+      SOURCE: signInAccount('SOURCE', source.accessToken),
+      DESTINATION: signInAccount('DESTINATION', destination.accessToken),
     },
     printsTokens: options.tokenOptions.printsTokens,
     print,
