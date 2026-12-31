@@ -57,8 +57,9 @@ export class RequestRetries {
   private startWait(outcome: RequestOutcome, attemptNumber: number): Promise<void> {
     const isRateLimit = !(outcome instanceof NetworkError) && saysRateLimit(outcome)
     const requestedWait = isRateLimit ? retryAfterMilliseconds(outcome) : null
+    const reason = isRateLimit ? 'rate-limit' : 'connection-problem'
     return requestedWait === null
-      ? this.backoff.start(attemptNumber)
-      : this.storedWait.start(requestedWait)
+      ? this.backoff.start(attemptNumber, reason)
+      : this.storedWait.start(requestedWait, reason)
   }
 }

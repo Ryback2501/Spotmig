@@ -50,7 +50,7 @@ export class DestinationWrites {
       if (outcome.status === 'known') {
         return outcome.result
       }
-      await this.backoff.start(attemptNumber)
+      await this.backoff.start(attemptNumber, 'connection-problem')
       const foundResult = await this.userPause.postponeDuring(() => result.findResult())
       if (foundResult !== null) {
         return foundResult

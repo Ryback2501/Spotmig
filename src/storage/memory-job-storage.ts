@@ -1,17 +1,18 @@
 import type { JobPause } from '../engine/job-pause.ts'
 import type { AccountIdByRole, JobStorage } from '../engine/job-storage.ts'
+import type { Wait } from '../spotify/stored-wait.ts'
 
 export class MemoryJobStorage implements JobStorage {
-  private savedWaitEnd: number | null = null
+  private savedWait: Wait | null = null
   private savedAccountIdByRole: AccountIdByRole | null = null
   private savedPause: JobPause | null = null
 
-  waitEnd(): Promise<number | null> {
-    return Promise.resolve(this.savedWaitEnd)
+  wait(): Promise<Wait | null> {
+    return Promise.resolve(structuredClone(this.savedWait))
   }
 
-  saveWaitEnd(time: number): Promise<void> {
-    this.savedWaitEnd = time
+  saveWait(wait: Wait): Promise<void> {
+    this.savedWait = structuredClone(wait)
     return Promise.resolve()
   }
 

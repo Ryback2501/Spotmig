@@ -1,4 +1,4 @@
-import type { StoredWait } from './stored-wait.ts'
+import type { StoredWait, WaitReason } from './stored-wait.ts'
 
 export const MAXIMUM_ATTEMPTS = 5
 const FIRST_WAIT_LIMIT_MILLISECONDS = 1000
@@ -12,8 +12,8 @@ export class Backoff {
     this.random = random
   }
 
-  start(attemptNumber: number): Promise<void> {
+  start(attemptNumber: number, reason: WaitReason): Promise<void> {
     const waitLimit = FIRST_WAIT_LIMIT_MILLISECONDS * 2 ** (attemptNumber - 1)
-    return this.storedWait.start(Math.round(this.random() * waitLimit))
+    return this.storedWait.start(Math.round(this.random() * waitLimit), reason)
   }
 }
