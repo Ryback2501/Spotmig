@@ -19,9 +19,19 @@ Requires Node 22.18 or later, the first 22.x version that runs TypeScript files 
 | Unit tests       | `npm run test:unit`                                           |
 | End-to-end tests | `npm run test:e2e` (Playwright, against the production build) |
 | Production build | `npm run build`, output in `dist/`                            |
+| Simulator        | `npm run sim -- <command>`                                    |
 
 The dev server runs on `127.0.0.1` rather than `localhost`, because Spotify only accepts loopback IP
 addresses as plain-HTTP redirect URIs.
+
+The simulator runs the migration engine against a fake Spotify held in memory, with simulated time, so
+it needs no account. Its commands:
+
+- `snapshot` reads the demo library and lists its playlists. `--show "<playlist>"` prints every entry of
+  one playlist, and `--log-requests` prints each request. `--change-during-read "<playlist>"` changes a
+  playlist while it is read, as many times as `--changes <n>` says (once by default).
+  `--interrupt-at <n>` stops after the n-th request and continues with a fresh engine.
+- `forbidden` tries the requests the app must never make and prints how each one is refused.
 
 The code has no comments: names, types and small functions explain it, and any other reasoning goes in
 this file. `npm run lint` fails on a comment in any `.ts`, `.js`, `.mjs`, `.cjs`, `.json`, `.css` or

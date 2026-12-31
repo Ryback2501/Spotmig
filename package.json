@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "lint": "node scripts/check-comments.ts && tsc --noEmit && eslint . && prettier --check .",
     "format": "prettier --write .",
+    "sim": "node scripts/sim.ts",
     "test:unit": "vitest run",
     "test:e2e": "playwright test"
   },
