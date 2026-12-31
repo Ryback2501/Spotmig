@@ -22,15 +22,22 @@ export const RUN_OPTIONS = {
   ...ERROR_OPTIONS,
   ...TOKEN_OPTIONS,
   'same-account': { type: 'boolean', default: false },
+  progress: { type: 'boolean', default: false },
 } as const
 
-type RunValues = ReadingValues & ErrorValues & TokenValues & { readonly 'same-account': boolean }
+interface JobValues {
+  readonly 'same-account': boolean
+  readonly progress: boolean
+}
+
+type RunValues = ReadingValues & ErrorValues & TokenValues & JobValues
 
 export interface RunOptions {
   readonly readingOptions: ReadingOptions
   readonly errorOptions: ErrorOptions
   readonly tokenOptions: TokenOptions
   readonly usesSameAccount: boolean
+  readonly printsProgress: boolean
 }
 
 export function runOptions(values: RunValues): RunOptions {
@@ -39,5 +46,6 @@ export function runOptions(values: RunValues): RunOptions {
     errorOptions: errorOptions(values),
     tokenOptions: tokenOptions(values),
     usesSameAccount: values['same-account'],
+    printsProgress: values.progress,
   }
 }

@@ -1,6 +1,8 @@
 import { EditedPlaylists } from '../../src/engine/edited-playlists.ts'
 import type { LikedOrder } from '../../src/engine/library-migration.ts'
+import { MigrationProgress } from '../../src/engine/migration-progress.ts'
 import type { MigrationJob } from '../../src/engine/migration.ts'
+import { ObservedMigrationStorage } from '../../src/engine/observed-migration-storage.ts'
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
 import { UserPause } from '../../src/spotify/user-pause.ts'
 import { MemoryMigrationStorage } from '../../src/storage/memory-migration-storage.ts'
@@ -33,6 +35,7 @@ export class SimulatedMigration {
   private readonly migrationChoices: MigrationChoices
   private readonly migrationStorage = new MemoryMigrationStorage()
   private readonly editedPlaylists = new EditedPlaylists(this.migrationStorage)
+  private readonly migrationProgress: MigrationProgress
 
   constructor(
     simulatedRun: SimulatedRun,
@@ -40,6 +43,10 @@ export class SimulatedMigration {
     migrationChoices: MigrationChoices,
   ) {
     this.simulatedRun = simulatedRun
+    this.migrationProgress = new MigrationProgress(
+      this.migrationStorage,
+      simulatedRun.progressListener,
+    )
     this.simulatedJob = simulatedJob
     this.migrationChoices = migrationChoices
   }
@@ -61,6 +68,7 @@ export class SimulatedMigration {
   private async migrate(job: MigrationJob): Promise<JobOutcome> {
     const { print } = this.simulatedRun
     const { likedOrder } = this.migrationChoices
+    await this.migrationProgress.start(job)
     const earlierWork = await processedWork(job, this.migrationStorage)
     const outcome = await this.runWithChoices(job, ({ migration }) =>
       migration.run(job, likedOrder),
@@ -80,12 +88,14 @@ export class SimulatedMigration {
     if (acceptsOnRetry) {
       spotify.fakeSpotify.acceptRefusedItems()
     }
-    const { failedItemsRetry } = this.partsWith(simulatedEngine(this.simulatedRun, new UserPause()))
+    const engine = simulatedEngine(this.simulatedRun, new UserPause(), this.migrationProgress)
+    const { failedItemsRetry } = this.partsWith(engine)
     const retryableJob = await failedItemsRetry.retryableJob(job)
     if (retryableJob.playlists.length + retryableJob.categories.length === 0) {
       print('Nothing to retry')
       return { status: 'finished' }
     }
+    await this.migrationProgress.startRetry(retryableJob)
     const outcome = await this.runWithChoices(job, (parts) =>
       parts.failedItemsRetry.run(job, likedOrder),
     )
@@ -114,7 +124,8 @@ export class SimulatedMigration {
 
   private runResumably(jobRun: JobRun): Promise<JobOutcome> {
     return this.simulatedJob.run({
-      attempt: (engine) => engine.pausableJob.run(() => jobRun(this.partsWith(engine))),
+      jobProgress: this.migrationProgress,
+      attempt: (engine) => engine.reportedJob.run(() => jobRun(this.partsWith(engine))),
       whileInterrupted: () => {
         this.changeDestination()
       },
@@ -130,6 +141,10 @@ export class SimulatedMigration {
   }
 
   private partsWith(engine: SimulatedEngine): MigrationParts {
-    return migrationParts(engine, this.migrationStorage, this.editedPlaylists)
+    const observedStorage = new ObservedMigrationStorage(
+      this.migrationStorage,
+      this.migrationProgress,
+    )
+    return migrationParts(engine, observedStorage, this.editedPlaylists)
   }
 }

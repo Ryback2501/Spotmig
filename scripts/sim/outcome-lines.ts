@@ -1,23 +1,31 @@
 import type { AccountRefusal } from '../../src/engine/job-accounts.ts'
-import type { JobPause } from '../../src/engine/job-pause.ts'
+import type { JobState } from '../../src/engine/job-state.ts'
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
 
-function pauseText(pause: JobPause): string {
-  switch (pause.state) {
+function stateDetails(jobState: JobState): string {
+  switch (jobState.state) {
+    case 'waiting-rate-limit':
+      return `, until ${jobState.until} ms`
     case 'paused-rate-limit':
     case 'quota-exhausted':
-      return pause.notBefore === null ? '' : `, not before ${pause.notBefore} ms`
+      return jobState.notBefore === null ? '' : `, not before ${jobState.notBefore} ms`
+    case 'running':
+    case 'finished':
     case 'paused':
     case 'paused-connection':
       return ''
     case 'paused-forbidden':
     case 'sign-in-needed':
-      return ` (${pause.role})`
+      return ` (${jobState.role})`
     case 'paused-error':
-      return ` (${pause.status})`
+      return ` (${jobState.status})`
     case 'waiting-for-choice':
-      return ` (${pause.playlistName})`
+      return ` (${jobState.playlistName})`
   }
+}
+
+export function stateText(jobState: JobState): string {
+  return `${jobState.state}${stateDetails(jobState)}`
 }
 
 function accountRefusalLine(refusal: AccountRefusal): string {
@@ -36,7 +44,7 @@ export function outcomeLines(outcome: JobOutcome): readonly string[] {
     case 'finished':
       return []
     case 'paused':
-      return [`State: ${outcome.pause.state}${pauseText(outcome.pause)}`]
+      return [`State: ${stateText(outcome.pause)}`]
     case 'refused':
       return [`Resume refused: not before ${outcome.notBefore} ms`]
     case 'accounts-refused':

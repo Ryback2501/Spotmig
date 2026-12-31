@@ -1,4 +1,7 @@
+import { ObservedSnapshotStorage } from '../../src/engine/observed-snapshot-storage.ts'
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
+import type { ProgressListener } from '../../src/engine/progress-update.ts'
+import { SnapshotProgress } from '../../src/engine/snapshot-progress.ts'
 import {
   sourceSnapshot,
   type SourceSnapshot,
@@ -10,17 +13,19 @@ import type { SimulatedJob } from './simulated-job.ts'
 export class SimulatedSnapshot {
   private readonly simulatedJob: SimulatedJob
   private readonly snapshotStorage = new MemorySnapshotStorage()
+  private readonly snapshotProgress: SnapshotProgress
 
-  constructor(simulatedJob: SimulatedJob) {
+  constructor(simulatedJob: SimulatedJob, progressListener: ProgressListener) {
     this.simulatedJob = simulatedJob
+    this.snapshotProgress = new SnapshotProgress(this.snapshotStorage, progressListener)
   }
 
   take(): Promise<JobOutcome> {
+    const observedStorage = new ObservedSnapshotStorage(this.snapshotStorage, this.snapshotProgress)
     return this.simulatedJob.run({
-      attempt: ({ sourceClient, pausableJob }) =>
-        pausableJob.run(({ SOURCE }) =>
-          takeSourceSnapshot(sourceClient, this.snapshotStorage, SOURCE),
-        ),
+      jobProgress: this.snapshotProgress,
+      attempt: ({ sourceClient, reportedJob }) =>
+        reportedJob.run(({ SOURCE }) => takeSourceSnapshot(sourceClient, observedStorage, SOURCE)),
     })
   }
 

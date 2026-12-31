@@ -9,7 +9,7 @@ export type JobOutcome =
   | { readonly status: 'refused'; readonly notBefore: number }
   | { readonly status: 'accounts-refused'; readonly refusal: AccountRefusal }
 
-type JobWork = (accountIdsByRole: AccountIdsByRole) => Promise<void>
+export type JobWork = (accountIdsByRole: AccountIdsByRole) => Promise<void>
 
 function pauseEnd(pause: JobPause): number | null {
   return 'notBefore' in pause ? pause.notBefore : null

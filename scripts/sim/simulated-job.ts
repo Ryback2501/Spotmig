@@ -1,4 +1,5 @@
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
+import type { JobProgress } from '../../src/engine/reported-job.ts'
 import { demoAccount } from '../../src/fake/demo-account.ts'
 import { demoDestination } from '../../src/fake/demo-destination.ts'
 import { demoOtherAccount } from '../../src/fake/demo-other-account.ts'
@@ -16,6 +17,7 @@ export interface ResumeOptions {
 }
 
 export interface JobWork {
+  readonly jobProgress: JobProgress
   attempt(engine: SimulatedEngine): Promise<JobOutcome>
   whileInterrupted?(): void
 }
@@ -54,7 +56,9 @@ export class SimulatedJob {
 
   private async runWithFreshEngine(work: JobWork): Promise<JobOutcome> {
     try {
-      return await work.attempt(simulatedEngine(this.simulatedRun, this.userPause))
+      return await work.attempt(
+        simulatedEngine(this.simulatedRun, this.userPause, work.jobProgress),
+      )
     } catch (error) {
       if (!(error instanceof SimulatedInterruption)) {
         throw error
