@@ -19,7 +19,7 @@ export interface ChangeValues {
   readonly 'add-to-destination'?: string | undefined
 }
 
-export interface DestinationChange {
+interface DestinationChange {
   readonly playlistName: string
   readonly entriesChange: EntriesChange
 }
@@ -95,13 +95,13 @@ export function destinationChanges(
   playlists: readonly PlaylistToCopy[],
 ): readonly DestinationChange[] {
   const {
-    regional,
-    'corrupt-destination': replacedEntry,
+    regional: regionalText,
+    'corrupt-destination': replacementText,
     'add-to-destination': extendedPlaylistName,
   } = values
   return [
-    ...(regional === undefined ? [] : [regionalChange(regional, playlists)]),
-    ...(replacedEntry === undefined ? [] : [replacementChange(replacedEntry, playlists)]),
+    ...(regionalText === undefined ? [] : [regionalChange(regionalText, playlists)]),
+    ...(replacementText === undefined ? [] : [replacementChange(replacementText, playlists)]),
     ...(extendedPlaylistName === undefined
       ? []
       : [additionChange(extendedPlaylistName, playlists)]),
