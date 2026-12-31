@@ -3,12 +3,13 @@ import { LibraryMigration, type LikedOrder } from '../../src/engine/library-migr
 import { Migration, type MigrationJob } from '../../src/engine/migration.ts'
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
 import { PlaylistAddition } from '../../src/engine/playlist-addition.ts'
+import { PlaylistCreation } from '../../src/engine/playlist-creation.ts'
 import { PlaylistMigration } from '../../src/engine/playlist-migration.ts'
 import { MemoryMigrationStorage } from '../../src/storage/memory-migration-storage.ts'
 import type { DestinationChange } from './destination-changes.ts'
 import { SimulatedInterruption } from './interruption-point.ts'
 import { newLines, processedWork } from './processed-work.ts'
-import { simulatedEngine } from './simulated-engine.ts'
+import { type SimulatedEngine, simulatedEngine } from './simulated-engine.ts'
 import type { SimulatedRun } from './simulated-run.ts'
 
 export type EditChoice = 'skip' | 'fresh-copy'
@@ -91,16 +92,27 @@ export class SimulatedMigration {
   }
 
   private runWithFreshEngine(job: MigrationJob): Promise<JobOutcome> {
-    const { destinationClient, destinationWrites, pausableJob, clock } = simulatedEngine(
-      this.simulatedRun,
-    )
-    const playlistMigration = new PlaylistMigration(
-      destinationClient,
-      this.migrationStorage,
-      new PlaylistAddition(destinationClient, this.migrationStorage, destinationWrites),
-    )
-    const libraryMigration = new LibraryMigration(destinationClient, this.migrationStorage, clock)
-    const migration = new Migration(playlistMigration, libraryMigration, this.editedPlaylists)
-    return pausableJob.run(() => migration.run(job, this.migrationChoices.likedOrder))
+    const engine = simulatedEngine(this.simulatedRun)
+    const migration = this.migrationWith(engine)
+    return engine.pausableJob.run(() => migration.run(job, this.migrationChoices.likedOrder))
+  }
+
+  private migrationWith(engine: SimulatedEngine): Migration {
+    const { destinationClient, destinationPlaylists, destinationWrites, clock } = engine
+    const { migrationStorage } = this
+    const playlistMigration = new PlaylistMigration(destinationPlaylists, migrationStorage, {
+      playlistCreation: new PlaylistCreation(
+        destinationPlaylists,
+        migrationStorage,
+        destinationWrites,
+      ),
+      playlistAddition: new PlaylistAddition(
+        destinationClient,
+        migrationStorage,
+        destinationWrites,
+      ),
+    })
+    const libraryMigration = new LibraryMigration(destinationClient, migrationStorage, clock)
+    return new Migration(playlistMigration, libraryMigration, this.editedPlaylists)
   }
 }

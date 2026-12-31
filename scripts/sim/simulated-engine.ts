@@ -1,3 +1,4 @@
+import { DestinationPlaylists } from '../../src/engine/destination-playlists.ts'
 import { DestinationWrites } from '../../src/engine/destination-writes.ts'
 import { JobAccounts } from '../../src/engine/job-accounts.ts'
 import { PausableJob } from '../../src/engine/pausable-job.ts'
@@ -27,6 +28,7 @@ export interface SimulatedEngine {
   readonly sourceClient: SourceClient
   readonly destinationClient: DestinationClient
   readonly pausableJob: PausableJob
+  readonly destinationPlaylists: DestinationPlaylists
   readonly destinationWrites: DestinationWrites
   readonly clock: Clock
 }
@@ -70,5 +72,16 @@ export function simulatedEngine(
   const pausableJob = new PausableJob(jobStorage, clock, jobAccounts)
   const backoff = new Backoff(new StoredWait(clock, jobStorage), seededRandom())
   const destinationWrites = new DestinationWrites(destinationClient, backoff, new UserPause())
-  return { sourceClient, destinationClient, destinationWrites, pausableJob, clock }
+  const destinationPlaylists = new DestinationPlaylists(
+    destinationClient,
+    accountIdsReaderByRole.DESTINATION,
+  )
+  return {
+    sourceClient,
+    destinationClient,
+    destinationPlaylists,
+    destinationWrites,
+    pausableJob,
+    clock,
+  }
 }

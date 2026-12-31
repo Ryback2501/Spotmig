@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { DestinationPlaylists } from '../src/engine/destination-playlists.ts'
 import { PlaylistCreation } from '../src/engine/playlist-creation.ts'
 import { demoDestination } from '../src/fake/demo-destination.ts'
 import type { FakePlaylist } from '../src/fake/fake-account.ts'
 import { FakeSpotify } from '../src/fake/fake-spotify.ts'
-import { AccountIdsReader } from '../src/spotify/account-ids.ts'
 import {
   type HttpClient,
   type HttpRequest,
@@ -13,8 +11,7 @@ import {
   NetworkError,
 } from '../src/spotify/http-client.ts'
 import { MemoryMigrationStorage } from '../src/storage/memory-migration-storage.ts'
-import { MemoryTokenStorage } from '../src/storage/memory-token-storage.ts'
-import { destinationParts } from './destination-parts.ts'
+import { destinationParts, destinationPlaylistsOf } from './destination-parts.ts'
 import { playlistNamed } from './small-snapshot.ts'
 import { playlistOf, sourceWith, trackEntry } from './small-source.ts'
 import { withToken } from './with-token.ts'
@@ -61,14 +58,7 @@ function preparedCreation(
   const httpClient = new CreationHttpClient(fakeSpotify, fates)
   const accountHttpClient = withToken(httpClient, destination.accessToken)
   const { destinationClient, destinationWrites } = destinationParts(accountHttpClient)
-  const tokenStorage = new MemoryTokenStorage('DESTINATION', {
-    accessToken: destination.accessToken,
-    expiresAt: 3_600_000,
-    refreshToken: 'refresh-token',
-    accountIds: { accountId: destination.accountId, userId: destination.userId },
-  })
-  const accountIdsReader = new AccountIdsReader(destinationClient, tokenStorage)
-  const destinationPlaylists = new DestinationPlaylists(destinationClient, accountIdsReader)
+  const destinationPlaylists = destinationPlaylistsOf(destinationClient)
   const migrationStorage = new MemoryMigrationStorage()
   const creation = new PlaylistCreation(destinationPlaylists, migrationStorage, destinationWrites)
   return { creation, migrationStorage, fakeSpotify, httpClient }

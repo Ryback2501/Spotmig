@@ -1,6 +1,10 @@
 import type { AccountIdsReader } from '../spotify/account-ids.ts'
 import type { DestinationClient } from '../spotify/destination-client.ts'
-import type { Playlist, PlaylistEntry } from './snapshot-storage.ts'
+import type { SpotifyRequest } from '../spotify/spotify-request.ts'
+import { entryPageRequest, playlistPageRequest } from './playlist-requests.ts'
+import { emptyPlaylistPage, entryPage, playlistPage } from './playlist-responses.ts'
+import { isOwned } from './snapshot-playlists.ts'
+import type { Page, Playlist, PlaylistEntry } from './snapshot-storage.ts'
 
 export class DestinationPlaylists {
   private readonly destinationClient: DestinationClient
@@ -11,20 +15,35 @@ export class DestinationPlaylists {
     this.accountIdsReader = accountIdsReader
   }
 
-  ids(): Promise<readonly string[]> {
-    return this.missing()
+  async ids(): Promise<readonly string[]> {
+    const playlists = await this.everyPage(playlistPageRequest, playlistPage)
+    return playlists.map(({ id }) => id)
   }
 
-  emptyOwned(): Promise<readonly Playlist[]> {
-    return this.missing()
+  async emptyOwned(): Promise<readonly Playlist[]> {
+    const accountIds = await this.accountIdsReader.accountIds()
+    const emptyPlaylists = await this.everyPage(playlistPageRequest, emptyPlaylistPage)
+    return emptyPlaylists.filter((playlist) => isOwned(playlist, accountIds))
   }
 
   entries(playlistId: string): Promise<readonly PlaylistEntry[]> {
-    return playlistId === '' ? Promise.resolve([]) : this.missing()
+    return this.everyPage((offset) => entryPageRequest(playlistId, offset), entryPage)
   }
 
-  private missing<Value>(): Promise<readonly Value[]> {
-    const parts = [this.destinationClient, this.accountIdsReader].length
-    return Promise.reject(new Error(`not implemented: reading DESTINATION with ${parts} parts`))
+  private async everyPage<Value>(
+    pageRequest: (offset: number) => SpotifyRequest,
+    pageOf: (body: unknown, offset: number) => Page<Value>,
+  ): Promise<readonly Value[]> {
+    const values: Value[] = []
+    let offset: number | null = 0
+    while (offset !== null) {
+      const page: Page<Value> = pageOf(
+        await this.destinationClient.send(pageRequest(offset)),
+        offset,
+      )
+      values.push(...page.values)
+      offset = page.nextOffset
+    }
+    return values
   }
 }

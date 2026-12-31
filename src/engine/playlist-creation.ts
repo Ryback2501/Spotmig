@@ -1,4 +1,6 @@
+import { textField } from '../spotify/json-fields.ts'
 import type { DestinationPlaylists } from './destination-playlists.ts'
+import { creationRequest } from './destination-requests.ts'
 import type { DestinationWrites } from './destination-writes.ts'
 import type { MigrationStorage } from './migration-storage.ts'
 import type { Playlist } from './snapshot-storage.ts'
@@ -18,8 +20,41 @@ export class PlaylistCreation {
     this.destinationWrites = destinationWrites
   }
 
-  create({ name }: Playlist): Promise<string> {
-    const parts = [this.destinationPlaylists, this.migrationStorage, this.destinationWrites].length
-    return Promise.reject(new Error(`not implemented: creating ${name} with ${parts} parts`))
+  async create(playlist: Playlist): Promise<string> {
+    const existingIds = await this.existingPlaylistIds()
+    const lostCopyId = (): Promise<string | null> => this.lostCopyId(playlist.name, existingIds)
+    const hasStarted = await this.migrationStorage.hasStartedPlaylistCreation(playlist.id)
+    await this.migrationStorage.startPlaylistCreation(playlist.id)
+    const adoptedId = hasStarted ? await lostCopyId() : null
+    const copyId =
+      adoptedId ??
+      (await this.destinationWrites.send(creationRequest(playlist), {
+        confirmed: (body) => textField(body, 'id'),
+        found: lostCopyId,
+      }))
+    await this.migrationStorage.saveDestinationPlaylistId(playlist.id, copyId)
+    return copyId
+  }
+
+  private async existingPlaylistIds(): Promise<readonly string[]> {
+    const storedIds = await this.migrationStorage.existingPlaylistIds()
+    if (storedIds !== null) {
+      return storedIds
+    }
+    const existingIds = await this.destinationPlaylists.ids()
+    await this.migrationStorage.saveExistingPlaylistIds(existingIds)
+    return existingIds
+  }
+
+  private async lostCopyId(
+    playlistName: string,
+    existingIds: readonly string[],
+  ): Promise<string | null> {
+    const knownIds = new Set([...existingIds, ...(await this.migrationStorage.copyIds())])
+    const emptyPlaylists = await this.destinationPlaylists.emptyOwned()
+    const lostCopy = emptyPlaylists.find(
+      ({ id, name }) => name === playlistName && !knownIds.has(id),
+    )
+    return lostCopy?.id ?? null
   }
 }
