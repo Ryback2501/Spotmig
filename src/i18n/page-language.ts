@@ -22,8 +22,21 @@ export class PageLanguage {
     return this.currentLanguage
   }
 
-  text(key: TextKey): string {
-    return DICTIONARY_BY_LANGUAGE[this.currentLanguage][key]
+  text(key: TextKey, values: Readonly<Record<string, string>> = {}): string {
+    return DICTIONARY_BY_LANGUAGE[this.currentLanguage][key].replaceAll(
+      /\{(\w+)\}/g,
+      (placeholder, name: string) => values[name] ?? placeholder,
+    )
+  }
+
+  numberText(number: number): string {
+    return new Intl.NumberFormat(this.currentLanguage, { useGrouping: 'always' }).format(number)
+  }
+
+  percentageText(percentage: number): string {
+    return new Intl.NumberFormat(this.currentLanguage, { style: 'percent' }).format(
+      percentage / 100,
+    )
   }
 
   follow(follower: LanguageFollower): void {
