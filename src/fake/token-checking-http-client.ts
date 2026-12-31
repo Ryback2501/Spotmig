@@ -1,4 +1,5 @@
 import type { HttpClient, HttpRequest, HttpResponse } from '../spotify/http-client.ts'
+import { refusal } from './fake-responses.ts'
 import type { FakeTokens } from './fake-tokens.ts'
 
 export class TokenCheckingHttpClient implements HttpClient {
@@ -10,8 +11,10 @@ export class TokenCheckingHttpClient implements HttpClient {
     this.fakeTokens = fakeTokens
   }
 
-  send({ method, url }: HttpRequest): Promise<HttpResponse> {
-    const parts = [this.httpClient, this.fakeTokens].length
-    return Promise.reject(new Error(`not implemented: ${method} ${url} with ${parts} parts`))
+  send(request: HttpRequest): Promise<HttpResponse> {
+    const accountToken = this.fakeTokens.accountToken(request.accessToken)
+    return accountToken === null
+      ? Promise.resolve(refusal(401, 'token-not-accepted'))
+      : this.httpClient.send({ ...request, accessToken: accountToken })
   }
 }
