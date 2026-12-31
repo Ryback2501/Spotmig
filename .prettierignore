@@ -1,0 +1,8 @@
+.claude/
+CLAUDE.md
+.github/
+docs/
+dist/
+playwright-report/
+test-results/
+package-lock.json
