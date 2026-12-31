@@ -92,13 +92,13 @@ test('the Tab key reaches every control, shows where it is, and Enter uses it', 
 
   await page.keyboard.press('Tab')
   await expect(focusedElement).toHaveText('Español')
-  await expect(focusedElement).toHaveCSS('outline', `${ACCENT} solid 3px`)
+  await expect(focusedElement).toHaveCSS('outline', `3px solid ${ACCENT}`)
   await page.keyboard.press('Enter')
   await expect(page.locator('html')).toHaveAttribute('lang', 'es')
   await expect(focusedElement).toHaveText('Español')
   await page.keyboard.press('Tab')
   await expect(focusedElement).toHaveText('English')
-  await expect(focusedElement).toHaveCSS('outline', `${ACCENT} solid 3px`)
+  await expect(focusedElement).toHaveCSS('outline', `3px solid ${ACCENT}`)
   await expect(page.locator('a, button, input, select, [tabindex]')).toHaveCount(2)
 })
 
