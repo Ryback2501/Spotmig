@@ -34,9 +34,12 @@ test('everything is chosen at first, with its counts and what will be skipped', 
   await expect(skippedRows(page).nth(0)).toContainText('Kitchen Recording')
   await expect(skippedRows(page).nth(0)).toContainText('Road trip · position 121')
   await expect(skippedRows(page).nth(0)).toContainText('Local file')
+  await expect(skippedRows(page).nth(1)).toContainText('Item with no name')
   await expect(skippedRows(page).nth(1)).toContainText('Road trip · position 201')
   await expect(skippedRows(page).nth(1)).toContainText('no longer available')
+  await expect(skippedRows(page).nth(2)).toContainText('Item with no name')
   await expect(skippedRows(page).nth(2)).toContainText('Liked Songs · position 31')
+  await expect(skippedRows(page).nth(2)).toContainText('no longer available')
 })
 
 test('each order of Liked Songs shows its requests, and the total follows it', async ({ page }) => {
