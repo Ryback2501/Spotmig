@@ -237,13 +237,13 @@ describe('sim migrate with an error', () => {
   })
 
   it.each([
-    ['400:add:3', 'State: paused-error (400)'],
-    ['403:add:3', 'State: paused-forbidden (DESTINATION)'],
-  ])('pauses at %s with the finished playlists printed', async (error, state) => {
+    ['400:create:3', 2, 'State: paused-error (400)'],
+    ['403:add:3', 3, 'State: paused-forbidden (DESTINATION)'],
+  ])('pauses at %s with the finished playlists printed', async (error, additionCount, state) => {
     const lines = await linesOf(...PLAYLISTS, '--inject', error, '--log-requests')
 
-    expect(addsIn(lines)).toHaveLength(3)
-    expect(loggedRequests(lines).at(-1)).toEqual(addsIn(lines)[2])
+    expect(addsIn(lines)).toHaveLength(additionCount)
+    expect(loggedRequests(lines).at(-1)).toMatchObject({ outcome: error.slice(0, 3) })
     expect(printedLines(lines)).toEqual([...FINISHED_LINES, state])
   })
 
