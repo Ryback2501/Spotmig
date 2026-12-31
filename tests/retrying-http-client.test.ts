@@ -100,7 +100,7 @@ describe('RetryingHttpClient after a rate limit', () => {
 
     expect(response).toEqual(lastRefusal)
     expect(spotify.sentAt).toEqual([0, 1000, 2000, 3000, 4000])
-    expect(await jobStorage.waitEnd()).toBe(4000)
+    expect(await jobStorage.wait()).toEqual({ end: 4000, reason: 'rate-limit' })
   })
 
   it('counts the 5 attempts for each request on its own', async () => {
@@ -175,7 +175,18 @@ describe('RetryingHttpClient without sending again', () => {
     expect(await httpClient.send(requestWith('GET'))).toEqual(response)
 
     expect(spotify.sentAt).toEqual([0])
-    expect(await jobStorage.waitEnd()).toBeNull()
+    expect(await jobStorage.wait()).toBeNull()
+  })
+
+  it.each<[string, HttpResponse, string]>([
+    ['a rate limit without a time', RATE_LIMIT, 'rate-limit'],
+    ['a 503', status(503), 'connection-problem'],
+  ])('stores why it waits after %s', async (_name, response, reason) => {
+    const { jobStorage, httpClient } = preparedClient([response, DONE])
+
+    await httpClient.send(requestWith('GET'))
+
+    expect(await jobStorage.wait()).toEqual({ end: 500, reason })
   })
 
   it('lets any other error through at once', async () => {

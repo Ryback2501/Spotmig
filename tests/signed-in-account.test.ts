@@ -188,7 +188,7 @@ describe('SignedInAccount when the refresh fails in another way', () => {
     await signedInAccount.accessTokenAfterRefusal('access-1')
 
     expect(formClient.sentAt).toEqual([0, 7000])
-    expect(await jobStorage.waitEnd()).toBe(7000)
+    expect(await jobStorage.wait()).toEqual({ end: 7000, reason: 'rate-limit' })
   })
 
   it.each([
