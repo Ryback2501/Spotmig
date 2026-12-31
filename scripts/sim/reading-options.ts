@@ -32,7 +32,7 @@ export interface ReadingOptions {
 }
 
 export function wholeNumber(text: string, optionName: string, minimum = 1): number {
-  if (!/^\d+$/.test(text) || Number(text) < minimum) {
+  if (!/^(?:0|[1-9]\d*)$/.test(text) || Number(text) < minimum) {
     throw new Error(`${optionName} needs a whole number from ${minimum}, not "${text}"`)
   }
   return Number(text)
