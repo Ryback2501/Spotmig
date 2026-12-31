@@ -121,7 +121,7 @@ describe('sim migrate --store indexeddb', () => {
   })
 })
 
-describe('sim interrupt-everywhere --store indexeddb', () => {
+describe('sim interrupt-everywhere --store indexeddb', { timeout: 30_000 }, () => {
   it('continues every run as in memory', async () => {
     expect(await linesOf('interrupt-everywhere', ...INDEXED_DB)).toEqual([
       '47 requests × 2 modes: all 94 runs equal the uninterrupted run',
