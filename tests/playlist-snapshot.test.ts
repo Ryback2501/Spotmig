@@ -260,6 +260,19 @@ describe('PlaylistSnapshot after an interruption', () => {
     },
   )
 
+  it('lists a playlist once when a new one pushes it onto the next page', async () => {
+    const playlists = Array.from({ length: 60 }, (_, index) => playlistOf({ id: `mix-${index}` }))
+    const storage = new MemorySnapshotStorage()
+    const stopped = new StoppingHttpClient(new FakeSpotify(sourceWith(...playlists)), 2)
+    await expect(snapshotOver(stopped, storage).take()).rejects.toThrow('stopped')
+
+    const changed = new FakeSpotify(sourceWith(playlistOf({ id: 'new' }), ...playlists))
+    await snapshotOver(changed, storage).take()
+
+    const ids = (await snapshotPlaylists(storage)).map(({ playlist }) => playlist.id)
+    expect(ids).toEqual(playlists.map(({ id }) => id))
+  })
+
   it('sends nothing more once the snapshot is complete', async () => {
     const storage = new MemorySnapshotStorage()
     await snapshotOver(new FakeSpotify(longPlaylist()), storage).take()
