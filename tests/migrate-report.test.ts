@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 
-import { destinationLines, verificationLines } from '../scripts/sim/migrate-report.ts'
+import { destinationLines, jobLines, verificationLines } from '../scripts/sim/migrate-report.ts'
 import type { PlaylistItem } from '../src/engine/snapshot-storage.ts'
+import { playlistToCopy, unavailableEntry } from './small-snapshot.ts'
 import { playlistOf, trackEntry } from './small-source.ts'
 
 it('shows every DESTINATION playlist with the same name', () => {
@@ -15,6 +16,14 @@ it('shows every DESTINATION playlist with the same name', () => {
     'Mix: 1 entries',
     '  0  track    a - The Lanterns',
     'Mix: 0 entries',
+  ])
+})
+
+it('prints no verification line for a playlist with nothing to copy', () => {
+  const playlist = playlistToCopy('Unavailable', [unavailableEntry(0)])
+
+  expect(jobLines([playlist], new Map([['Unavailable', null]]))).toEqual([
+    'Unavailable: 0 entries copied, 1 skipped',
   ])
 })
 

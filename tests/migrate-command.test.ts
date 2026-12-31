@@ -287,9 +287,12 @@ describe('sim migrate with a changed copy', () => {
 
   it('refuses a playlist that is not copied because it keeps changing', async () => {
     const changingOptions = ['--change-during-read', 'Short list', '--changes', '5']
+    const send = vi.spyOn(FakeSpotify.prototype, 'send')
 
     await expect(
       migrateLines(...changingOptions, '--add-to-destination', 'Short list'),
     ).rejects.toThrow(/--add-to-destination.*"Short list"/)
+
+    expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ method: 'POST' }))
   })
 })
