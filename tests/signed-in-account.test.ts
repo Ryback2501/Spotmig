@@ -127,9 +127,10 @@ describe('SignedInAccount with several requests at the same moment', () => {
       signedInAccount.accessTokenAfterRefusal('access-1'),
       signedInAccount.accessTokenAfterRefusal('access-2'),
       signedInAccount.accessTokenAfterRefusal('access-2'),
+      signedInAccount.accessTokenAfterRefusal('access-1'),
     ])
 
-    expect(accessTokens).toEqual(['access-2', 'access-3', 'access-3'])
+    expect(accessTokens).toEqual(['access-3', 'access-3', 'access-3', 'access-3'])
     expect(formClient.requests).toHaveLength(2)
   })
 
