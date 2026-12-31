@@ -10,6 +10,7 @@ import { RETRY_OPTIONS, type RetryOptions, retryOptions } from './retry-options.
 import { selectorFrom } from './request-selector.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
 import type { ResumeOptions } from './simulated-job.ts'
+import { STORED_JOB_OPTIONS, type StoredJobOptions, storedJobOptions } from './storage-options.ts'
 import type { RunStops } from './simulated-run.ts'
 
 const MIGRATE_OPTIONS = {
@@ -19,6 +20,7 @@ const MIGRATE_OPTIONS = {
   ...RESUME_OPTIONS,
   ...RETRY_OPTIONS,
   ...REPORT_OPTIONS,
+  ...STORED_JOB_OPTIONS,
   select: { type: 'string', default: 'all' },
   'then-select': { type: 'string' },
   'show-destination': { type: 'string' },
@@ -38,6 +40,7 @@ export interface MigrateOptions {
   readonly resumeOptions: ResumeOptions
   readonly retryOptions: RetryOptions
   readonly reportOptions: ReportOptions
+  readonly storedJobOptions: StoredJobOptions
   readonly editChoice: EditChoice | undefined
   readonly unsavedItemsText: string | undefined
   readonly shownName: string | undefined
@@ -83,6 +86,7 @@ export function migrateOptions(commandLine: readonly string[]): MigrateOptions {
     resumeOptions: { ...resumeOptions(values), resumesAfterUserPause },
     retryOptions: retryOptions(values),
     reportOptions: reportOptions(values),
+    storedJobOptions: storedJobOptions(values),
     editChoice: onEdited === undefined ? undefined : editChoiceFrom(onEdited),
     unsavedItemsText: values['not-in-destination'],
     shownName: values['show-destination'],

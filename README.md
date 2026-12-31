@@ -72,9 +72,13 @@ it needs no account. Its commands:
   of their playlists and categories again. `--accept-on-retry` makes Spotify accept the refused item by then.
   `--report` prints the final report of each job that ends, and `--report-json <file>` writes it as JSON. After
   a retry a new report is printed, and the file is replaced.
+  `--dump-storage` prints the stored records at the interruption, or at the end when there is none, and
+  `--discard` discards the job at the interruption and ends the run there. `--seed-newer-job` starts with a job
+  that a newer version of the app saved. These three need `--store indexeddb`.
 - `interrupt-everywhere` migrates the whole demo library once for each request and mode: it stops at that
   request, either before Spotify applies it or before its response arrives, continues with a fresh engine, and
-  compares DESTINATION with an uninterrupted run. It prints every run that differs.
+  compares DESTINATION with an uninterrupted run. It prints every run that differs. `--store indexeddb` works
+  here too.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
 - `refresh-race` asks twice at the same moment for an expired access token, and shows that only one refresh
   is sent.
@@ -94,6 +98,8 @@ save, `add:"<playlist>":<n>` for the n-th add to that playlist, or `retry:<n>` f
   100 ms by default.
 
 `--progress`, in the same three commands, prints a line each time the progress or the state of the job changes.
+`--store indexeddb` keeps the job in IndexedDB, as the browser does, instead of in memory (`--store memory`, the
+default). The database lives in memory too and disappears when the command ends.
 
 The progress of a migration counts entries: the job line adds up its steps, and each playlist and library
 category is a step. An entry counts as migrated once its write is confirmed, and the skipped ones count when
@@ -147,6 +153,12 @@ removed from both accounts by hand.
 
 A job can stop at any request and continue from the last write that was confirmed. When the user pauses it, the
 request on its way finishes first, and so does the check after an uncertain write; then nothing more is sent.
+
+The job is stored in the IndexedDB database `spotmig`, so it is still there after a reload or a closed tab. Every
+key starts with `spotmig:`, and every record carries the version of its format as `schemaVersion`. A job that a
+newer version of the app saved is refused with `saved-by-newer-version` before any request, and left as it is.
+Access and refresh tokens are never stored there. Discarding a job deletes only these records: what was already
+copied stays in DESTINATION.
 
 An access token lasts one hour. The engine refreshes it when it expires, or when Spotify refuses it with a
 `401`; then it sends the request once more, which does not count toward the 5 times. With `--log-requests`, a

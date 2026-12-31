@@ -18,7 +18,7 @@ import { selectionFrom } from './selection-option.ts'
 import { SimulatedJob } from './simulated-job.ts'
 import { SimulatedMigration } from './simulated-migration.ts'
 import { SimulatedSnapshot } from './simulated-snapshot.ts'
-import { type SimulatedRun, simulatedRun } from './simulated-run.ts'
+import { printRecords, type SimulatedRun, simulatedRun } from './simulated-run.ts'
 
 const SHOWN_LIBRARY = 'library'
 
@@ -118,12 +118,19 @@ export async function migrateReport(commandLine: readonly string[]): Promise<str
   if (options.existingPlaylistName !== undefined) {
     run.spotify.fakeSpotify.createDestinationPlaylist(options.existingPlaylistName)
   }
-  const simulatedJob = new SimulatedJob(run, options.resumeOptions)
+  const { resumeOptions, storedJobOptions } = options
+  if (storedJobOptions.seedsNewerJob) {
+    await run.jobStore.simulatedDatabase?.seedNewerJob()
+  }
+  const simulatedJob = new SimulatedJob(run, resumeOptions, storedJobOptions)
   const simulatedSnapshot = new SimulatedSnapshot(simulatedJob, run)
   const snapshotOutcome = await simulatedSnapshot.take()
   const outcome =
     snapshotOutcome.status === 'finished'
       ? await migrate(await simulatedSnapshot.result(), options, { run, simulatedJob })
       : snapshotOutcome
+  if (storedJobOptions.dumpsStorage && !run.interruptionPoint.hasInterrupted()) {
+    await printRecords(run)
+  }
   return [...lines, ...(await closingLines(outcome, run))].join('\n')
 }
