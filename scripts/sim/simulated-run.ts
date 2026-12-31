@@ -6,6 +6,8 @@ import type { Role } from '../../src/spotify/spotify-request.ts'
 import type { TokenStorage } from '../../src/spotify/token-storage.ts'
 import { MemoryJobStorage } from '../../src/storage/memory-job-storage.ts'
 import { MemoryTokenStorage } from '../../src/storage/memory-token-storage.ts'
+import { InterruptionPoint } from './interruption-point.ts'
+import type { RequestSelector } from './request-counter.ts'
 import type { RunOptions } from './run-options.ts'
 import { type Print, type SimulatedSpotify, simulatedSpotify } from './simulated-spotify.ts'
 
@@ -13,6 +15,7 @@ export interface SimulatedRun {
   readonly spotify: SimulatedSpotify
   readonly jobStorage: JobStorage
   readonly tokenStorageByRole: Readonly<Record<Role, TokenStorage>>
+  readonly interruptionPoint: InterruptionPoint
   readonly printsTokens: boolean
   readonly print: Print
 }
@@ -25,7 +28,11 @@ export async function signInAgain(
   await tokenStorageByRole[role].saveTokens(spotify.fakeTokens.signIn(role, accessToken))
 }
 
-export function simulatedRun(options: RunOptions, print: Print): SimulatedRun {
+export function simulatedRun(
+  options: RunOptions,
+  print: Print,
+  interruptionSelector?: RequestSelector,
+): SimulatedRun {
   const spotify = simulatedSpotify(options, print)
   const source = demoAccount()
   const destination = options.usesSameAccount ? source : demoDestination()
@@ -38,6 +45,7 @@ export function simulatedRun(options: RunOptions, print: Print): SimulatedRun {
       SOURCE: signInAccount('SOURCE', source.accessToken),
       DESTINATION: signInAccount('DESTINATION', destination.accessToken),
     },
+    interruptionPoint: new InterruptionPoint(interruptionSelector),
     printsTokens: options.tokenOptions.printsTokens,
     print,
   }

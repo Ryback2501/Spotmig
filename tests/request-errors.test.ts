@@ -237,7 +237,7 @@ describe('sim migrate with an error', () => {
   })
 
   it.each([
-    ['503:add:3', 'State: paused-connection'],
+    ['400:add:3', 'State: paused-error (400)'],
     ['403:add:3', 'State: paused-forbidden (DESTINATION)'],
   ])('pauses at %s with the finished playlists printed', async (error, state) => {
     const lines = await linesOf(...PLAYLISTS, '--inject', error, '--log-requests')
@@ -245,6 +245,19 @@ describe('sim migrate with an error', () => {
     expect(addsIn(lines)).toHaveLength(3)
     expect(loggedRequests(lines).at(-1)).toEqual(addsIn(lines)[2])
     expect(printedLines(lines)).toEqual([...FINISHED_LINES, state])
+  })
+
+  it('pauses when an add gets a 503 five times, with the finished playlists printed', async () => {
+    const options = ['--inject', '503:add:3', '--times', '5', '--log-requests']
+
+    const lines = await linesOf(...PLAYLISTS, ...options)
+
+    expect(addsIn(lines).map(({ outcome }) => outcome)).toEqual([
+      ...['201', '201'],
+      ...Array<string>(5).fill('503'),
+    ])
+    expect(loggedRequests(lines).at(-1)).toEqual(addsIn(lines)[6])
+    expect(printedLines(lines)).toEqual([...FINISHED_LINES, 'State: paused-connection'])
   })
 
   it('pauses at a library save with the finished categories printed', async () => {
@@ -262,7 +275,7 @@ describe('sim migrate with an error', () => {
   })
 
   it('shows DESTINATION before the state', async () => {
-    const options = ['--inject', '503:add:3', '--show-destination', 'Short list']
+    const options = ['--inject', '503:add:3', '--times', '5', '--show-destination', 'Short list']
 
     const lines = await linesOf(...PLAYLISTS, ...options)
 

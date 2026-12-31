@@ -1,29 +1,31 @@
 import type { HttpResponse } from '../../src/spotify/http-client.ts'
-import type { RequestOutcome } from '../../src/spotify/request-retries.ts'
 import { chosenError } from './chosen-error.ts'
+import type { InjectedError } from './failing-http-client.ts'
 import { wholeNumber } from './reading-options.ts'
-import type { RequestSelector } from './request-counter.ts'
-import { requestSelector, selectorFrom } from './request-selector.ts'
+import { requestSelector, SELECTOR_FORMS, selectorFrom } from './request-selector.ts'
+import { UNCERTAIN_WRITE_OPTIONS, uncertainWrite } from './uncertain-write-options.ts'
 
 const DEFAULT_GAP_MILLISECONDS = 100
-const ERROR_OPTION_NAMES = ['rate-limit-at', 'quota-at', 'inject'] as const
+const ERROR_OPTION_NAMES = [
+  'rate-limit-at',
+  'quota-at',
+  'inject',
+  'lose-response-at',
+  'fail-before-apply-at',
+  'partial-apply-at',
+] as const
 
 export const ERROR_OPTIONS = {
   'rate-limit-at': { type: 'string' },
   'quota-at': { type: 'string' },
   inject: { type: 'string' },
+  ...UNCERTAIN_WRITE_OPTIONS,
   times: { type: 'string' },
   'retry-after': { type: 'string' },
   gap: { type: 'string' },
 } as const
 
 export type ErrorValues = Readonly<Partial<Record<keyof typeof ERROR_OPTIONS, string | undefined>>>
-
-export interface InjectedError {
-  readonly selector: RequestSelector
-  readonly outcome: RequestOutcome
-  readonly times: number
-}
 
 export interface ErrorOptions {
   readonly injectedError: InjectedError | undefined
@@ -38,19 +40,24 @@ function tooManyRequests(reason: object, retryAfter: string | undefined): HttpRe
   return { ...response, retryAfter: String(wholeNumber(retryAfter, '--retry-after', 0)) }
 }
 
+function answeredError(error: Omit<InjectedError, 'appliedUriCount'>): InjectedError {
+  return { ...error, appliedUriCount: 0 }
+}
+
 function errorAtRequest(text: string, times: number): InjectedError {
   const { outcome, suffixText = '' } = chosenError(text) ?? {}
   const selector = requestSelector(suffixText)
   if (outcome === undefined || selector === null) {
-    const expected = '<network|400 to 599, except 429>:<N|create:N|add:N|save:N>'
+    const expected = `<network|400 to 599, except 429>:<selector>, where the selector is ${SELECTOR_FORMS}`
     throw new Error(`--inject needs ${expected}, not "${text}"`)
   }
-  return { selector, outcome, times }
+  return answeredError({ selector, outcome, times })
 }
 
 function checkCombination(values: ErrorValues): void {
   if (ERROR_OPTION_NAMES.filter((name) => values[name] !== undefined).length > 1) {
-    throw new Error('use only one of --rate-limit-at, --quota-at and --inject')
+    const optionNames = ERROR_OPTION_NAMES.map((name) => `--${name}`).join(', ')
+    throw new Error(`use only one of ${optionNames}`)
   }
   const { 'rate-limit-at': rateLimitAt, 'quota-at': quotaAt, inject } = values
   if (values['retry-after'] !== undefined && rateLimitAt === undefined && quotaAt === undefined) {
@@ -66,14 +73,15 @@ function injectedError(values: ErrorValues): InjectedError | undefined {
   const times = wholeNumber(values.times ?? '1', '--times')
   if (rateLimitAt !== undefined) {
     const selector = selectorFrom(rateLimitAt, '--rate-limit-at')
-    return { selector, outcome: tooManyRequests({}, values['retry-after']), times }
+    const outcome = tooManyRequests({}, values['retry-after'])
+    return answeredError({ selector, outcome, times })
   }
   if (quotaAt !== undefined) {
     const selector = selectorFrom(quotaAt, '--quota-at')
-    const reason = { reason: 'QUOTA_EXCEEDED' }
-    return { selector, outcome: tooManyRequests(reason, values['retry-after']), times }
+    const outcome = tooManyRequests({ reason: 'QUOTA_EXCEEDED' }, values['retry-after'])
+    return answeredError({ selector, outcome, times })
   }
-  return inject === undefined ? undefined : errorAtRequest(inject, times)
+  return inject === undefined ? uncertainWrite(values) : errorAtRequest(inject, times)
 }
 
 export function errorOptions(values: ErrorValues): ErrorOptions {

@@ -1,20 +1,10 @@
 import type { CategoryResult } from '../../src/engine/category-result.ts'
-import { type LikedOrder, LibraryMigration } from '../../src/engine/library-migration.ts'
+import type { MigrationJob } from '../../src/engine/migration.ts'
 import type { PlannedCategory } from '../../src/engine/migration-plan.ts'
 import type { MigrationStorage } from '../../src/engine/migration-storage.ts'
-import type { JobOutcome } from '../../src/engine/pausable-job.ts'
-import { PlaylistMigration } from '../../src/engine/playlist-migration.ts'
 import type { PlaylistVerification } from '../../src/engine/playlist-verification.ts'
 import type { CategoryName } from '../../src/engine/source-snapshot.ts'
-import { MemoryMigrationStorage } from '../../src/storage/memory-migration-storage.ts'
-import { jobLines, type MigrationJob } from './migrate-report.ts'
-import { type SimulatedEngine, simulatedEngine } from './simulated-engine.ts'
-import type { SimulatedRun } from './simulated-run.ts'
-
-interface SelectedJobs {
-  readonly jobs: readonly MigrationJob[]
-  readonly likedOrder: LikedOrder
-}
+import { jobLines } from './migrate-report.ts'
 
 interface ProcessedWork {
   readonly playlistIds: readonly string[]
@@ -46,7 +36,7 @@ async function resultByCategory(
   )
 }
 
-async function processedWork(
+export async function processedWork(
   { categories }: MigrationJob,
   migrationStorage: MigrationStorage,
 ): Promise<ProcessedWork> {
@@ -56,7 +46,7 @@ async function processedWork(
   }
 }
 
-async function newLines(
+export async function newLines(
   job: MigrationJob,
   earlierWork: ProcessedWork,
   migrationStorage: MigrationStorage,
@@ -67,40 +57,4 @@ async function newLines(
     ([name]) => !earlierWork.resultByCategory.has(name),
   )
   return jobLines(job, await verificationById(newIds, migrationStorage), new Map(newResults))
-}
-
-function migrationWork(
-  likedOrder: LikedOrder,
-  migrationStorage: MigrationStorage,
-  { destinationClient, clock }: SimulatedEngine,
-): (job: MigrationJob) => Promise<void> {
-  const playlistMigration = new PlaylistMigration(destinationClient, migrationStorage)
-  const libraryMigration = new LibraryMigration(destinationClient, migrationStorage, clock)
-  return async ({ playlists, categories }) => {
-    await playlistMigration.run(playlists)
-    await libraryMigration.run(categories, likedOrder)
-  }
-}
-
-export async function runJobs(
-  { jobs, likedOrder }: SelectedJobs,
-  simulatedRun: SimulatedRun,
-): Promise<JobOutcome> {
-  const { print } = simulatedRun
-  const engine = simulatedEngine(simulatedRun)
-  const migrationStorage = new MemoryMigrationStorage()
-  const migrate = migrationWork(likedOrder, migrationStorage, engine)
-  for (const job of jobs) {
-    const earlierWork = await processedWork(job, migrationStorage)
-    const outcome = await engine.pausableJob.run(() => migrate(job))
-    const lines = await newLines(job, earlierWork, migrationStorage)
-    lines.forEach(print)
-    if (outcome.status !== 'finished') {
-      return outcome
-    }
-    if (lines.length === 0) {
-      print('Nothing to migrate')
-    }
-  }
-  return { status: 'finished' }
 }

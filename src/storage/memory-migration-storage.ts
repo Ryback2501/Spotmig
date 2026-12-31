@@ -1,11 +1,12 @@
 import type { CategoryResult } from '../engine/category-result.ts'
-import type { MigrationStorage } from '../engine/migration-storage.ts'
+import type { AdditionProgress, MigrationStorage } from '../engine/migration-storage.ts'
 import type { PlaylistVerification } from '../engine/playlist-verification.ts'
 import type { CategoryName } from '../engine/source-snapshot.ts'
 
 export class MemoryMigrationStorage implements MigrationStorage {
   private savedExistingPlaylistIds: readonly string[] | null = null
   private readonly destinationPlaylistIds = new Map<string, string>()
+  private readonly additionProgresses = new Map<string, AdditionProgress>()
   private readonly verifications = new Map<string, PlaylistVerification>()
   private readonly processedIds = new Set<string>()
   private readonly categoryResults = new Map<CategoryName, CategoryResult>()
@@ -31,6 +32,15 @@ export class MemoryMigrationStorage implements MigrationStorage {
     return Promise.resolve()
   }
 
+  additionProgress(sourcePlaylistId: string): Promise<AdditionProgress | null> {
+    return Promise.resolve(structuredClone(this.additionProgresses.get(sourcePlaylistId) ?? null))
+  }
+
+  saveAdditionProgress(sourcePlaylistId: string, progress: AdditionProgress): Promise<void> {
+    this.additionProgresses.set(sourcePlaylistId, structuredClone(progress))
+    return Promise.resolve()
+  }
+
   playlistVerification(sourcePlaylistId: string): Promise<PlaylistVerification | null> {
     return Promise.resolve(structuredClone(this.verifications.get(sourcePlaylistId) ?? null))
   }
@@ -49,6 +59,14 @@ export class MemoryMigrationStorage implements MigrationStorage {
 
   markPlaylistProcessed(sourcePlaylistId: string): Promise<void> {
     this.processedIds.add(sourcePlaylistId)
+    return Promise.resolve()
+  }
+
+  forgetPlaylistCopy(sourcePlaylistId: string): Promise<void> {
+    this.destinationPlaylistIds.delete(sourcePlaylistId)
+    this.additionProgresses.delete(sourcePlaylistId)
+    this.verifications.delete(sourcePlaylistId)
+    this.processedIds.delete(sourcePlaylistId)
     return Promise.resolve()
   }
 

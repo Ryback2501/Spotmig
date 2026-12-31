@@ -14,6 +14,8 @@ function pauseText(pause: JobPause): string {
       return ` (${pause.role})`
     case 'paused-error':
       return ` (${pause.status})`
+    case 'waiting-for-choice':
+      return ` (${pause.playlistName})`
   }
 }
 

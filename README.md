@@ -58,23 +58,36 @@ it needs no account. Its commands:
   and they keep their order; `fast`, the default, saves 40 at a time and keeps it only roughly.
   `--not-in-destination <podcasts|episodes|audiobooks>:<n>` leaves the first items of that category unsaved,
   as Spotify does with what is not available in the account's country.
+  `--interrupt-at <selector>` stops after that request and continues with a fresh engine, and
+  `--edit-destination "<playlist>"` adds a track to that copy meanwhile, as if somebody had edited it.
+  A job with an edited copy ends as `State: waiting-for-choice`, with the playlist's name. `--on-edited skip`
+  leaves every edited copy as it is, and `--on-edited fresh-copy` makes a new one from the start.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
 - `refresh-race` asks twice at the same moment for an expired access token, and shows that only one refresh
   is sent.
 
 `snapshot`, `plan` and `migrate` can also be told that a request fails. `<selector>` is the number of the
 request in the log, or `create:<n>`, `add:<n>` or `save:<n>` for the n-th playlist creation, add or library
-save:
+save, or `add:"<playlist>":<n>` for the n-th add to that playlist:
 
 - `--rate-limit-at <selector>` answers with a rate limit, and `--quota-at <selector>` with an exhausted quota.
   `--retry-after <s>` adds the waiting time Spotify may give.
 - `--inject <status|network>:<selector>` answers with that HTTP status, or as if the network were down.
+- `--lose-response-at <selector>` lets Spotify apply the request but loses its response, and
+  `--fail-before-apply-at <selector>` drops the connection before the request arrives.
+  `--partial-apply-at <selector>:<k>`, for adds only, drops it after the first `k` items were added.
 - `--times <n>` repeats a rate limit or an injected error, and `--gap <ms>` changes the time between requests,
   100 ms by default.
 
 A request is sent at most 5 times. Reads are sent again after a rate limit, a network error or a `5xx`; writes
 only after a rate limit, because in the other cases Spotify may already have applied them. When a request
 cannot go on, the job pauses and the last line says why, for example `State: paused-connection`.
+
+Adding entries to a playlist survives those other cases too. Each batch is stored before it is sent. After a
+network error or a `5xx`, or when a job continues, the engine first reads how many entries the playlist has,
+which the log shows as `total 200`. It then sends the batch again, only the rest of it, or nothing. Any other
+number, or a part that is not the start of the batch, means that somebody edited the playlist: it stops with
+`edited-in-destination`, and nothing in it is deleted or overwritten.
 
 An access token lasts one hour. The engine refreshes it when it expires, or when Spotify refuses it with a
 `401`; then it sends the request once more, which does not count toward the 5 times. With `--log-requests`, a

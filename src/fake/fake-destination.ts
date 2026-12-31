@@ -14,6 +14,10 @@ import {
 
 const ADDED_ITEMS_MAXIMUM_LIMIT = 100
 
+function asksForTotal(url: URL): boolean {
+  return (url.searchParams.get('fields') ?? '').split(',').includes('total')
+}
+
 export class FakeDestination {
   private readonly account: FakeAccount
   private readonly knownEntries: ReadonlyMap<string, FakeEntry>
@@ -33,6 +37,14 @@ export class FakeDestination {
   changeBeforeReadBack(playlistName: string, entriesChange: EntriesChange): void {
     const earlierChanges = this.pendingChanges.get(playlistName) ?? []
     this.pendingChanges.set(playlistName, [...earlierChanges, entriesChange])
+  }
+
+  edit(playlistName: string, entriesChange: EntriesChange): void {
+    const playlist = this.currentPlaylists.findLast(({ name }) => name === playlistName)
+    if (playlist === undefined) {
+      throw new Error(`DESTINATION has no playlist called "${playlistName}"`)
+    }
+    this.replaceEntries(playlist, entriesChange(playlist.entries))
   }
 
   response({ method, body }: HttpRequest, path: string, url: URL): HttpResponse {
@@ -90,10 +102,20 @@ export class FakeDestination {
   }
 
   private itemsResponse(playlist: FakePlaylist, url: URL): HttpResponse {
+    return asksForTotal(url)
+      ? this.pageResponse(playlist.entries, url)
+      : this.readBackResponse(playlist, url)
+  }
+
+  private readBackResponse(playlist: FakePlaylist, url: URL): HttpResponse {
     const pendingChanges = this.pendingChanges.get(playlist.name) ?? []
     this.pendingChanges.delete(playlist.name)
     const entries = pendingChanges.reduce((current, change) => change(current), playlist.entries)
     this.replaceEntries(playlist, entries)
+    return this.pageResponse(entries, url)
+  }
+
+  private pageResponse(entries: readonly FakeEntry[], url: URL): HttpResponse {
     return withSelectedFields(pageOf(entries, url, ITEMS_MAXIMUM_LIMIT), url)
   }
 

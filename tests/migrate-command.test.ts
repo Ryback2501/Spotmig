@@ -253,7 +253,7 @@ describe('sim migrate with a changed copy', () => {
     expect(otherLines).toEqual([])
   })
 
-  it('says a copy was edited, and goes on with the next playlist', async () => {
+  it('says a copy was edited, goes on with the next playlist, and waits for a choice', async () => {
     const lines = await migrateLines(
       ...['--select', 'playlists', '--add-to-destination', 'Short list'],
     )
@@ -265,6 +265,7 @@ describe('sim migrate with a changed copy', () => {
       'Short list: edited-in-destination (expected 5, found 6)',
       ROAD_TRIP_COPIED,
       ROAD_TRIP_MATCHES,
+      'State: waiting-for-choice (Short list)',
     ])
   })
 

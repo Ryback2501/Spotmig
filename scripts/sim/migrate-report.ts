@@ -1,9 +1,11 @@
 import type { CategoryResult } from '../../src/engine/category-result.ts'
-import type { MigrationPlan, PlannedCategory } from '../../src/engine/migration-plan.ts'
+import type { MigrationJob } from '../../src/engine/migration.ts'
+import type { PlannedCategory } from '../../src/engine/migration-plan.ts'
 import { entryPage } from '../../src/engine/playlist-responses.ts'
 import { migratableCount } from '../../src/engine/snapshot-entries.ts'
 import type { FailedEntry, PlaylistVerification } from '../../src/engine/playlist-verification.ts'
 import type { SnapshotPlaylist } from '../../src/engine/snapshot-playlists.ts'
+import type { PlaylistEntry } from '../../src/engine/snapshot-storage.ts'
 import {
   CATEGORY_NAMES,
   type CategoryName,
@@ -12,16 +14,27 @@ import {
 import type { FakePlaylist } from '../../src/fake/fake-account.ts'
 import { CATEGORY_LABELS, entryLine, itemText, playlistLine } from './snapshot-lines.ts'
 
-export type MigrationJob = Pick<MigrationPlan, 'playlists' | 'categories'>
+function copiedCount(
+  entries: readonly PlaylistEntry[],
+  verification: PlaylistVerification | null,
+): number {
+  return verification === null || verification.status === 'compared'
+    ? migratableCount(entries)
+    : verification.expectedCount
+}
 
-function processedLine(snapshotPlaylist: SnapshotPlaylist): string {
+function processedLine(
+  snapshotPlaylist: SnapshotPlaylist,
+  verification: PlaylistVerification | null,
+): string {
   if (snapshotPlaylist.kind !== 'to-copy') {
     return playlistLine(snapshotPlaylist)
   }
   const { playlist, entries } = snapshotPlaylist
-  const copiedCount = migratableCount(entries)
-  const skippedCount = entries.length - copiedCount
-  return `${playlist.name}: ${copiedCount} entries copied, ${skippedCount} skipped`
+  const skippedCount = entries.length - migratableCount(entries)
+  const failedText =
+    verification?.status === 'left-edited' ? `, ${verification.failedEntries.length} failed` : ''
+  return `${playlist.name}: ${copiedCount(entries, verification)} entries copied, ${skippedCount} skipped${failedText}`
 }
 
 function differenceLine({ position, reason, expectedItem, foundItem }: FailedEntry): string {
@@ -32,9 +45,11 @@ export function verificationLines(
   playlistName: string,
   verification: PlaylistVerification,
 ): readonly string[] {
-  if (verification.status === 'edited-in-destination') {
-    const { status, expectedCount, foundCount } = verification
-    return [`${playlistName}: ${status} (expected ${expectedCount}, found ${foundCount})`]
+  if (verification.status !== 'compared') {
+    const { expectedCount, foundCount } = verification
+    return [
+      `${playlistName}: edited-in-destination (expected ${expectedCount}, found ${foundCount})`,
+    ]
   }
   const { matchCount, regionalCount, failedEntries } = verification
   const differenceCount = failedEntries.length
@@ -52,7 +67,7 @@ function processedLines(
   snapshotPlaylist: SnapshotPlaylist,
   verification: PlaylistVerification | null,
 ): readonly string[] {
-  const line = processedLine(snapshotPlaylist)
+  const line = processedLine(snapshotPlaylist, verification)
   return verification === null
     ? [line]
     : [line, ...verificationLines(snapshotPlaylist.playlist.name, verification)]

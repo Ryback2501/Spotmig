@@ -4,6 +4,7 @@ import type { RequestOutcome } from '../spotify/request-retries.ts'
 import { SignInNeededError } from '../spotify/signed-in-account.ts'
 import { type Role, SpotifyRequestError } from '../spotify/spotify-request.ts'
 import { TokenRefreshError } from '../spotify/token-refresh.ts'
+import { ChoiceNeededError } from './edited-playlists.ts'
 
 export type JobPause =
   | {
@@ -13,6 +14,7 @@ export type JobPause =
   | { readonly state: 'paused-connection' }
   | { readonly state: 'paused-forbidden' | 'sign-in-needed'; readonly role: Role }
   | { readonly state: 'paused-error'; readonly status: number }
+  | { readonly state: 'waiting-for-choice'; readonly playlistName: string }
 
 function rateLimitPause(response: HttpResponse, now: number): JobPause {
   const state = saysQuotaExhausted(response) ? 'quota-exhausted' : 'paused-rate-limit'
@@ -37,6 +39,9 @@ function requestPause({ response, role, status }: SpotifyRequestError, now: numb
 }
 
 export function jobPause(error: unknown, now: number): JobPause | null {
+  if (error instanceof ChoiceNeededError) {
+    return { state: 'waiting-for-choice', playlistName: error.playlistName }
+  }
   if (error instanceof SignInNeededError) {
     return { state: 'sign-in-needed', role: error.role }
   }

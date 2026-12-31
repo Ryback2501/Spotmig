@@ -51,6 +51,10 @@ export class FakeSpotify implements HttpClient {
     this.destination.changeBeforeReadBack(playlistName, entriesChange)
   }
 
+  editDestination(playlistName: string, entriesChange: EntriesChange): void {
+    this.destination.edit(playlistName, entriesChange)
+  }
+
   changeDuringReads(playlistName: string, changes: number): void {
     const playlist = this.source.playlists.find(({ name }) => name === playlistName)
     if (playlist === undefined) {

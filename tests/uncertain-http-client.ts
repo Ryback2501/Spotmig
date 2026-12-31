@@ -1,0 +1,54 @@
+import type { FakeSpotify } from '../src/fake/fake-spotify.ts'
+import {
+  type HttpClient,
+  type HttpRequest,
+  type HttpResponse,
+  NetworkError,
+} from '../src/spotify/http-client.ts'
+import { listField } from '../src/spotify/json-fields.ts'
+
+export type AdditionFate =
+  | 'confirmed'
+  | 'response lost'
+  | 'never sent'
+  | { readonly appliedCount: number }
+  | { readonly status: number }
+
+export class UncertainHttpClient implements HttpClient {
+  readonly additionSizes: number[] = []
+  readonly readUrls: string[] = []
+  private readonly fakeSpotify: FakeSpotify
+  private readonly additionFates: readonly AdditionFate[]
+
+  constructor(fakeSpotify: FakeSpotify, additionFates: readonly AdditionFate[]) {
+    this.fakeSpotify = fakeSpotify
+    this.additionFates = additionFates
+  }
+
+  send(request: HttpRequest): Promise<HttpResponse> {
+    if (request.method === 'POST' && request.url.endsWith('/items')) {
+      return this.add(request)
+    }
+    if (request.method === 'GET' && request.url.includes('/items')) {
+      this.readUrls.push(request.url)
+    }
+    return this.fakeSpotify.send(request)
+  }
+
+  private async add(request: HttpRequest): Promise<HttpResponse> {
+    const uris = listField(request.body, 'uris')
+    const fate = this.additionFates[this.additionSizes.length] ?? 'confirmed'
+    this.additionSizes.push(uris.length)
+    if (fate === 'confirmed') {
+      return this.fakeSpotify.send(request)
+    }
+    if (typeof fate === 'object' && 'status' in fate) {
+      return { status: fate.status, body: {} }
+    }
+    if (fate !== 'never sent') {
+      const appliedCount = fate === 'response lost' ? uris.length : fate.appliedCount
+      await this.fakeSpotify.send({ ...request, body: { uris: uris.slice(0, appliedCount) } })
+    }
+    throw new NetworkError('the connection dropped')
+  }
+}

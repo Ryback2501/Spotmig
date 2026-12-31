@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { SimulatedClock } from '../scripts/sim/simulated-clock.ts'
+import { ChoiceNeededError } from '../src/engine/edited-playlists.ts'
 import { PausableJob } from '../src/engine/pausable-job.ts'
 import { DestinationClient } from '../src/spotify/destination-client.ts'
 import { type HttpResponse, NetworkError } from '../src/spotify/http-client.ts'
@@ -82,6 +83,11 @@ describe('PausableJob runs', () => {
       'a 429 whose body is not an object',
       readAnswered({ status: 429, body: 'Too many requests' }),
       { state: 'paused-rate-limit', notBefore: null },
+    ],
+    [
+      'an edited playlist',
+      () => Promise.reject(new ChoiceNeededError('Road trip')),
+      { state: 'waiting-for-choice', playlistName: 'Road trip' },
     ],
     [
       'an exhausted quota',

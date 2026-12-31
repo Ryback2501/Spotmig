@@ -7,26 +7,13 @@ import {
 import { demoAccount } from '../../src/fake/demo-account.ts'
 import { demoDestination } from '../../src/fake/demo-destination.ts'
 import { demoOtherAccount } from '../../src/fake/demo-other-account.ts'
+import type { Clock } from '../../src/spotify/clock.ts'
 import type { Role } from '../../src/spotify/spotify-request.ts'
 import { MemorySnapshotStorage } from '../../src/storage/memory-snapshot-storage.ts'
-import { InterruptingClock } from './interrupting-clock.ts'
-import { InterruptingHttpClient } from './interrupting-http-client.ts'
+import { SimulatedInterruption } from './interruption-point.ts'
 import { outcomeLines } from './outcome-lines.ts'
-import { RequestAllowance, SimulatedInterruption } from './request-allowance.ts'
-import {
-  engineHttpClients,
-  type HttpClientByRole,
-  type SimulatedEngine,
-  simulatedEngine,
-} from './simulated-engine.ts'
+import { type SimulatedEngine, simulatedEngine } from './simulated-engine.ts'
 import { signInAgain, type SimulatedRun } from './simulated-run.ts'
-
-export interface Interruptions {
-  readonly lastRequestNumber: number
-  readonly isDuringWait: boolean
-}
-
-const NO_INTERRUPTIONS: Interruptions = { lastRequestNumber: Infinity, isDuringWait: false }
 
 export class SimulatedSnapshot {
   private readonly simulatedRun: SimulatedRun
@@ -38,17 +25,8 @@ export class SimulatedSnapshot {
     this.otherAccountRole = otherAccountRole
   }
 
-  async take(interruptions = NO_INTERRUPTIONS): Promise<JobOutcome> {
-    const httpClientByRole = this.interruptedHttpClients(interruptions)
-    try {
-      return await this.takeWith(simulatedEngine(this.simulatedRun, httpClientByRole))
-    } catch (error) {
-      if (!(error instanceof SimulatedInterruption)) {
-        throw error
-      }
-      this.simulatedRun.print(`${error.message}: a fresh engine continues`)
-      return this.resume()
-    }
+  take(waitClock?: Clock): Promise<JobOutcome> {
+    return this.takeWith(simulatedEngine(this.simulatedRun, waitClock))
   }
 
   resume(): Promise<JobOutcome> {
@@ -76,23 +54,17 @@ export class SimulatedSnapshot {
     return this.takeWith(simulatedEngine(this.simulatedRun))
   }
 
-  private interruptedHttpClients({
-    lastRequestNumber,
-    isDuringWait,
-  }: Interruptions): HttpClientByRole {
-    const { clock } = this.simulatedRun.spotify
-    const waitClock = isDuringWait ? new InterruptingClock(clock) : clock
-    const { SOURCE, DESTINATION } = engineHttpClients(this.simulatedRun, waitClock)
-    const requestAllowance = new RequestAllowance(lastRequestNumber)
-    return {
-      SOURCE: new InterruptingHttpClient(SOURCE, requestAllowance),
-      DESTINATION: new InterruptingHttpClient(DESTINATION, requestAllowance),
+  private async takeWith({ sourceClient, pausableJob }: SimulatedEngine): Promise<JobOutcome> {
+    try {
+      return await pausableJob.run(({ SOURCE }) =>
+        takeSourceSnapshot(sourceClient, this.snapshotStorage, SOURCE),
+      )
+    } catch (error) {
+      if (!(error instanceof SimulatedInterruption)) {
+        throw error
+      }
+      this.simulatedRun.print(`${error.message}: a fresh engine continues`)
+      return this.resume()
     }
-  }
-
-  private takeWith({ sourceClient, pausableJob }: SimulatedEngine): Promise<JobOutcome> {
-    return pausableJob.run(({ SOURCE }) =>
-      takeSourceSnapshot(sourceClient, this.snapshotStorage, SOURCE),
-    )
   }
 }

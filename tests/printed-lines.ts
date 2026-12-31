@@ -5,6 +5,7 @@ export interface LoggedRequest {
   readonly sentAt: number
   readonly target: string
   readonly outcome: string
+  readonly total: number | null
 }
 
 export async function linesOf(...commandLine: readonly string[]): Promise<readonly string[]> {
@@ -15,9 +16,17 @@ export function loggedRequests(lines: readonly string[]): readonly LoggedRequest
   return lines
     .filter((line) => line.startsWith('#'))
     .map((line) => {
-      const [, number, sentAt, target = '', outcome = ''] =
-        /^#(\d+) {2}(\d+) ms {2}(\S+ [^?\s]+).* {2}(\d{3}|network error)$/.exec(line) ?? []
-      return { number: Number(number), sentAt: Number(sentAt), target, outcome }
+      const [, number, sentAt, target = '', outcome = '', total] =
+        /^#(\d+) {2}(\d+) ms {2}(\S+ [^?\s]+).* {2}(\d{3}|network error)(?: {2}total (\d+))?$/.exec(
+          line,
+        ) ?? []
+      return {
+        number: Number(number),
+        sentAt: Number(sentAt),
+        target,
+        outcome,
+        total: total === undefined ? null : Number(total),
+      }
     })
 }
 

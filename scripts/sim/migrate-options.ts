@@ -1,0 +1,62 @@
+import { parseArgs } from 'node:util'
+
+import type { LikedOrder } from '../../src/engine/library-migration.ts'
+import { CHANGE_OPTIONS, type ChangeValues } from './destination-changes.ts'
+import { LIBRARY_OPTIONS, likedOrderFrom } from './library-options.ts'
+import type { RequestSelector } from './request-counter.ts'
+import { selectorFrom } from './request-selector.ts'
+import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
+import type { EditChoice } from './simulated-migration.ts'
+
+const MIGRATE_OPTIONS = {
+  ...RUN_OPTIONS,
+  ...CHANGE_OPTIONS,
+  ...LIBRARY_OPTIONS,
+  select: { type: 'string', default: 'all' },
+  'then-select': { type: 'string' },
+  'show-destination': { type: 'string' },
+  'interrupt-at': { type: 'string' },
+  'on-edited': { type: 'string' },
+} as const
+
+export interface MigrateOptions {
+  readonly runOptions: RunOptions
+  readonly selections: readonly string[]
+  readonly likedOrder: LikedOrder
+  readonly changeValues: ChangeValues
+  readonly interruptionSelector: RequestSelector | undefined
+  readonly editChoice: EditChoice | undefined
+  readonly unsavedItemsText: string | undefined
+  readonly shownName: string | undefined
+}
+
+function editChoiceFrom(text: string): EditChoice {
+  if (text !== 'skip' && text !== 'fresh-copy') {
+    throw new Error(`--on-edited needs skip or fresh-copy, not "${text}"`)
+  }
+  return text
+}
+
+export function migrateOptions(commandLine: readonly string[]): MigrateOptions {
+  const { values } = parseArgs({ args: [...commandLine], options: MIGRATE_OPTIONS })
+  const {
+    select,
+    'then-select': laterSelect,
+    'interrupt-at': interruptAt,
+    'on-edited': onEdited,
+  } = values
+  if (values['edit-destination'] !== undefined && interruptAt === undefined) {
+    throw new Error('--edit-destination needs --interrupt-at')
+  }
+  return {
+    runOptions: runOptions(values),
+    selections: laterSelect === undefined ? [select] : [select, laterSelect],
+    likedOrder: likedOrderFrom(values['liked-order']),
+    changeValues: values,
+    interruptionSelector:
+      interruptAt === undefined ? undefined : selectorFrom(interruptAt, '--interrupt-at'),
+    editChoice: onEdited === undefined ? undefined : editChoiceFrom(onEdited),
+    unsavedItemsText: values['not-in-destination'],
+    shownName: values['show-destination'],
+  }
+}
