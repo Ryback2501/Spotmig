@@ -25,6 +25,8 @@ describe('the figures of the progress', () => {
     [figures(0, 0, 0, 498), 0],
     [figures(1, 0, 0, 3), 33],
     [figures(1, 1, 0, 3), 66],
+    [figures(29, 0, 0, 100), 29],
+    [figures(57, 0, 0, 100), 57],
     [figures(495, 1, 1, 498), 99],
     [figures(495, 2, 1, 498), 100],
     [figures(0, 0, 0, 0), 100],
