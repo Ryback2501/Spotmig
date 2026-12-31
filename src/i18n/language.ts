@@ -7,7 +7,7 @@ export function isLanguage(value: unknown): value is Language {
 }
 
 export function preferredLanguage(browserLanguages: readonly string[]): Language {
-  const [firstLanguage = ''] = browserLanguages
-  const [languageCode = ''] = firstLanguage.toLowerCase().split('-')
+  const [preferredTag = ''] = browserLanguages
+  const [languageCode = ''] = preferredTag.toLowerCase().split('-')
   return languageCode === 'es' ? 'es' : 'en'
 }

@@ -3,7 +3,7 @@ import { localizedElement } from './localized-element.ts'
 
 const PAGE_STEPS = ['setup', 'connect', 'snapshot', 'review', 'migrate', 'result'] as const
 
-export type PageStep = (typeof PAGE_STEPS)[number]
+type PageStep = (typeof PAGE_STEPS)[number]
 
 export function stepList(currentStep: PageStep, pageLanguage: PageLanguage): HTMLOListElement {
   const list = document.createElement('ol')
