@@ -15,7 +15,13 @@ export class UserPause {
   }
 
   stopIfRequested(): void {
-    if (this.isRequested && !this.isPostponed) {
+    if (!this.isPostponed) {
+      this.stopEvenIfPostponed()
+    }
+  }
+
+  stopEvenIfPostponed(): void {
+    if (this.isRequested) {
       throw new PausedByUserError()
     }
   }
