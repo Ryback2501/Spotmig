@@ -9,6 +9,17 @@ const SHORT_LIST_COPIED = 'Short list: 5 entries copied, 0 skipped'
 const SHORT_LIST_MATCHES = 'Short list: 5 / 5 match'
 const ROAD_TRIP_COPIED = 'Road trip: 248 entries copied, 2 skipped'
 const ROAD_TRIP_MATCHES = 'Road trip: 248 / 248 match'
+const LIKED_SONGS_SAVED = 'Liked Songs: 119 saved, 1 skipped, 0 failed'
+const ALBUMS_SAVED = 'Albums: 30 saved, 0 skipped, 0 failed'
+const LIBRARY_SAVED = [
+  LIKED_SONGS_SAVED,
+  ALBUMS_SAVED,
+  'Artists: 60 saved, 0 skipped, 0 failed',
+  'Followed playlists: 2 saved, 0 skipped, 0 failed',
+  'Podcasts: 5 saved, 0 skipped, 0 failed',
+  'Episodes: 10 saved, 0 skipped, 0 failed',
+  'Audiobooks: 4 saved, 0 skipped, 0 failed',
+]
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -40,18 +51,15 @@ describe('sim migrate', () => {
     ]
 
     expect(await migrateLines('--select', 'playlists')).toEqual(copiedLines)
-    expect(await migrateLines()).toEqual(copiedLines)
+    expect(await migrateLines()).toEqual([...copiedLines, ...LIBRARY_SAVED])
   })
 
-  it.each(['none', 'liked', 'followed'])(
-    'says there is nothing to migrate for %s, and does not read DESTINATION',
-    async (selection) => {
-      const lines = await migrateLines('--select', selection, '--log-requests')
+  it('says there is nothing to migrate for none, and does not read DESTINATION', async () => {
+    const lines = await migrateLines('--select', 'none', '--log-requests')
 
-      expect(requestsIn(lines)).toHaveLength(19)
-      expect(lines.slice(19)).toEqual(['Nothing to migrate'])
-    },
-  )
+    expect(requestsIn(lines)).toHaveLength(19)
+    expect(lines.slice(19)).toEqual(['Nothing to migrate'])
+  })
 
   it('does not create a playlist that keeps changing', async () => {
     const changingOptions = ['--change-during-read', 'Short list', '--changes', '5']
@@ -66,7 +74,9 @@ describe('sim migrate', () => {
   })
 
   it('copies the playlists when a category is unavailable', async () => {
-    expect(await migrateLines('--unavailable', 'audiobooks:403')).toEqual([
+    const options = ['--select', 'playlists', '--unavailable', 'audiobooks:403']
+
+    expect(await migrateLines(...options)).toEqual([
       FOCUS_COPIED,
       FOCUS_MATCHES,
       SHORT_LIST_COPIED,
@@ -110,7 +120,9 @@ describe('sim migrate --show-destination', () => {
   })
 
   it('logs no request for it', async () => {
-    const lines = await migrateLines('--log-requests', '--show-destination', 'Focus')
+    const lines = await migrateLines(
+      ...['--select', 'playlists', '--log-requests', '--show-destination', 'Focus'],
+    )
 
     expect(requestsIn(lines)).toHaveLength(33)
   })
@@ -226,7 +238,9 @@ describe('sim migrate with a changed copy', () => {
     [10, 'Restless Compass - Los Faroles'],
     [201, 'Hollow Harbour - Kite Season'],
   ])('reports a difference at position %i of SOURCE', async (position, expectedTrack) => {
-    const lines = await migrateLines('--corrupt-destination', `Road trip:${position}`)
+    const lines = await migrateLines(
+      ...['--select', 'playlists', '--corrupt-destination', `Road trip:${position}`],
+    )
 
     const [counts, difference = '', ...otherLines] = lines.slice(5)
     const start = `    position ${position} differs-in-destination: expected ${expectedTrack}, found `
@@ -240,7 +254,9 @@ describe('sim migrate with a changed copy', () => {
   })
 
   it('says a copy was edited, and goes on with the next playlist', async () => {
-    const lines = await migrateLines('--add-to-destination', 'Short list')
+    const lines = await migrateLines(
+      ...['--select', 'playlists', '--add-to-destination', 'Short list'],
+    )
 
     expect(lines).toEqual([
       FOCUS_COPIED,
