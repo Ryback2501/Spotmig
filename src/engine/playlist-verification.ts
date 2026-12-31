@@ -47,6 +47,13 @@ export function differingEntriesIn(
   )
 }
 
+export function hasRetryableEntry(verification: PlaylistVerification | null): boolean {
+  return (
+    verification?.status === 'compared' &&
+    verification.failedEntries.some(({ reason }) => reason === 'rejected-by-spotify')
+  )
+}
+
 type EntryComparison = 'match' | 'regional' | DifferingEntry
 
 function entryComparison(

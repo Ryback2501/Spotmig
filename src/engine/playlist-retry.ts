@@ -1,6 +1,7 @@
 import type { CopyVerification } from './copy-verification.ts'
 import type { MigrationStorage } from './migration-storage.ts'
 import type { PlaylistInsertion } from './playlist-insertion.ts'
+import { hasRetryableEntry } from './playlist-verification.ts'
 import { migratableEntries } from './snapshot-entries.ts'
 import type { PlaylistToCopy, SnapshotPlaylist } from './snapshot-playlists.ts'
 
@@ -23,10 +24,14 @@ export class PlaylistRetry {
     playlists: readonly SnapshotPlaylist[],
   ): Promise<readonly PlaylistToCopy[]> {
     const playlistsToCopy = playlists.filter((playlist) => playlist.kind === 'to-copy')
-    const areRetryable = await Promise.all(
-      playlistsToCopy.map(({ playlist }) => this.hasRefusedEntry(playlist.id)),
+    const verifications = await Promise.all(
+      playlistsToCopy.map(({ playlist }) =>
+        this.migrationStorage.playlistVerification(playlist.id),
+      ),
     )
-    return playlistsToCopy.filter((_playlist, index) => areRetryable[index])
+    return playlistsToCopy.filter((_playlist, index) =>
+      hasRetryableEntry(verifications[index] ?? null),
+    )
   }
 
   async run(playlists: readonly SnapshotPlaylist[]): Promise<void> {
@@ -34,14 +39,6 @@ export class PlaylistRetry {
     for (const playlist of retryablePlaylists.toReversed()) {
       await this.retry(playlist)
     }
-  }
-
-  private async hasRefusedEntry(sourcePlaylistId: string): Promise<boolean> {
-    const verification = await this.migrationStorage.playlistVerification(sourcePlaylistId)
-    return (
-      verification?.status === 'compared' &&
-      verification.failedEntries.some(({ reason }) => reason === 'rejected-by-spotify')
-    )
   }
 
   private async retry({ playlist, entries }: PlaylistToCopy): Promise<void> {

@@ -5,6 +5,8 @@ import type { UncopiedEntry } from './playlist-verification.ts'
 import { inSourceOrder, migratableEntries } from './snapshot-entries.ts'
 import type { PlaylistToCopy, SnapshotPlaylist } from './snapshot-playlists.ts'
 
+export type EditChoice = 'skip' | 'fresh-copy'
+
 export class ChoiceNeededError extends Error {
   override readonly name = 'ChoiceNeededError'
   readonly playlistName: string
