@@ -17,7 +17,7 @@ export class SignedInAccount {
   private readonly tokenStorage: TokenStorage
   private readonly tokenRefresh: TokenRefresh
   private readonly clock: Clock
-  private pendingAccessToken: Promise<string> | null = null
+  private readonly pendingTokenByRefusedToken = new Map<string, Promise<string>>()
 
   constructor(tokenStorage: TokenStorage, tokenRefresh: TokenRefresh, clock: Clock) {
     this.tokenStorage = tokenStorage
@@ -31,10 +31,15 @@ export class SignedInAccount {
   }
 
   accessTokenAfterRefusal(refusedAccessToken: string): Promise<string> {
-    this.pendingAccessToken ??= this.newerAccessToken(refusedAccessToken).finally(() => {
-      this.pendingAccessToken = null
+    const pendingToken = this.pendingTokenByRefusedToken.get(refusedAccessToken)
+    if (pendingToken !== undefined) {
+      return pendingToken
+    }
+    const newerToken = this.newerAccessToken(refusedAccessToken).finally(() => {
+      this.pendingTokenByRefusedToken.delete(refusedAccessToken)
     })
-    return this.pendingAccessToken
+    this.pendingTokenByRefusedToken.set(refusedAccessToken, newerToken)
+    return newerToken
   }
 
   private async storedTokens(): Promise<AccountTokens> {
@@ -48,7 +53,7 @@ export class SignedInAccount {
   private async newerAccessToken(refusedAccessToken: string): Promise<string> {
     const { accessToken, refreshToken } = await this.storedTokens()
     if (accessToken !== refusedAccessToken) {
-      return accessToken
+      return this.pendingTokenByRefusedToken.get(accessToken) ?? accessToken
     }
     const outcome = await this.tokenRefresh.refresh(refreshToken)
     if (outcome.status === 'invalid-grant') {
