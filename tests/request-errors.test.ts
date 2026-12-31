@@ -294,7 +294,7 @@ describe('sim migrate with an error', () => {
   })
 
   it('shows nothing for a playlist that DESTINATION does not have yet', async () => {
-    const options = ['--inject', '503:create:1', '--show-destination', 'Focus']
+    const options = ['--inject', '503:create:1', '--times', '5', '--show-destination', 'Focus']
 
     expect(await linesOf(...PLAYLISTS, ...options)).toEqual(['State: paused-connection'])
   })
