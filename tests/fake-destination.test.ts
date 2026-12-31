@@ -11,7 +11,7 @@ function smallSpotify(): FakeSpotify {
   return new FakeSpotify(sourceWith(playlistOf({ entries: [trackEntry('a'), trackEntry('b')] })))
 }
 
-function sent(
+function send(
   fakeSpotify: FakeSpotify,
   [method, path]: readonly [HttpMethod, string],
   body?: unknown,
@@ -25,7 +25,7 @@ function sent(
 }
 
 async function newPlaylistId(fakeSpotify: FakeSpotify, name: string): Promise<string> {
-  return textField((await sent(fakeSpotify, ['POST', '/me/playlists'], { name })).body, 'id')
+  return textField((await send(fakeSpotify, ['POST', '/me/playlists'], { name })).body, 'id')
 }
 
 describe('the demo DESTINATION', () => {
@@ -42,7 +42,7 @@ describe('the demo DESTINATION', () => {
 
 describe('FakeSpotify for DESTINATION', () => {
   it('lists no playlists of SOURCE', async () => {
-    const response = await sent(smallSpotify(), ['GET', '/me/playlists?limit=50'])
+    const response = await send(smallSpotify(), ['GET', '/me/playlists?limit=50'])
 
     expect(response).toMatchObject({ status: 200, body: { items: [], total: 0, next: null } })
   })
@@ -51,11 +51,11 @@ describe('FakeSpotify for DESTINATION', () => {
     const fakeSpotify = smallSpotify()
     const details = { name: 'Mix', public: false, collaborative: true, description: 'Our songs' }
 
-    const response = await sent(fakeSpotify, ['POST', '/me/playlists'], details)
+    const response = await send(fakeSpotify, ['POST', '/me/playlists'], details)
 
     expect(response).toMatchObject({ status: 201, body: details })
     const id = textField(response.body, 'id')
-    expect((await sent(fakeSpotify, ['GET', '/me/playlists'])).body).toMatchObject({
+    expect((await send(fakeSpotify, ['GET', '/me/playlists'])).body).toMatchObject({
       items: [{ id, ...details, owner: { id: 'destination' } }],
     })
     expect(await newPlaylistId(fakeSpotify, 'Mix')).not.toBe(id)
@@ -66,8 +66,8 @@ describe('FakeSpotify for DESTINATION', () => {
     const path = `/playlists/${await newPlaylistId(fakeSpotify, 'Mix')}/items`
     const firstUris = ['spotify:track:b', 'spotify:track:a']
 
-    const response = await sent(fakeSpotify, ['POST', path], { uris: firstUris })
-    await sent(fakeSpotify, ['POST', path], { uris: ['spotify:track:b'] })
+    const response = await send(fakeSpotify, ['POST', path], { uris: firstUris })
+    await send(fakeSpotify, ['POST', path], { uris: ['spotify:track:b'] })
 
     expect(response.status).toBe(201)
     expect(fakeSpotify.destinationPlaylists()).toMatchObject([
@@ -83,22 +83,22 @@ describe('FakeSpotify for DESTINATION', () => {
     const path = `/playlists/${await newPlaylistId(fakeSpotify, 'Mix')}/items`
     const uris = Array.from({ length: 101 }, () => 'spotify:track:a')
 
-    const refusedResponse = await sent(fakeSpotify, ['POST', path], { uris })
+    const refusedResponse = await send(fakeSpotify, ['POST', path], { uris })
 
     expect(refusedResponse).toMatchObject({
       status: 400,
       body: { error: { reason: 'over-limit' } },
     })
     expect(fakeSpotify.destinationPlaylists()[0]?.entries).toEqual([])
-    expect((await sent(fakeSpotify, ['POST', path], { uris: uris.slice(1) })).status).toBe(201)
+    expect((await send(fakeSpotify, ['POST', path], { uris: uris.slice(1) })).status).toBe(201)
   })
 
   it('refuses an item it does not know, and a playlist that is not there', async () => {
     const fakeSpotify = smallSpotify()
     const path = `/playlists/${await newPlaylistId(fakeSpotify, 'Mix')}/items`
 
-    const unknownItem = await sent(fakeSpotify, ['POST', path], { uris: ['spotify:local:x'] })
-    const unknownPlaylist = await sent(fakeSpotify, ['POST', '/playlists/mix/items'], { uris: [] })
+    const unknownItem = await send(fakeSpotify, ['POST', path], { uris: ['spotify:local:x'] })
+    const unknownPlaylist = await send(fakeSpotify, ['POST', '/playlists/mix/items'], { uris: [] })
 
     expect(unknownItem).toMatchObject({ status: 400, body: { error: { reason: 'unknown-item' } } })
     expect(unknownPlaylist).toMatchObject({ status: 404, body: { error: { reason: 'not-found' } } })

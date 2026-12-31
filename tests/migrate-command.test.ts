@@ -44,9 +44,9 @@ describe('sim migrate', () => {
   )
 
   it('does not create a playlist that keeps changing', async () => {
-    const changing = ['--change-during-read', 'Short list', '--changes', '5']
+    const changingOptions = ['--change-during-read', 'Short list', '--changes', '5']
 
-    expect(await migrateLines('--select', 'playlists', ...changing)).toEqual([
+    expect(await migrateLines('--select', 'playlists', ...changingOptions)).toEqual([
       FOCUS_COPIED,
       'Short list: skipped (source-changing)',
       ROAD_TRIP_COPIED,
@@ -146,10 +146,10 @@ describe('sim migrate --log-requests', () => {
 })
 
 describe('sim migrate --then-select', () => {
-  const laterRun = ['--select', 'playlists:Short list', '--then-select', 'playlists']
+  const laterRunOptions = ['--select', 'playlists:Short list', '--then-select', 'playlists']
 
   it('copies only what the first job did not, and reads DESTINATION once', async () => {
-    const lines = await migrateLines(...laterRun, '--log-requests')
+    const lines = await migrateLines(...laterRunOptions, '--log-requests')
 
     expect(lines.filter((line) => !line.startsWith('#'))).toEqual([
       SHORT_LIST_COPIED,
@@ -161,7 +161,7 @@ describe('sim migrate --then-select', () => {
   })
 
   it('leaves exactly one copy of the playlist both jobs select', async () => {
-    const lines = await migrateLines(...laterRun, '--show-destination', 'Short list')
+    const lines = await migrateLines(...laterRunOptions, '--show-destination', 'Short list')
 
     expect(lines.filter((line) => line === 'Short list: 5 entries')).toHaveLength(1)
     expect(lines).toHaveLength(9)

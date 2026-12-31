@@ -15,7 +15,7 @@ import { playlistNamed } from './small-snapshot.ts'
 import { playlistOf, sourceWith, trackEntry } from './small-source.ts'
 
 const NULL_ENTRY: FakeEntry = { is_local: false, item: null }
-const CHANGING: SnapshotPlaylist = {
+const CHANGING_PLAYLIST: SnapshotPlaylist = {
   kind: 'skipped',
   playlist: playlistNamed('Changing'),
   reason: 'source-changing',
@@ -51,11 +51,11 @@ class RecordingHttpClient implements HttpClient {
   }
 }
 
-function named(name: string, changes: Partial<FakePlaylist> = {}): FakePlaylist {
+function namedPlaylist(name: string, changes: Partial<FakePlaylist> = {}): FakePlaylist {
   return playlistOf({ id: name, name, entries: [trackEntry(`${name} song`)], ...changes })
 }
 
-async function prepared(
+async function preparedMigration(
   sourcePlaylists: readonly FakePlaylist[],
   destination: FakeAccount = demoDestination(),
 ) {
@@ -73,9 +73,9 @@ async function prepared(
 
 describe('PlaylistMigration order', () => {
   it('copies the last playlist first, and finishes each one before the next', async () => {
-    const { playlists, httpClient, fakeSpotify, migration } = await prepared([
-      named('Rock'),
-      named('Jazz'),
+    const { playlists, httpClient, fakeSpotify, migration } = await preparedMigration([
+      namedPlaylist('Rock'),
+      namedPlaylist('Jazz'),
     ])
 
     await migration.run(playlists)
@@ -97,8 +97,8 @@ describe('PlaylistMigration order', () => {
 
   it('adds up to 100 entries at a time, in order, with the duplicates', async () => {
     const names = Array.from({ length: 201 }, (_, position) => `song ${position % 150}`)
-    const { playlists, httpClient, fakeSpotify, migration } = await prepared([
-      named('Rock', { entries: names.map(trackEntry) }),
+    const { playlists, httpClient, fakeSpotify, migration } = await preparedMigration([
+      namedPlaylist('Rock', { entries: names.map(trackEntry) }),
     ])
 
     await migration.run(playlists)
@@ -115,8 +115,8 @@ describe('PlaylistMigration order', () => {
   })
 
   it('never sends a skipped entry', async () => {
-    const { playlists, httpClient, migration } = await prepared([
-      named('Rock', {
+    const { playlists, httpClient, migration } = await preparedMigration([
+      namedPlaylist('Rock', {
         entries: [
           trackEntry('a'),
           { ...trackEntry('local'), is_local: true },
@@ -134,9 +134,9 @@ describe('PlaylistMigration order', () => {
   })
 
   it('creates a playlist with nothing to copy, and adds nothing', async () => {
-    const { playlists, httpClient, fakeSpotify, migration } = await prepared([
-      named('Empty', { entries: [] }),
-      named('Unavailable', { entries: [NULL_ENTRY] }),
+    const { playlists, httpClient, fakeSpotify, migration } = await preparedMigration([
+      namedPlaylist('Empty', { entries: [] }),
+      namedPlaylist('Unavailable', { entries: [NULL_ENTRY] }),
     ])
 
     await migration.run(playlists)
@@ -151,8 +151,8 @@ describe('PlaylistMigration order', () => {
 
 describe('PlaylistMigration creation', () => {
   it('sends the name, the flags and the decoded description', async () => {
-    const { playlists, httpClient, migration } = await prepared([
-      named('Rock', { description: 'Rock &amp; roll', public: false }),
+    const { playlists, httpClient, migration } = await preparedMigration([
+      namedPlaylist('Rock', { description: 'Rock &amp; roll', public: false }),
     ])
 
     await migration.run(playlists)
@@ -163,7 +163,7 @@ describe('PlaylistMigration creation', () => {
   })
 
   it('leaves out an empty description', async () => {
-    const { playlists, httpClient, migration } = await prepared([named('Rock')])
+    const { playlists, httpClient, migration } = await preparedMigration([namedPlaylist('Rock')])
 
     await migration.run(playlists)
 
@@ -173,8 +173,8 @@ describe('PlaylistMigration creation', () => {
   })
 
   it('makes a collaborative playlist private, even when SOURCE says it is public', async () => {
-    const { playlists, httpClient, migration } = await prepared([
-      named('Team', { public: true, collaborative: true }),
+    const { playlists, httpClient, migration } = await preparedMigration([
+      namedPlaylist('Team', { public: true, collaborative: true }),
     ])
 
     await migration.run(playlists)
@@ -187,10 +187,12 @@ describe('PlaylistMigration creation', () => {
 
 describe('PlaylistMigration storage', () => {
   it('stores the ids of every existing playlist before the first write', async () => {
-    const existingPlaylists = Array.from({ length: 51 }, (_, number) => named(`existing-${number}`))
+    const existingPlaylists = Array.from({ length: 51 }, (_, number) =>
+      namedPlaylist(`existing-${number}`),
+    )
     const destination = { ...demoDestination(), playlists: existingPlaylists }
-    const { playlists, httpClient, migrationStorage, migration } = await prepared(
-      [named('Rock')],
+    const { playlists, httpClient, migrationStorage, migration } = await preparedMigration(
+      [namedPlaylist('Rock')],
       destination,
     )
 
@@ -208,19 +210,19 @@ describe('PlaylistMigration storage', () => {
   })
 
   it('has stored the existing ids when the first write is refused', async () => {
-    const destination = { ...demoDestination(), playlists: [named('existing')] }
-    const { playlists, fakeSpotify, migrationStorage } = await prepared(
-      [named('Rock')],
+    const destination = { ...demoDestination(), playlists: [namedPlaylist('existing')] }
+    const { playlists, fakeSpotify, migrationStorage } = await preparedMigration(
+      [namedPlaylist('Rock')],
       destination,
     )
-    const refusingWrites: HttpClient = {
+    const refusingHttpClient: HttpClient = {
       send: (request) =>
         request.method === 'POST'
           ? Promise.resolve({ status: 500, body: {} })
           : fakeSpotify.send(request),
     }
     const migration = new PlaylistMigration(
-      new DestinationClient(refusingWrites, destination.accessToken),
+      new DestinationClient(refusingHttpClient, destination.accessToken),
       migrationStorage,
     )
 
@@ -230,16 +232,16 @@ describe('PlaylistMigration storage', () => {
   })
 
   it('stores which copy belongs to a playlist before its entries are added', async () => {
-    const source = named('Rock', { entries: [trackEntry('a')] })
-    const { playlists, fakeSpotify, migrationStorage } = await prepared([source])
-    const refusingAdds: HttpClient = {
+    const source = namedPlaylist('Rock', { entries: [trackEntry('a')] })
+    const { playlists, fakeSpotify, migrationStorage } = await preparedMigration([source])
+    const refusingHttpClient: HttpClient = {
       send: (request) =>
         request.url.endsWith('/items')
           ? Promise.resolve({ status: 500, body: {} })
           : fakeSpotify.send(request),
     }
     const migration = new PlaylistMigration(
-      new DestinationClient(refusingAdds, demoDestination().accessToken),
+      new DestinationClient(refusingHttpClient, demoDestination().accessToken),
       migrationStorage,
     )
 
@@ -254,11 +256,8 @@ describe('PlaylistMigration storage', () => {
 
 describe('PlaylistMigration later runs', () => {
   it('copies only what no earlier run has processed, and reads DESTINATION once', async () => {
-    const { playlists, httpClient, fakeSpotify, migrationStorage, migration } = await prepared([
-      named('Rock'),
-      named('Jazz'),
-      named('Folk'),
-    ])
+    const { playlists, httpClient, fakeSpotify, migrationStorage, migration } =
+      await preparedMigration([namedPlaylist('Rock'), namedPlaylist('Jazz'), namedPlaylist('Folk')])
     await migration.run(playlists.slice(1, 2))
 
     await migration.run(playlists)
@@ -273,19 +272,21 @@ describe('PlaylistMigration later runs', () => {
   })
 
   it('counts a changing playlist as processed, without creating it', async () => {
-    const { playlists, fakeSpotify, migrationStorage, migration } = await prepared([named('Rock')])
+    const { playlists, fakeSpotify, migrationStorage, migration } = await preparedMigration([
+      namedPlaylist('Rock'),
+    ])
 
-    await migration.run([...playlists, CHANGING])
+    await migration.run([...playlists, CHANGING_PLAYLIST])
 
     expect(await migrationStorage.processedPlaylistIds()).toEqual(['Changing', 'Rock'])
     expect(fakeSpotify.destinationPlaylists().map(({ name }) => name)).toEqual(['Rock'])
   })
 
   it('sends nothing when there is nothing to copy', async () => {
-    const { httpClient, migration } = await prepared([named('Rock')])
+    const { httpClient, migration } = await preparedMigration([namedPlaylist('Rock')])
 
     await migration.run([])
-    await migration.run([CHANGING])
+    await migration.run([CHANGING_PLAYLIST])
 
     expect(httpClient.requests).toEqual([])
   })
