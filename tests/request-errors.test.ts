@@ -111,6 +111,14 @@ describe('sim snapshot --rate-limit-at', () => {
   })
 })
 
+describe('sim snapshot --retry-after 0', () => {
+  it('sends the request again after the usual gap', async () => {
+    const options = ['--rate-limit-at', '3', '--retry-after', '0', '--log-requests']
+
+    expect(sentTimes(await linesOf('snapshot', ...options), 3)).toEqual([200, 300])
+  })
+})
+
 describe('sim snapshot --interrupt-during-wait', () => {
   it('continues with a fresh engine that sends nothing before the wait ends', async () => {
     const options = ['--rate-limit-at', '3', '--retry-after', '600', '--interrupt-during-wait']
@@ -288,6 +296,16 @@ describe('sim migrate with an error', () => {
     expect(lines).toEqual([...FINISHED_LINES, ...shownLines.slice(6), 'State: paused-connection'])
   })
 
+  it('counts the library of DESTINATION before the state', async () => {
+    const options = ['--select', 'library', '--inject', '503:save:4']
+
+    const lines = await linesOf('migrate', ...options, '--show-destination', 'library')
+
+    expect(lines.slice(1, 4)).toEqual(['Liked Songs: 119', 'Albums: 0', 'Artists: 0'])
+    expect(lines).toHaveLength(9)
+    expect(lines.at(-1)).toBe('State: paused-connection')
+  })
+
   it('shows nothing for a playlist that DESTINATION does not have yet', async () => {
     const options = ['--inject', '503:create:1', '--show-destination', 'Focus']
 
@@ -320,6 +338,15 @@ describe('sim --gap', () => {
 
     const gaps = gapsBetween(loggedRequests(lines).map(({ sentAt }) => sentAt))
     expect(gaps).toEqual(Array(SNAPSHOT_REQUEST_COUNT - 1).fill(gap))
+  })
+})
+
+describe('sim plan and migrate --gap', () => {
+  it.each(['plan', 'migrate'])('leaves that time between the requests of %s', async (command) => {
+    const lines = await linesOf(command, '--select', 'liked', '--gap', '500', '--log-requests')
+
+    const gaps = gapsBetween(loggedRequests(lines).map(({ sentAt }) => sentAt))
+    expect(new Set(gaps)).toEqual(new Set([500]))
   })
 })
 

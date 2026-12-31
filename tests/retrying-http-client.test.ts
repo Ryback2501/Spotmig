@@ -123,6 +123,7 @@ describe('RetryingHttpClient after a network error or a 5xx', () => {
     ['a network error', NETWORK_DOWN],
     ['a 500', status(500)],
     ['a 503', status(503)],
+    ['a 503 with a Retry-After', { ...status(503), retryAfter: '7' }],
   ])('sends a read again after %s, with random waits', async (_name, outcome) => {
     const { spotify, httpClient } = preparedClient([outcome, outcome])
 

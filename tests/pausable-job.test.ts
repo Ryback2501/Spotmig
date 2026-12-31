@@ -77,6 +77,7 @@ describe('PausableJob runs', () => {
       readAnswered({ ...QUOTA_EXHAUSTED, retryAfter: 'tomorrow' }),
       { state: 'quota-exhausted', notBefore: null },
     ],
+    ['a 500', readAnswered({ status: 500, body: {} }), { state: 'paused-connection' }],
     ['a 503', readAnswered({ status: 503, body: {} }), { state: 'paused-connection' }],
     [
       'a network error',
