@@ -16,7 +16,7 @@ export async function planReport(commandLine: readonly string[]): Promise<string
   })
   const lines: string[] = []
   const run = simulatedRun(runOptions(values), (line) => lines.push(line))
-  const simulatedSnapshot = new SimulatedSnapshot(new SimulatedJob(run))
+  const simulatedSnapshot = new SimulatedSnapshot(new SimulatedJob(run), run.progressListener)
   const outcome = await simulatedSnapshot.take()
   if (outcome.status !== 'finished') {
     return [...lines, ...(await closingLines(outcome, run))].join('\n')

@@ -1,4 +1,5 @@
 import type { JobStorage } from '../../src/engine/job-storage.ts'
+import type { ProgressListener } from '../../src/engine/progress-update.ts'
 import { demoAccount } from '../../src/fake/demo-account.ts'
 import { demoDestination } from '../../src/fake/demo-destination.ts'
 import type { FakeAccount } from '../../src/fake/fake-account.ts'
@@ -9,6 +10,7 @@ import { MemoryTokenStorage } from '../../src/storage/memory-token-storage.ts'
 import { InterruptingClock } from './interrupting-clock.ts'
 import { type Interruption, InterruptionPoint } from './interruption-point.ts'
 import { PausePoint } from './pause-point.ts'
+import { progressLines } from './progress-lines.ts'
 import type { RequestSelector } from './request-counter.ts'
 import type { RunOptions } from './run-options.ts'
 import { type Print, type SimulatedSpotify, simulatedSpotify } from './simulated-spotify.ts'
@@ -21,6 +23,7 @@ export interface SimulatedRun {
   readonly interruptingClock: InterruptingClock | undefined
   readonly pausePoint: PausePoint
   readonly printsTokens: boolean
+  readonly progressListener: ProgressListener
   readonly print: Print
 }
 
@@ -36,6 +39,12 @@ export async function signInAgain(
   { accessToken }: FakeAccount,
 ): Promise<void> {
   await tokenStorageByRole[role].saveTokens(spotify.fakeTokens.signIn(role, accessToken))
+}
+
+function progressPrinter(print: Print): ProgressListener {
+  return (update) => {
+    progressLines(update).forEach(print)
+  }
 }
 
 export function simulatedRun(
@@ -59,6 +68,7 @@ export function simulatedRun(
     interruptingClock: isInterruptedDuringWait ? new InterruptingClock(spotify.clock) : undefined,
     pausePoint: new PausePoint(pauseSelector, spotify.runPhase),
     printsTokens: options.tokenOptions.printsTokens,
+    progressListener: options.printsProgress ? progressPrinter(print) : () => undefined,
     print,
   }
 }

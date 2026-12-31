@@ -22,7 +22,7 @@ interface FinalState {
 
 async function migrateEverything(run: SimulatedRun): Promise<JobOutcome> {
   const simulatedJob = new SimulatedJob(run)
-  const simulatedSnapshot = new SimulatedSnapshot(simulatedJob)
+  const simulatedSnapshot = new SimulatedSnapshot(simulatedJob, run.progressListener)
   const snapshotOutcome = await simulatedSnapshot.take()
   if (snapshotOutcome.status !== 'finished') {
     return snapshotOutcome
