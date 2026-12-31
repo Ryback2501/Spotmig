@@ -51,7 +51,8 @@ export class SignedInAccount {
   }
 
   private async newerAccessToken(refusedAccessToken: string): Promise<string> {
-    const { accessToken, refreshToken } = await this.storedTokens()
+    const tokens = await this.storedTokens()
+    const { accessToken, refreshToken } = tokens
     if (accessToken !== refusedAccessToken) {
       return this.pendingTokenByRefusedToken.get(accessToken) ?? accessToken
     }
@@ -61,6 +62,7 @@ export class SignedInAccount {
       throw new SignInNeededError(this.tokenStorage.role)
     }
     await this.tokenStorage.saveTokens({
+      ...tokens,
       accessToken: outcome.accessToken,
       expiresAt: this.clock.now() + outcome.lifetimeMilliseconds,
       refreshToken: outcome.refreshToken ?? refreshToken,
