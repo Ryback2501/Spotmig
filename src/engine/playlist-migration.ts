@@ -1,6 +1,7 @@
 import type { DestinationClient } from '../spotify/destination-client.ts'
 import { textField } from '../spotify/json-fields.ts'
 import type { SpotifyRequest } from '../spotify/spotify-request.ts'
+import { batchesOf } from './batches.ts'
 import { ADDED_ENTRIES_LIMIT, additionRequest, creationRequest } from './destination-requests.ts'
 import type { MigrationStorage } from './migration-storage.ts'
 import { entryPageRequest, playlistPageRequest } from './playlist-requests.ts'
@@ -76,8 +77,7 @@ export class PlaylistMigration {
   }
 
   private async add(uris: readonly string[], destinationPlaylistId: string): Promise<void> {
-    for (let start = 0; start < uris.length; start += ADDED_ENTRIES_LIMIT) {
-      const addedUris = uris.slice(start, start + ADDED_ENTRIES_LIMIT)
+    for (const addedUris of batchesOf(uris, ADDED_ENTRIES_LIMIT)) {
       await this.destinationClient.send(additionRequest(destinationPlaylistId, addedUris))
     }
   }

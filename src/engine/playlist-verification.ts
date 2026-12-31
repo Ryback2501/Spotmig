@@ -25,7 +25,7 @@ export type PlaylistVerification =
 type EntryComparison = 'match' | 'regional' | FailedEntry
 
 function entryComparison(
-  { position, item }: MigratableEntry,
+  { position, item }: MigratableEntry<PlaylistItem>,
   foundItem: PlaylistItem | null,
 ): EntryComparison {
   if (foundItem?.uri === item.uri) {
