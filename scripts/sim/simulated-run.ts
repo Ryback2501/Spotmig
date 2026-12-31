@@ -7,7 +7,7 @@ import type { TokenStorage } from '../../src/spotify/token-storage.ts'
 import { MemoryTokenStorage } from '../../src/storage/memory-token-storage.ts'
 import { InterruptingClock } from './interrupting-clock.ts'
 import { type Interruption, InterruptionPoint } from './interruption-point.ts'
-import { type JobStore, openedJobStore } from './job-store.ts'
+import { type JobStorages, openedJobStorages } from './job-storages.ts'
 import { PausePoint } from './pause-point.ts'
 import { progressLines } from './progress-lines.ts'
 import type { RequestSelector } from './request-counter.ts'
@@ -16,7 +16,7 @@ import { type Print, type SimulatedSpotify, simulatedSpotify } from './simulated
 
 export interface SimulatedRun {
   readonly spotify: SimulatedSpotify
-  readonly jobStore: JobStore
+  readonly jobStorages: JobStorages
   readonly tokenStorageByRole: Readonly<Record<Role, TokenStorage>>
   readonly interruptionPoint: InterruptionPoint
   readonly interruptingClock: InterruptingClock | undefined
@@ -40,8 +40,8 @@ export async function signInAgain(
   await tokenStorageByRole[role].saveTokens(spotify.fakeTokens.signIn(role, accessToken))
 }
 
-export async function printRecords({ jobStore, print }: SimulatedRun): Promise<void> {
-  const recordLines = (await jobStore.simulatedDatabase?.recordLines()) ?? []
+export async function printRecords({ jobStorages, print }: SimulatedRun): Promise<void> {
+  const recordLines = (await jobStorages.simulatedDatabase?.recordLines()) ?? []
   recordLines.forEach(print)
 }
 
@@ -63,7 +63,7 @@ export async function simulatedRun(
     new MemoryTokenStorage(role, spotify.fakeTokens.signIn(role, accessToken))
   return {
     spotify,
-    jobStore: await openedJobStore(options.storeKind),
+    jobStorages: await openedJobStorages(options.storageKind),
     tokenStorageByRole: {
       SOURCE: signInAccount('SOURCE', source.accessToken),
       DESTINATION: signInAccount('DESTINATION', destination.accessToken),

@@ -10,7 +10,7 @@ import { SimulatedJob } from './simulated-job.ts'
 import { SimulatedMigration } from './simulated-migration.ts'
 import { type SimulatedRun, simulatedRun } from './simulated-run.ts'
 import { SimulatedSnapshot } from './simulated-snapshot.ts'
-import { STORE_OPTIONS } from './storage-options.ts'
+import { STORAGE_OPTIONS } from './storage-options.ts'
 
 const MODES: readonly InterruptionMode[] = ['not applied', 'applied without a response']
 
@@ -66,9 +66,9 @@ async function differenceLinesAt(
 }
 
 export async function interruptEverywhereReport(commandLine: readonly string[]): Promise<string> {
-  const { values: storeValues } = parseArgs({ args: [...commandLine], options: STORE_OPTIONS })
+  const { values: storageValues } = parseArgs({ args: [...commandLine], options: STORAGE_OPTIONS })
   const { values } = parseArgs({ args: [], options: RUN_OPTIONS })
-  const options = runOptions({ ...values, ...storeValues })
+  const options = runOptions({ ...values, ...storageValues })
   const { content: expectedContent, requestCount } = await finalState(options)
   const differenceLines: string[] = []
   for (let number = 1; number <= requestCount; number += 1) {

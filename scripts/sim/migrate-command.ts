@@ -120,7 +120,7 @@ export async function migrateReport(commandLine: readonly string[]): Promise<str
   }
   const { resumeOptions, storedJobOptions } = options
   if (storedJobOptions.seedsNewerJob) {
-    await run.jobStore.simulatedDatabase?.seedNewerJob()
+    await run.jobStorages.simulatedDatabase?.seedNewerJob()
   }
   const simulatedJob = new SimulatedJob(run, resumeOptions, storedJobOptions)
   const simulatedSnapshot = new SimulatedSnapshot(simulatedJob, run)

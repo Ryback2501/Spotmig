@@ -8,16 +8,16 @@ import { MemoryJobStorage } from '../../src/storage/memory-job-storage.ts'
 import { MemoryMigrationStorage } from '../../src/storage/memory-migration-storage.ts'
 import { MemorySnapshotStorage } from '../../src/storage/memory-snapshot-storage.ts'
 import { SimulatedDatabase } from './simulated-database.ts'
-import type { StoreKind } from './storage-options.ts'
+import type { StorageKind } from './storage-options.ts'
 
-export interface JobStore {
+export interface JobStorages {
   readonly jobStorage: JobStorage
   readonly snapshotStorage: SnapshotStorage
   readonly migrationStorage: MigrationStorage
   readonly simulatedDatabase: SimulatedDatabase | undefined
 }
 
-function memoryStore(): JobStore {
+function memoryStorages(): JobStorages {
   return {
     jobStorage: new MemoryJobStorage(),
     snapshotStorage: new MemorySnapshotStorage(),
@@ -26,7 +26,7 @@ function memoryStore(): JobStore {
   }
 }
 
-async function indexedDbStore(): Promise<JobStore> {
+async function indexedDbStorages(): Promise<JobStorages> {
   const simulatedDatabase = await SimulatedDatabase.open()
   const { jobDatabase } = simulatedDatabase
   return {
@@ -37,6 +37,6 @@ async function indexedDbStore(): Promise<JobStore> {
   }
 }
 
-export function openedJobStore(storeKind: StoreKind): Promise<JobStore> {
-  return storeKind === 'memory' ? Promise.resolve(memoryStore()) : indexedDbStore()
+export function openedJobStorages(storageKind: StorageKind): Promise<JobStorages> {
+  return storageKind === 'memory' ? Promise.resolve(memoryStorages()) : indexedDbStorages()
 }

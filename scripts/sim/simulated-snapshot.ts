@@ -15,9 +15,9 @@ export class SimulatedSnapshot {
   private readonly snapshotStorage: SnapshotStorage
   private readonly snapshotProgress: SnapshotProgress
 
-  constructor(simulatedJob: SimulatedJob, { jobStore, progressListener }: SimulatedRun) {
+  constructor(simulatedJob: SimulatedJob, { jobStorages, progressListener }: SimulatedRun) {
     this.simulatedJob = simulatedJob
-    this.snapshotStorage = jobStore.snapshotStorage
+    this.snapshotStorage = jobStorages.snapshotStorage
     this.snapshotProgress = new SnapshotProgress(this.snapshotStorage, progressListener)
   }
 

@@ -10,7 +10,7 @@ import {
   readingOptions,
   type ReadingValues,
 } from './reading-options.ts'
-import { STORE_OPTIONS, storeKindFrom, type StoreKind } from './storage-options.ts'
+import { STORAGE_OPTIONS, storageKindFrom, type StorageKind } from './storage-options.ts'
 import {
   TOKEN_OPTIONS,
   type TokenOptions,
@@ -22,7 +22,7 @@ export const RUN_OPTIONS = {
   ...READING_OPTIONS,
   ...ERROR_OPTIONS,
   ...TOKEN_OPTIONS,
-  ...STORE_OPTIONS,
+  ...STORAGE_OPTIONS,
   'same-account': { type: 'boolean', default: false },
   progress: { type: 'boolean', default: false },
 } as const
@@ -39,7 +39,7 @@ export interface RunOptions {
   readonly readingOptions: ReadingOptions
   readonly errorOptions: ErrorOptions
   readonly tokenOptions: TokenOptions
-  readonly storeKind: StoreKind
+  readonly storageKind: StorageKind
   readonly usesSameAccount: boolean
   readonly printsProgress: boolean
 }
@@ -49,7 +49,7 @@ export function runOptions(values: RunValues): RunOptions {
     readingOptions: readingOptions(values),
     errorOptions: errorOptions(values),
     tokenOptions: tokenOptions(values),
-    storeKind: storeKindFrom(values.store),
+    storageKind: storageKindFrom(values.store),
     usesSameAccount: values['same-account'],
     printsProgress: values.progress,
   }

@@ -77,9 +77,9 @@ export class SimulatedJob {
   }
 
   private async discard({ message }: SimulatedInterruption): Promise<SimulatedOutcome> {
-    const { print, jobStore } = this.simulatedRun
+    const { print, jobStorages } = this.simulatedRun
     print(`${message}: the job is discarded`)
-    await jobStore.simulatedDatabase?.jobDatabase.discardJob()
+    await jobStorages.simulatedDatabase?.jobDatabase.discardJob()
     await this.dumpStorage()
     return { status: 'discarded' }
   }

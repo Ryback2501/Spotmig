@@ -1,4 +1,4 @@
-export const STORE_OPTIONS = {
+export const STORAGE_OPTIONS = {
   store: { type: 'string', default: 'memory' },
 } as const
 
@@ -8,7 +8,7 @@ export const STORED_JOB_OPTIONS = {
   'seed-newer-job': { type: 'boolean', default: false },
 } as const
 
-export type StoreKind = 'memory' | 'indexeddb'
+export type StorageKind = 'memory' | 'indexeddb'
 
 interface StoredJobValues {
   readonly store: string
@@ -24,7 +24,7 @@ export interface StoredJobOptions {
   readonly seedsNewerJob: boolean
 }
 
-export function storeKindFrom(text: string): StoreKind {
+export function storageKindFrom(text: string): StorageKind {
   if (text !== 'memory' && text !== 'indexeddb') {
     throw new Error(`--store needs memory or indexeddb, not "${text}"`)
   }
@@ -34,7 +34,7 @@ export function storeKindFrom(text: string): StoreKind {
 export function storedJobOptions(values: StoredJobValues): StoredJobOptions {
   const optionNames = ['dump-storage', 'discard', 'seed-newer-job'] as const
   const usedName = optionNames.find((name) => values[name])
-  if (usedName !== undefined && storeKindFrom(values.store) !== 'indexeddb') {
+  if (usedName !== undefined && storageKindFrom(values.store) !== 'indexeddb') {
     throw new Error(`--${usedName} needs --store indexeddb`)
   }
   if (values.discard && values['interrupt-at'] === undefined) {

@@ -44,7 +44,7 @@ export class SimulatedMigration {
     migrationChoices: MigrationChoices,
   ) {
     this.simulatedRun = simulatedRun
-    this.migrationStorage = simulatedRun.jobStore.migrationStorage
+    this.migrationStorage = simulatedRun.jobStorages.migrationStorage
     this.editedPlaylists = new EditedPlaylists(this.migrationStorage)
     this.migrationProgress = new MigrationProgress(
       this.migrationStorage,
