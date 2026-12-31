@@ -1,6 +1,6 @@
 import { migratableCount, type SnapshotEntry } from '../../src/engine/snapshot-entries.ts'
 import type { SnapshotPlaylist } from '../../src/engine/snapshot-playlists.ts'
-import type { PlaylistEntry, PlaylistItem } from '../../src/engine/snapshot-storage.ts'
+import type { LibraryItem, PlaylistEntry, PlaylistItem } from '../../src/engine/snapshot-storage.ts'
 import type { CategoryName, SnapshotCategory } from '../../src/engine/source-snapshot.ts'
 
 export const CATEGORY_LABELS: Readonly<Record<CategoryName, string>> = {
@@ -36,7 +36,7 @@ export function categoryLine(name: CategoryName, { status, entries }: SnapshotCa
   return status === 'unavailable' ? `${label}: unavailable` : countsLine(label, entries)
 }
 
-export function itemText(item: PlaylistItem | null): string {
+export function itemText(item: PlaylistItem | LibraryItem | null): string {
   return item === null ? '(unavailable item)' : `${item.name} - ${item.artists.join(', ') || '-'}`
 }
 

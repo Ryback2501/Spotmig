@@ -1,13 +1,21 @@
-import type { CategoryEntry, PlaylistEntry, PlaylistItem } from './snapshot-storage.ts'
+import type { CategoryEntry, LibraryItem, PlaylistEntry, PlaylistItem } from './snapshot-storage.ts'
 
 export type SnapshotEntry = PlaylistEntry | CategoryEntry
 
-export interface MigratableEntry {
+export interface MigratableEntry<Item extends PlaylistItem | LibraryItem> {
   readonly position: number
-  readonly item: PlaylistItem
+  readonly item: Item
 }
 
-export function migratableEntries(entries: readonly PlaylistEntry[]): readonly MigratableEntry[] {
+interface EntryWithItem<Item> {
+  readonly position: number
+  readonly item: Item | null
+  readonly skipReason: SnapshotEntry['skipReason']
+}
+
+export function migratableEntries<Item extends PlaylistItem | LibraryItem>(
+  entries: readonly EntryWithItem<Item>[],
+): readonly MigratableEntry<Item>[] {
   return entries.flatMap(({ position, item, skipReason }) =>
     item === null || skipReason !== null ? [] : [{ position, item }],
   )

@@ -1,0 +1,245 @@
+import { describe, expect, it } from 'vitest'
+
+import { SimulatedClock } from '../scripts/sim/simulated-clock.ts'
+import { LibraryMigration } from '../src/engine/library-migration.ts'
+import type { PlannedCategory } from '../src/engine/migration-plan.ts'
+import type { CategoryEntry } from '../src/engine/snapshot-storage.ts'
+import type { CategoryName } from '../src/engine/source-snapshot.ts'
+import { DestinationClient } from '../src/spotify/destination-client.ts'
+import type { HttpClient, HttpRequest, HttpResponse } from '../src/spotify/http-client.ts'
+import { MemoryMigrationStorage } from '../src/storage/memory-migration-storage.ts'
+import { categoryOf, unavailableEntry } from './small-snapshot.ts'
+
+interface SentRequest {
+  readonly target: string
+  readonly uris: readonly string[]
+  readonly sentAt: number
+}
+
+class LibraryHttpClient implements HttpClient {
+  readonly requests: SentRequest[] = []
+  private readonly clock: SimulatedClock
+  private readonly unsavedUris: ReadonlySet<string>
+
+  constructor(clock: SimulatedClock, unsavedUris: readonly string[]) {
+    this.clock = clock
+    this.unsavedUris = new Set(unsavedUris)
+  }
+
+  send({ method, url }: HttpRequest): Promise<HttpResponse> {
+    const { pathname, searchParams } = new URL(url)
+    const uris = (searchParams.get('uris') ?? '').split(',')
+    this.requests.push({ target: `${method} ${pathname}`, uris, sentAt: this.clock.now() })
+    const body = method === 'GET' ? uris.map((uri) => !this.unsavedUris.has(uri)) : null
+    return Promise.resolve({ status: 200, body })
+  }
+
+  sentCounts(): readonly string[] {
+    return this.requests.map(({ target, uris }) => `${target} ${uris.length}`)
+  }
+}
+
+const SAVE = 'PUT /v1/me/library'
+const CHECK = 'GET /v1/me/library/contains'
+
+function uri(category: CategoryName, position: number): string {
+  return `spotify:${category}:${position}`
+}
+
+function entriesOf(category: CategoryName, count: number): readonly CategoryEntry[] {
+  return categoryOf(count).entries.map((entry) =>
+    entry.item === null
+      ? entry
+      : { ...entry, item: { ...entry.item, uri: uri(category, entry.position) } },
+  )
+}
+
+function plannedCategory(name: CategoryName, count: number): PlannedCategory {
+  return { name, status: 'complete', entries: entriesOf(name, count) }
+}
+
+function preparedMigration(unsavedUris: readonly string[] = []) {
+  const clock = new SimulatedClock()
+  const httpClient = new LibraryHttpClient(clock, unsavedUris)
+  const migrationStorage = new MemoryMigrationStorage()
+  const destinationClient = new DestinationClient(httpClient, 'destination-token')
+  const migration = new LibraryMigration(destinationClient, migrationStorage, clock)
+  return { httpClient, migrationStorage, migration }
+}
+
+describe('LibraryMigration saves', () => {
+  it('saves one category after another, 40 items at a time, in saving order', async () => {
+    const { httpClient, migration } = preparedMigration()
+
+    await migration.run([plannedCategory('albums', 81), plannedCategory('artists', 40)], 'fast')
+
+    expect(httpClient.sentCounts()).toEqual([`${SAVE} 40`, `${SAVE} 40`, `${SAVE} 1`, `${SAVE} 40`])
+    expect(httpClient.requests.slice(0, 3).flatMap(({ uris }) => uris)).toEqual(
+      Array.from({ length: 81 }, (_, index) => uri('albums', 80 - index)),
+    )
+  })
+
+  it('never sends a skipped item, and counts what it saved', async () => {
+    const { httpClient, migrationStorage, migration } = preparedMigration()
+    const [firstEntry, , lastEntry] = entriesOf('likedSongs', 3)
+    const entries = [firstEntry, unavailableEntry(1), lastEntry].filter(
+      (entry) => entry !== undefined,
+    )
+
+    await migration.run([{ name: 'likedSongs', status: 'complete', entries }], 'fast')
+
+    expect(httpClient.requests.map(({ uris }) => uris)).toEqual([
+      [uri('likedSongs', 2), uri('likedSongs', 0)],
+    ])
+    expect(await migrationStorage.categoryResult('likedSongs')).toEqual({
+      status: 'saved',
+      savedCount: 2,
+      failedItems: [],
+    })
+  })
+
+  it('sends nothing for a category that is unavailable or has nothing to save', async () => {
+    const { httpClient, migrationStorage, migration } = preparedMigration()
+
+    await migration.run(
+      [
+        { name: 'podcasts', status: 'unavailable', entries: [] },
+        { name: 'episodes', status: 'complete', entries: [unavailableEntry(0)] },
+      ],
+      'fast',
+    )
+
+    expect(httpClient.requests).toEqual([])
+    expect(await migrationStorage.categoryResult('podcasts')).toEqual({ status: 'unavailable' })
+    expect(await migrationStorage.categoryResult('episodes')).toEqual({
+      status: 'saved',
+      savedCount: 0,
+      failedItems: [],
+    })
+  })
+
+  it('stores no result when a save is refused', async () => {
+    const migrationStorage = new MemoryMigrationStorage()
+    const refusingHttpClient: HttpClient = {
+      send: () => Promise.resolve({ status: 500, body: {} }),
+    }
+    const migration = new LibraryMigration(
+      new DestinationClient(refusingHttpClient, 'destination-token'),
+      migrationStorage,
+      new SimulatedClock(),
+    )
+
+    await expect(migration.run([plannedCategory('albums', 1)], 'fast')).rejects.toThrow(
+      /PUT \/me\/library.*500/,
+    )
+
+    expect(await migrationStorage.categoryResult('albums')).toBeNull()
+  })
+})
+
+describe('LibraryMigration in exact order', () => {
+  it('saves one liked song per request, 1.1 s apart, and the other categories in batches', async () => {
+    const { httpClient, migration } = preparedMigration()
+
+    await migration.run([plannedCategory('likedSongs', 3), plannedCategory('albums', 3)], 'exact')
+
+    const [likedSaves, albumSaves] = [httpClient.requests.slice(0, 3), httpClient.requests.slice(3)]
+    expect(likedSaves.map(({ uris }) => uris)).toEqual(
+      [2, 1, 0].map((position) => [uri('likedSongs', position)]),
+    )
+    expect(albumSaves.map(({ uris }) => uris.length)).toEqual([3])
+    const [first, second, third] = likedSaves.map(({ sentAt }) => sentAt)
+    expect((second ?? 0) - (first ?? 0)).toBeGreaterThanOrEqual(1100)
+    expect((third ?? 0) - (second ?? 0)).toBeGreaterThanOrEqual(1100)
+  })
+
+  it('does not wait between the batches of the fast order', async () => {
+    const { httpClient, migration } = preparedMigration()
+
+    await migration.run([plannedCategory('likedSongs', 81)], 'fast')
+
+    expect(httpClient.requests.map(({ sentAt }) => sentAt)).toEqual([0, 0, 0])
+  })
+})
+
+describe('LibraryMigration checks', () => {
+  it.each<CategoryName>(['podcasts', 'episodes', 'audiobooks'])(
+    'checks %s, 40 items at a time, after their last save and before the next category',
+    async (name) => {
+      const { httpClient, migration } = preparedMigration()
+
+      await migration.run([plannedCategory(name, 41), plannedCategory('albums', 2)], 'fast')
+
+      expect(httpClient.sentCounts()).toEqual([
+        `${SAVE} 40`,
+        `${SAVE} 1`,
+        `${CHECK} 40`,
+        `${CHECK} 1`,
+        `${SAVE} 2`,
+      ])
+    },
+  )
+
+  it.each<CategoryName>(['likedSongs', 'albums', 'artists', 'followedPlaylists'])(
+    'does not check %s',
+    async (name) => {
+      const { httpClient, migration } = preparedMigration()
+
+      await migration.run([plannedCategory(name, 2)], 'fast')
+
+      expect(httpClient.sentCounts()).toEqual([`${SAVE} 2`])
+    },
+  )
+
+  it('fails the items that were not saved, in SOURCE order', async () => {
+    const unsavedUris = [uri('episodes', 1), uri('episodes', 40)]
+    const { migrationStorage, migration } = preparedMigration(unsavedUris)
+
+    await migration.run([plannedCategory('episodes', 42)], 'fast')
+
+    const reason = 'not-available-in-destination-country'
+    expect(await migrationStorage.categoryResult('episodes')).toMatchObject({
+      status: 'saved',
+      savedCount: 40,
+      failedItems: [
+        { position: 1, reason, item: { uri: unsavedUris[0] } },
+        { position: 40, reason, item: { uri: unsavedUris[1] } },
+      ],
+    })
+  })
+
+  it.each([
+    ['fewer answers than items', [true]],
+    ['an answer that is not yes or no', [true, 'yes']],
+    ['no list', { saved: true }],
+  ])('refuses a check with %s', async (_problem, body) => {
+    const migrationStorage = new MemoryMigrationStorage()
+    const httpClient: HttpClient = { send: () => Promise.resolve({ status: 200, body }) }
+    const migration = new LibraryMigration(
+      new DestinationClient(httpClient, 'destination-token'),
+      migrationStorage,
+      new SimulatedClock(),
+    )
+
+    await expect(migration.run([plannedCategory('podcasts', 2)], 'fast')).rejects.toThrow(
+      /library check/,
+    )
+
+    expect(await migrationStorage.categoryResult('podcasts')).toBeNull()
+  })
+})
+
+describe('LibraryMigration later runs', () => {
+  it('saves only the categories no earlier run has processed', async () => {
+    const { httpClient, migrationStorage, migration } = preparedMigration([uri('podcasts', 0)])
+    const unavailableCategory = { name: 'audiobooks', status: 'unavailable', entries: [] } as const
+    const earlierCategories = [plannedCategory('podcasts', 1), unavailableCategory]
+    await migration.run(earlierCategories, 'fast')
+    const earlierRequestCount = httpClient.requests.length
+
+    await migration.run([plannedCategory('albums', 1), ...earlierCategories], 'fast')
+
+    expect(httpClient.sentCounts().slice(earlierRequestCount)).toEqual([`${SAVE} 1`])
+    expect(await migrationStorage.categoryResult('podcasts')).toMatchObject({ savedCount: 0 })
+  })
+})

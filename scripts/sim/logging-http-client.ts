@@ -2,13 +2,15 @@ import type { Clock } from '../../src/spotify/clock.ts'
 import type { HttpClient, HttpRequest, HttpResponse } from '../../src/spotify/http-client.ts'
 import { field } from '../../src/spotify/json-fields.ts'
 
-function bodyText(body: unknown): string {
-  if (body === undefined) {
-    return ''
-  }
-  const uris = field(body, 'uris')
-  const uriCount = Array.isArray(uris) ? `  ${uris.length} uris` : ''
-  return `${uriCount}  ${JSON.stringify(body)}`
+function uriCount(searchParams: URLSearchParams, body: unknown): number {
+  const uris = body === undefined ? searchParams.get('uris')?.split(',') : field(body, 'uris')
+  return Array.isArray(uris) ? uris.length : 0
+}
+
+function contentText(searchParams: URLSearchParams, body: unknown): string {
+  const count = uriCount(searchParams, body)
+  const countText = count === 0 ? '' : `  ${count} uris`
+  return body === undefined ? countText : `${countText}  ${JSON.stringify(body)}`
 }
 
 export class LoggingHttpClient implements HttpClient {
@@ -25,11 +27,11 @@ export class LoggingHttpClient implements HttpClient {
 
   async send(request: HttpRequest): Promise<HttpResponse> {
     this.requestCount += 1
-    const { pathname, search } = new URL(request.url)
+    const { pathname, search, searchParams } = new URL(request.url)
     const target = pathname.replace(/^\/v1/, '') + decodeURIComponent(search)
     const start = `#${this.requestCount}  ${this.clock.now()} ms  ${request.method} ${target}`
     const response = await this.httpClient.send(request)
-    this.print(`${start}${bodyText(request.body)}  ${response.status}`)
+    this.print(`${start}${contentText(searchParams, request.body)}  ${response.status}`)
     return response
   }
 }

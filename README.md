@@ -41,14 +41,21 @@ it needs no account. Its commands:
   `--log-requests`, `--change-during-read`, `--changes` and `--unavailable` work as in `snapshot`.
 - `migrate` copies the selected owned playlists into an empty DESTINATION account, in exact order, and prints
   how many entries of each one were copied and skipped. Each copy is then read back and compared with the
-  snapshot, and a second line says how many entries match. Library categories are not copied yet.
+  snapshot, and a second line says how many entries match.
+  Then it saves the selected library categories, oldest items first, and prints how many items of each one
+  were saved, skipped and failed.
   `--select <list>` works as in `plan`, and `--then-select <list>` runs a second job that copies only what
-  the first one did not. `--show-destination "<playlist>"` prints the copies with that name.
+  the first one did not. `--show-destination "<playlist>"` prints the copies with that name,
+  and `--show-destination library` counts what each category has in DESTINATION.
   `--log-requests`, `--change-during-read`, `--changes` and `--unavailable` work as in `snapshot`.
   Three options change a copy just before it is read back, to see what the comparison says:
   `--regional "<playlist>":<n>` turns its first tracks into other regional versions,
   `--corrupt-destination "<playlist>":<position>` replaces the entry copied from that position, and
   `--add-to-destination "<playlist>"` adds a track at the end.
+  `--liked-order exact` saves Liked Songs one by one, at least 1.1 s apart, so that each one gets its own date
+  and they keep their order; `fast`, the default, saves 40 at a time and keeps it only roughly.
+  `--not-in-destination <podcasts|episodes|audiobooks>:<n>` leaves the first items of that category unsaved,
+  as Spotify does with what is not available in the account's country.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
 
 The code has no comments: names, types and small functions explain it, and any other reasoning goes in
