@@ -1,10 +1,12 @@
 import { forbiddenReport } from './forbidden-command.ts'
+import { planReport } from './plan-command.ts'
 import { snapshotReport } from './snapshot-command.ts'
 
 type Command = (commandLine: readonly string[]) => Promise<string>
 
 const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
   ['snapshot', snapshotReport],
+  ['plan', planReport],
   ['forbidden', forbiddenReport],
 ])
 
