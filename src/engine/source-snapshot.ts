@@ -3,12 +3,7 @@ import type { SourceClient } from '../spotify/source-client.ts'
 import { LibrarySnapshot } from './library-snapshot.ts'
 import { PlaylistSnapshot } from './playlist-snapshot.ts'
 import { type SnapshotPlaylist, snapshotPlaylists } from './snapshot-playlists.ts'
-import type {
-  CategoryEntry,
-  ReadCategoryName,
-  SnapshotStorage,
-  SourceAccount,
-} from './snapshot-storage.ts'
+import type { CategoryEntry, ReadCategoryName, SnapshotStorage } from './snapshot-storage.ts'
 
 export const CATEGORY_NAMES = [
   'likedSongs',
@@ -28,7 +23,7 @@ export interface SnapshotCategory {
 }
 
 export interface SourceSnapshot {
-  readonly account: SourceAccount
+  readonly account: AccountIds
   readonly playlists: readonly SnapshotPlaylist[]
   readonly categories: Readonly<Record<CategoryName, SnapshotCategory>>
 }
@@ -36,7 +31,7 @@ export interface SourceSnapshot {
 export async function takeSourceSnapshot(
   sourceClient: SourceClient,
   snapshotStorage: SnapshotStorage,
-  sourceAccountIds?: AccountIds,
+  sourceAccountIds: AccountIds,
 ): Promise<void> {
   await new PlaylistSnapshot(sourceClient, snapshotStorage, sourceAccountIds).take()
   await new LibrarySnapshot(sourceClient, snapshotStorage).take()

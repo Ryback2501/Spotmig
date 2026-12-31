@@ -1,15 +1,19 @@
-import { type JobOutcome, PausableJob } from '../../src/engine/pausable-job.ts'
+import type { JobOutcome } from '../../src/engine/pausable-job.ts'
 import {
   sourceSnapshot,
   type SourceSnapshot,
   takeSourceSnapshot,
 } from '../../src/engine/source-snapshot.ts'
-import type { AccountHttpClient } from '../../src/spotify/http-client.ts'
-import { SourceClient } from '../../src/spotify/source-client.ts'
 import { MemorySnapshotStorage } from '../../src/storage/memory-snapshot-storage.ts'
 import { InterruptingClock } from './interrupting-clock.ts'
-import { InterruptingHttpClient, SimulatedInterruption } from './interrupting-http-client.ts'
-import { engineHttpClient } from './simulated-engine.ts'
+import { InterruptingHttpClient } from './interrupting-http-client.ts'
+import { RequestAllowance, SimulatedInterruption } from './request-allowance.ts'
+import {
+  engineHttpClients,
+  type HttpClientByRole,
+  type SimulatedEngine,
+  simulatedEngine,
+} from './simulated-engine.ts'
 import type { SimulatedRun } from './simulated-run.ts'
 
 export interface Interruptions {
@@ -28,35 +32,43 @@ export class SimulatedSnapshot {
   }
 
   async take(interruptions = NO_INTERRUPTIONS): Promise<JobOutcome> {
+    const httpClientByRole = this.interruptedHttpClients(interruptions)
     try {
-      return await this.takeWith(this.interruptedHttpClient(interruptions))
+      return await this.takeWith(simulatedEngine(this.simulatedRun, httpClientByRole))
     } catch (error) {
       if (!(error instanceof SimulatedInterruption)) {
         throw error
       }
       this.simulatedRun.print(`${error.message}: a fresh engine continues`)
-      return this.takeWith(engineHttpClient(this.simulatedRun, 'SOURCE'))
+      return this.resume()
     }
+  }
+
+  resume(): Promise<JobOutcome> {
+    return this.takeWith(simulatedEngine(this.simulatedRun))
   }
 
   result(): Promise<SourceSnapshot> {
     return sourceSnapshot(this.snapshotStorage)
   }
 
-  private interruptedHttpClient({
+  private interruptedHttpClients({
     lastRequestNumber,
     isDuringWait,
-  }: Interruptions): AccountHttpClient {
+  }: Interruptions): HttpClientByRole {
     const { clock } = this.simulatedRun.spotify
     const waitClock = isDuringWait ? new InterruptingClock(clock) : clock
-    const httpClient = engineHttpClient(this.simulatedRun, 'SOURCE', waitClock)
-    return new InterruptingHttpClient(httpClient, lastRequestNumber)
+    const { SOURCE, DESTINATION } = engineHttpClients(this.simulatedRun, waitClock)
+    const requestAllowance = new RequestAllowance(lastRequestNumber)
+    return {
+      SOURCE: new InterruptingHttpClient(SOURCE, requestAllowance),
+      DESTINATION: new InterruptingHttpClient(DESTINATION, requestAllowance),
+    }
   }
 
-  private takeWith(httpClient: AccountHttpClient): Promise<JobOutcome> {
-    const sourceClient = new SourceClient(httpClient)
-    const { spotify, jobStorage } = this.simulatedRun
-    const pausableJob = new PausableJob(jobStorage, spotify.clock)
-    return pausableJob.run(() => takeSourceSnapshot(sourceClient, this.snapshotStorage))
+  private takeWith({ sourceClient, pausableJob }: SimulatedEngine): Promise<JobOutcome> {
+    return pausableJob.run(({ SOURCE }) =>
+      takeSourceSnapshot(sourceClient, this.snapshotStorage, SOURCE),
+    )
   }
 }

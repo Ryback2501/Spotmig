@@ -1,9 +1,9 @@
+import type { AccountIds } from '../spotify/account-ids.ts'
 import type {
   Playlist,
   PlaylistEntry,
   PlaylistSkipReason,
   SnapshotStorage,
-  SourceAccount,
 } from './snapshot-storage.ts'
 
 export interface PlaylistToCopy {
@@ -17,7 +17,7 @@ export type SnapshotPlaylist =
   | { readonly kind: 'to-follow'; readonly playlist: Playlist }
   | { readonly kind: 'skipped'; readonly playlist: Playlist; readonly reason: PlaylistSkipReason }
 
-export function isOwned(playlist: Playlist, account: SourceAccount): boolean {
+export function isOwned(playlist: Playlist, account: AccountIds): boolean {
   return playlist.owner.id === account.userId
 }
 

@@ -1,12 +1,7 @@
 import type { AccountIds } from '../spotify/account-ids.ts'
 import type { SourceClient } from '../spotify/source-client.ts'
-import { entryPage, playlistPage, playlistVersion, sourceAccount } from './playlist-responses.ts'
-import {
-  ACCOUNT_REQUEST,
-  entryPageRequest,
-  playlistPageRequest,
-  versionRequest,
-} from './playlist-requests.ts'
+import { entryPage, playlistPage, playlistVersion } from './playlist-responses.ts'
+import { entryPageRequest, playlistPageRequest, versionRequest } from './playlist-requests.ts'
 import { isOwned, listedPlaylists } from './snapshot-playlists.ts'
 import type { Page, Playlist, PlaylistReading, SnapshotStorage } from './snapshot-storage.ts'
 
@@ -30,12 +25,12 @@ function readingAfter(reading: PlaylistReading, version: string): PlaylistReadin
 export class PlaylistSnapshot {
   private readonly sourceClient: SourceClient
   private readonly snapshotStorage: SnapshotStorage
-  private readonly sourceAccountIds: AccountIds | undefined
+  private readonly sourceAccountIds: AccountIds
 
   constructor(
     sourceClient: SourceClient,
     snapshotStorage: SnapshotStorage,
-    sourceAccountIds?: AccountIds,
+    sourceAccountIds: AccountIds,
   ) {
     this.sourceClient = sourceClient
     this.snapshotStorage = snapshotStorage
@@ -43,16 +38,10 @@ export class PlaylistSnapshot {
   }
 
   async take(): Promise<void> {
-    if (this.sourceAccountIds !== undefined) {
-      throw new Error('not implemented: a snapshot that knows the ids of SOURCE')
-    }
-    const account =
-      (await this.snapshotStorage.account()) ??
-      sourceAccount(await this.sourceClient.send(ACCOUNT_REQUEST))
-    await this.snapshotStorage.saveAccount(account)
+    await this.snapshotStorage.saveAccount(this.sourceAccountIds)
     await this.readPlaylistList()
     const playlists = await listedPlaylists(this.snapshotStorage)
-    for (const playlist of playlists.filter((listed) => isOwned(listed, account))) {
+    for (const playlist of playlists.filter((listed) => isOwned(listed, this.sourceAccountIds))) {
       await this.readPlaylist(playlist)
     }
   }

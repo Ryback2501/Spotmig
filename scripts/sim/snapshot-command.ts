@@ -34,7 +34,7 @@ async function takeSnapshot(
   }
   outcomeLines(outcome).forEach(print)
   await spotify.clock.sleep(resumeAfterSeconds * 1000)
-  return simulatedSnapshot.take()
+  return simulatedSnapshot.resume()
 }
 
 export async function snapshotReport(commandLine: readonly string[]): Promise<string> {

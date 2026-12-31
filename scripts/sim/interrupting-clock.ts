@@ -1,5 +1,5 @@
 import type { Clock } from '../../src/spotify/clock.ts'
-import { SimulatedInterruption } from './interrupting-http-client.ts'
+import { SimulatedInterruption } from './request-allowance.ts'
 
 export class InterruptingClock implements Clock {
   private readonly clock: Clock

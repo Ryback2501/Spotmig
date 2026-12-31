@@ -1,7 +1,7 @@
 import { field, listField, textField } from '../spotify/json-fields.ts'
 import { coverUrl, episodeItem, trackItem } from './item-responses.ts'
 import { ENTRIES_LIMIT, PLAYLISTS_LIMIT } from './playlist-requests.ts'
-import type { Page, Playlist, PlaylistEntry, SourceAccount } from './snapshot-storage.ts'
+import type { Page, Playlist, PlaylistEntry } from './snapshot-storage.ts'
 
 function playlist(body: unknown): Playlist {
   const owner = field(body, 'owner')
@@ -31,10 +31,6 @@ function playlistEntry(body: unknown, position: number): PlaylistEntry {
 
 export function hasNextPage(body: unknown): boolean {
   return field(body, 'next') !== null && textField(body, 'next') !== ''
-}
-
-export function sourceAccount(body: unknown): SourceAccount {
-  return { accountId: textField(body, 'account_id'), userId: textField(body, 'id') }
 }
 
 export function playlistPage(body: unknown, offset: number): Page<Playlist> {

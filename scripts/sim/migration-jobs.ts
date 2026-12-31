@@ -2,14 +2,13 @@ import type { CategoryResult } from '../../src/engine/category-result.ts'
 import { type LikedOrder, LibraryMigration } from '../../src/engine/library-migration.ts'
 import type { PlannedCategory } from '../../src/engine/migration-plan.ts'
 import type { MigrationStorage } from '../../src/engine/migration-storage.ts'
-import { type JobOutcome, PausableJob } from '../../src/engine/pausable-job.ts'
+import type { JobOutcome } from '../../src/engine/pausable-job.ts'
 import { PlaylistMigration } from '../../src/engine/playlist-migration.ts'
 import type { PlaylistVerification } from '../../src/engine/playlist-verification.ts'
 import type { CategoryName } from '../../src/engine/source-snapshot.ts'
-import { DestinationClient } from '../../src/spotify/destination-client.ts'
 import { MemoryMigrationStorage } from '../../src/storage/memory-migration-storage.ts'
 import { jobLines, type MigrationJob } from './migrate-report.ts'
-import { engineHttpClient } from './simulated-engine.ts'
+import { type SimulatedEngine, simulatedEngine } from './simulated-engine.ts'
 import type { SimulatedRun } from './simulated-run.ts'
 
 interface SelectedJobs {
@@ -73,11 +72,8 @@ async function newLines(
 function migrationWork(
   likedOrder: LikedOrder,
   migrationStorage: MigrationStorage,
-  simulatedRun: SimulatedRun,
+  { destinationClient, clock }: SimulatedEngine,
 ): (job: MigrationJob) => Promise<void> {
-  const httpClient = engineHttpClient(simulatedRun, 'DESTINATION')
-  const destinationClient = new DestinationClient(httpClient)
-  const { clock } = simulatedRun.spotify
   const playlistMigration = new PlaylistMigration(destinationClient, migrationStorage)
   const libraryMigration = new LibraryMigration(destinationClient, migrationStorage, clock)
   return async ({ playlists, categories }) => {
@@ -90,13 +86,13 @@ export async function runJobs(
   { jobs, likedOrder }: SelectedJobs,
   simulatedRun: SimulatedRun,
 ): Promise<JobOutcome> {
-  const { spotify, jobStorage, print } = simulatedRun
+  const { print } = simulatedRun
+  const engine = simulatedEngine(simulatedRun)
   const migrationStorage = new MemoryMigrationStorage()
-  const migrate = migrationWork(likedOrder, migrationStorage, simulatedRun)
-  const pausableJob = new PausableJob(jobStorage, spotify.clock)
+  const migrate = migrationWork(likedOrder, migrationStorage, engine)
   for (const job of jobs) {
     const earlierWork = await processedWork(job, migrationStorage)
-    const outcome = await pausableJob.run(() => migrate(job))
+    const outcome = await engine.pausableJob.run(() => migrate(job))
     const lines = await newLines(job, earlierWork, migrationStorage)
     lines.forEach(print)
     if (outcome.status !== 'finished') {

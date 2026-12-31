@@ -1,3 +1,4 @@
+import type { AccountIds } from '../spotify/account-ids.ts'
 import type {
   CategoryPage,
   Page,
@@ -6,22 +7,21 @@ import type {
   PlaylistReading,
   ReadCategoryName,
   SnapshotStorage,
-  SourceAccount,
 } from '../engine/snapshot-storage.ts'
 
 export class MemorySnapshotStorage implements SnapshotStorage {
-  private savedAccount: SourceAccount | null = null
+  private savedAccount: AccountIds | null = null
   private readonly savedPlaylistPages: Page<Playlist>[] = []
   private readonly readings = new Map<string, PlaylistReading>()
   private readonly savedEntryPages = new Map<string, readonly Page<PlaylistEntry>[]>()
   private readonly savedCategoryPages = new Map<ReadCategoryName, readonly CategoryPage[]>()
   private readonly unavailableCategories = new Set<ReadCategoryName>()
 
-  account(): Promise<SourceAccount | null> {
+  account(): Promise<AccountIds | null> {
     return Promise.resolve(structuredClone(this.savedAccount))
   }
 
-  saveAccount(account: SourceAccount): Promise<void> {
+  saveAccount(account: AccountIds): Promise<void> {
     this.savedAccount = structuredClone(account)
     return Promise.resolve()
   }

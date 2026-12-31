@@ -5,8 +5,6 @@ export const ENTRIES_LIMIT = 100
 
 const ITEM_FIELDS = 'type,uri,name,artists(name),images(url,width),album(images(url,width))'
 
-export const ACCOUNT_REQUEST: SpotifyRequest = { method: 'GET', path: '/me' }
-
 export function playlistPageRequest(offset: number): SpotifyRequest {
   return {
     method: 'GET',
