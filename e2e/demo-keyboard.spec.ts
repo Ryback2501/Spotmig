@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import {
+  button,
   currentStep,
   DESTINATION_BUTTON,
   DOWNLOAD_BUTTON,
@@ -17,6 +18,7 @@ test.setTimeout(60_000)
 test('the demo works at 320 px and only with the keyboard', async ({ page }) => {
   await page.goto('./?demo')
   const focusedElement = page.locator(':focus')
+  await expect(button(page, SOURCE_BUTTON)).toBeVisible()
 
   await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
