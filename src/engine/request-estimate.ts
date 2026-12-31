@@ -1,13 +1,7 @@
-import { ADDED_ENTRIES_LIMIT } from './destination-requests.ts'
+import { ADDED_ENTRIES_LIMIT, SAVED_ITEMS_LIMIT } from './destination-requests.ts'
+import { CHECKED_CATEGORY_NAMES } from './library-check.ts'
 import { migratableCount, type SnapshotEntry } from './snapshot-entries.ts'
 import type { CategoryName } from './source-snapshot.ts'
-
-const LIBRARY_REQUEST_LIMIT = 40
-const CHECKED_CATEGORY_NAMES: ReadonlySet<CategoryName> = new Set([
-  'podcasts',
-  'episodes',
-  'audiobooks',
-])
 
 export interface RequestEstimate {
   readonly fast: number
@@ -27,7 +21,7 @@ export function categoryRequestEstimate(
   entries: readonly SnapshotEntry[],
 ): RequestEstimate {
   const migratableItemCount = migratableCount(entries)
-  const saveCount = Math.ceil(migratableItemCount / LIBRARY_REQUEST_LIMIT)
+  const saveCount = Math.ceil(migratableItemCount / SAVED_ITEMS_LIMIT)
   if (name === 'likedSongs') {
     return { fast: saveCount, exactOrder: migratableItemCount }
   }
