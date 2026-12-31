@@ -43,6 +43,16 @@ describe('FakeSpotify library of DESTINATION', () => {
     expect(fakeSpotify.destinationLibraryUris()).toEqual(uris)
   })
 
+  it('saves a track that SOURCE only has in a playlist', async () => {
+    const fakeSpotify = new FakeSpotify(demoAccount())
+    const uris = ['spotify:track:demo202']
+
+    const response = await send(fakeSpotify, ['PUT', SAVED_PATH], uris)
+
+    expect(response.status).toBe(200)
+    expect(fakeSpotify.destinationLibraryUris()).toEqual(uris)
+  })
+
   it('says for each URI, in order, whether it is saved', async () => {
     const fakeSpotify = new FakeSpotify(demoAccount())
     await send(fakeSpotify, ['PUT', SAVED_PATH], ['spotify:show:demo1', 'spotify:show:demo2'])

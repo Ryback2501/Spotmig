@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { simulationReport } from '../scripts/sim/simulation.ts'
 import { FakeSpotify } from '../src/fake/fake-spotify.ts'
+import { playlistOf } from './small-source.ts'
 
 const SNAPSHOT_READ_COUNT = 19
 
@@ -61,6 +62,21 @@ describe('sim migrate of the library', () => {
       `${check} 4 uris`,
     ])
     expect(requests.every(({ uris, uriCount }) => uriCount === `${uris.length} uris`)).toBe(true)
+  })
+
+  it('saves the library only after the last playlist is copied and read back', async () => {
+    const lines = await migrateLines('--select', 'albums,playlists:Focus', '--log-requests')
+    const sentRequests = lines
+      .filter((line) => line.startsWith('#'))
+      .slice(SNAPSHOT_READ_COUNT)
+      .map((line) => /(?:GET|POST|PUT) \/(?:me\/playlists|playlists|me\/library)/.exec(line)?.[0])
+    expect(sentRequests).toEqual([
+      'GET /me/playlists',
+      'POST /me/playlists',
+      'POST /playlists',
+      'GET /playlists',
+      'PUT /me/library',
+    ])
   })
 
   it('goes from the oldest item to the newest, or from last to first', async () => {
@@ -222,6 +238,15 @@ describe('sim migrate --show-destination library', () => {
       'Episodes: 10',
       'Audiobooks: 4',
     ])
+  })
+
+  it('means the library even when a playlist has that name', async () => {
+    const libraryPlaylist = playlistOf({ name: 'library' })
+    vi.spyOn(FakeSpotify.prototype, 'destinationPlaylists').mockReturnValue([libraryPlaylist])
+
+    const lines = await migrateLines('--select', 'albums', '--show-destination', 'library')
+
+    expect(lines.slice(1, 3)).toEqual(['Liked Songs: 0', 'Albums: 30'])
   })
 
   it('shows zeros, leaves out what was not saved, and logs no request for it', async () => {
