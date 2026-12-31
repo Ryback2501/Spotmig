@@ -1,7 +1,8 @@
-import { APP_NAME } from './app-name.ts'
+import { preferredLanguage } from './i18n/language.ts'
+import { PageLanguage } from './i18n/page-language.ts'
+import { LanguageStorage } from './storage/language-storage.ts'
+import { showPage } from './ui/page.ts'
 
-const heading = document.getElementById('app-name')
-if (heading === null) {
-  throw new Error('index.html has no element with id "app-name"')
-}
-heading.textContent = APP_NAME
+const languageStorage = new LanguageStorage(() => localStorage)
+const firstLanguage = languageStorage.language() ?? preferredLanguage(navigator.languages)
+showPage(new PageLanguage(firstLanguage, languageStorage))

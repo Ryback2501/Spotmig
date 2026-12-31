@@ -1,0 +1,96 @@
+import { describe, expect, it, vi } from 'vitest'
+
+import { isLanguage, preferredLanguage } from '../src/i18n/language.ts'
+import { PageLanguage } from '../src/i18n/page-language.ts'
+import { LanguageStorage } from '../src/storage/language-storage.ts'
+
+function storageWith(texts: Readonly<Record<string, string>>): Storage {
+  const textByKey = new Map(Object.entries(texts))
+  return {
+    length: textByKey.size,
+    key: (index) => [...textByKey.keys()][index] ?? null,
+    getItem: (key) => textByKey.get(key) ?? null,
+    setItem: (key, text) => void textByKey.set(key, text),
+    removeItem: (key) => void textByKey.delete(key),
+    clear: () => {
+      textByKey.clear()
+    },
+  }
+}
+
+function refusedStorage(): Storage {
+  throw new DOMException('storage is blocked', 'SecurityError')
+}
+
+describe('preferredLanguage', () => {
+  it.each([
+    [['es'], 'es'],
+    [['es-MX', 'en'], 'es'],
+    [['ES-419'], 'es'],
+    [['fr-FR', 'es'], 'en'],
+    [['en-GB', 'es'], 'en'],
+    [['est'], 'en'],
+    [[], 'en'],
+  ])('for a browser that prefers %j is %s', (browserLanguages, language) => {
+    expect(preferredLanguage(browserLanguages)).toBe(language)
+  })
+})
+
+describe('isLanguage', () => {
+  it('accepts only the languages of the page', () => {
+    expect(['es', 'en', 'fr', '', null].filter(isLanguage)).toEqual(['es', 'en'])
+  })
+})
+
+describe('LanguageStorage', () => {
+  it('keeps the chosen language under the name of the app', () => {
+    const storage = storageWith({})
+    const languageStorage = new LanguageStorage(() => storage)
+
+    languageStorage.saveLanguage('es')
+
+    expect(storage.getItem('spotmig:language')).toBe('es')
+    expect(languageStorage.language()).toBe('es')
+  })
+
+  it.each([[{}], [{ 'spotmig:language': 'fr' }]])('has no language in %j', (texts) => {
+    expect(new LanguageStorage(() => storageWith(texts)).language()).toBeNull()
+  })
+
+  it.each([
+    ['refuses to store', refusedStorage],
+    ['has no storage', () => null],
+  ])('goes on when the browser %s', (_name, openStorage) => {
+    const languageStorage = new LanguageStorage(openStorage)
+
+    languageStorage.saveLanguage('es')
+
+    expect(languageStorage.language()).toBeNull()
+  })
+
+  it('does not hide any other error', () => {
+    const languageStorage = new LanguageStorage(() => {
+      throw new TypeError('a mistake in the code')
+    })
+
+    expect(() => languageStorage.language()).toThrow('a mistake in the code')
+    expect(() => {
+      languageStorage.saveLanguage('es')
+    }).toThrow('a mistake in the code')
+  })
+})
+
+describe('PageLanguage', () => {
+  it('tells its followers the language at once, and every new one', () => {
+    const storage = storageWith({})
+    const pageLanguage = new PageLanguage('en', new LanguageStorage(() => storage))
+    const follower = vi.fn(() => pageLanguage.text('step.connect'))
+
+    pageLanguage.follow(follower)
+    pageLanguage.choose('es')
+
+    expect(follower.mock.results.map(({ value }) => value)).toEqual(['Connect', 'Conexión'])
+    expect(pageLanguage.language()).toBe('es')
+    expect(storage.getItem('spotmig:language')).toBe('es')
+  })
+})
