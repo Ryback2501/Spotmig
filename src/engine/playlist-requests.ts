@@ -1,4 +1,4 @@
-import type { SpotifyRequest } from '../spotify/source-client.ts'
+import type { SpotifyRequest } from '../spotify/spotify-request.ts'
 
 export const PLAYLISTS_LIMIT = 50
 export const ENTRIES_LIMIT = 100

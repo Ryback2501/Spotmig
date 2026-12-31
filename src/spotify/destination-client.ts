@@ -1,5 +1,5 @@
 import type { HttpClient } from './http-client.ts'
-import type { SpotifyRequest } from './source-client.ts'
+import { sendSpotifyRequest, type SpotifyRequest } from './spotify-request.ts'
 
 export class DestinationClient {
   private readonly httpClient: HttpClient
@@ -10,8 +10,7 @@ export class DestinationClient {
     this.accessToken = accessToken
   }
 
-  send({ method }: SpotifyRequest): Promise<unknown> {
-    const parts = [method, typeof this.httpClient, typeof this.accessToken]
-    return Promise.reject(new Error(`not implemented: sending ${parts.join(' ')}`))
+  send(request: SpotifyRequest): Promise<unknown> {
+    return sendSpotifyRequest(this.httpClient, this.accessToken, request)
   }
 }

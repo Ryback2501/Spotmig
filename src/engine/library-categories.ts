@@ -1,5 +1,5 @@
 import { field, listField, textField } from '../spotify/json-fields.ts'
-import type { SpotifyRequest } from '../spotify/source-client.ts'
+import type { SpotifyRequest } from '../spotify/spotify-request.ts'
 import { coverUrl, episodeItem, namesIn, trackItem } from './item-responses.ts'
 import { hasNextPage } from './playlist-responses.ts'
 import type {

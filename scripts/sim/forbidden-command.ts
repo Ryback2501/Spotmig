@@ -2,7 +2,8 @@ import { demoAccount } from '../../src/fake/demo-account.ts'
 import { FakeSpotify } from '../../src/fake/fake-spotify.ts'
 import type { HttpClient, HttpMethod } from '../../src/spotify/http-client.ts'
 import { field, textField } from '../../src/spotify/json-fields.ts'
-import { API_URL, SourceClient, SourceWriteError } from '../../src/spotify/source-client.ts'
+import { SourceClient, SourceWriteError } from '../../src/spotify/source-client.ts'
+import { API_URL } from '../../src/spotify/spotify-request.ts'
 
 const REFUSED_BY_SPOTIFY: readonly (readonly [HttpMethod, string])[] = [
   ['POST', '/users/source/playlists'],

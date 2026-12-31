@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import type { HttpClient, HttpRequest, HttpResponse } from '../src/spotify/http-client.ts'
-import {
-  SourceClient,
-  SourceWriteError,
-  SpotifyRequestError,
-} from '../src/spotify/source-client.ts'
+import { SourceClient, SourceWriteError } from '../src/spotify/source-client.ts'
+import { SpotifyRequestError } from '../src/spotify/spotify-request.ts'
 
 class RecordingHttpClient implements HttpClient {
   readonly requests: HttpRequest[] = []
