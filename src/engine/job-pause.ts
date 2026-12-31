@@ -11,7 +11,7 @@ export type JobPause =
       readonly state: 'paused-rate-limit' | 'quota-exhausted'
       readonly notBefore: number | null
     }
-  | { readonly state: 'paused-connection' }
+  | { readonly state: 'paused' | 'paused-connection' }
   | { readonly state: 'paused-forbidden' | 'sign-in-needed'; readonly role: Role }
   | { readonly state: 'paused-error'; readonly status: number }
   | { readonly state: 'waiting-for-choice'; readonly playlistName: string }

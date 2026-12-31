@@ -10,6 +10,7 @@ import { SignInNeededError } from '../src/spotify/signed-in-account.ts'
 import { SourceClient } from '../src/spotify/source-client.ts'
 import { type Role, SpotifyRequestError } from '../src/spotify/spotify-request.ts'
 import { TokenRefreshError } from '../src/spotify/token-refresh.ts'
+import { PausedByUserError } from '../src/spotify/user-pause.ts'
 import { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
 import {
   type AccountOutcome,
@@ -84,6 +85,7 @@ describe('PausableJob runs', () => {
       readAnswered({ status: 429, body: 'Too many requests' }),
       { state: 'paused-rate-limit', notBefore: null },
     ],
+    ['a pause by the user', () => Promise.reject(new PausedByUserError()), { state: 'paused' }],
     [
       'an edited playlist',
       () => Promise.reject(new ChoiceNeededError('Road trip')),
@@ -223,6 +225,7 @@ describe('PausableJob resumes', () => {
 
   it.each([
     { state: 'quota-exhausted', notBefore: null },
+    { state: 'paused' },
     { state: 'paused-connection' },
     { state: 'paused-forbidden', role: 'SOURCE' },
     { state: 'paused-error', status: 400 },
