@@ -138,6 +138,42 @@ describe('PlaylistSnapshot', () => {
     ])
   })
 
+  it('stores the cover image of a track from its album, and of an episode from itself', async () => {
+    const images = [
+      { url: 'large', width: 640 },
+      { url: 'small', width: 64 },
+    ]
+    const track = {
+      type: 'track',
+      uri: 'spotify:track:t',
+      name: 'Song',
+      artists: [{ name: 'The Lanterns' }],
+      album: { images },
+    } as const
+    const episode = { type: 'episode', uri: 'spotify:episode:e', name: 'Pilot', images } as const
+    const entries = [
+      { is_local: false, item: track },
+      { is_local: false, item: episode },
+    ]
+
+    expect(await playlistsOf(sourceWith(playlistOf({ entries })))).toMatchObject([
+      {
+        entries: [
+          { item: { type: 'track', coverUrl: 'small' } },
+          { item: { type: 'episode', coverUrl: 'small' } },
+        ],
+      },
+    ])
+  })
+
+  it('stores a public playlist that is not collaborative as such', async () => {
+    const playlist = playlistOf({ public: true, collaborative: false })
+
+    expect(await playlistsOf(sourceWith(playlist))).toMatchObject([
+      { playlist: { isPublic: true, isCollaborative: false } },
+    ])
+  })
+
   it('reads every page of the playlist list', async () => {
     const playlists = Array.from({ length: 51 }, (_, index) => playlistOf({ id: `mix-${index}` }))
 

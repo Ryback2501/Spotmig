@@ -102,6 +102,7 @@ describe('sim snapshot --change-during-read', () => {
 
     expect(linesWith('/road-trip/items', report)).toHaveLength(9)
     expect(report).toContain('- Road trip: skipped (source-changing)')
+    expect(report).toContain('- Short list: 5 entries, 5 migratable, 0 skipped')
     expect(report).toContain('- Focus: 12 entries, 12 migratable, 0 skipped')
   })
 
