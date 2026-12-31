@@ -341,6 +341,7 @@ describe('sim with a wrong error option', () => {
     [['--rate-limit-at', '3', '--times', '0'], /--times.*"0"/],
     [['--quota-at', '3', '--inject', '500:4'], /--quota-at.*--inject/],
     [['--gap', 'wide'], /--gap.*"wide"/],
+    [['--gap', '0500'], /--gap.*"0500"/],
     [['--resume-after', 'soon'], /--resume-after.*"soon"/],
   ])('refuses %j, and sends nothing', async (options, message) => {
     const send = vi.spyOn(FakeSpotify.prototype, 'send')
