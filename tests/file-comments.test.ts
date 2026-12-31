@@ -66,6 +66,12 @@ describe('commentLines in JSON', () => {
     expect(commentLines('tsconfig.json', source)).toEqual([2])
   })
 
+  it('still reports a comment when the JSON has a syntax error', () => {
+    const source = sourceOf('{ "a": 1 } }', '/* x */')
+
+    expect(commentLines('package.json', source)).toEqual([2])
+  })
+
   it('reports nothing for comment marks inside a string', () => {
     const source = sourceOf('{ "a": "https://example.com", "b": ["src/**", "/* no */"] }')
 
