@@ -1,4 +1,6 @@
+import type { CategoryResult } from './category-result.ts'
 import type { PlaylistVerification } from './playlist-verification.ts'
+import type { CategoryName } from './source-snapshot.ts'
 
 export interface MigrationStorage {
   existingPlaylistIds(): Promise<readonly string[] | null>
@@ -12,4 +14,6 @@ export interface MigrationStorage {
   ): Promise<void>
   processedPlaylistIds(): Promise<readonly string[]>
   markPlaylistProcessed(sourcePlaylistId: string): Promise<void>
+  categoryResult(category: CategoryName): Promise<CategoryResult | null>
+  saveCategoryResult(category: CategoryName, result: CategoryResult): Promise<void>
 }

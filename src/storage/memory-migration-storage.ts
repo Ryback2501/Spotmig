@@ -1,11 +1,14 @@
+import type { CategoryResult } from '../engine/category-result.ts'
 import type { MigrationStorage } from '../engine/migration-storage.ts'
 import type { PlaylistVerification } from '../engine/playlist-verification.ts'
+import type { CategoryName } from '../engine/source-snapshot.ts'
 
 export class MemoryMigrationStorage implements MigrationStorage {
   private savedExistingPlaylistIds: readonly string[] | null = null
   private readonly destinationPlaylistIds = new Map<string, string>()
   private readonly verifications = new Map<string, PlaylistVerification>()
   private readonly processedIds = new Set<string>()
+  private readonly categoryResults = new Map<CategoryName, CategoryResult>()
 
   existingPlaylistIds(): Promise<readonly string[] | null> {
     return Promise.resolve(structuredClone(this.savedExistingPlaylistIds))
@@ -46,6 +49,15 @@ export class MemoryMigrationStorage implements MigrationStorage {
 
   markPlaylistProcessed(sourcePlaylistId: string): Promise<void> {
     this.processedIds.add(sourcePlaylistId)
+    return Promise.resolve()
+  }
+
+  categoryResult(category: CategoryName): Promise<CategoryResult | null> {
+    return Promise.resolve(structuredClone(this.categoryResults.get(category) ?? null))
+  }
+
+  saveCategoryResult(category: CategoryName, result: CategoryResult): Promise<void> {
+    this.categoryResults.set(category, structuredClone(result))
     return Promise.resolve()
   }
 }
