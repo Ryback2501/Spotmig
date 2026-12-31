@@ -9,15 +9,15 @@ function rethrowUnlessRefused(error: unknown): void {
 }
 
 export class LanguageStorage {
-  private readonly openStorage: () => Storage
+  private readonly openStorage: () => Storage | null
 
-  constructor(openStorage: () => Storage) {
+  constructor(openStorage: () => Storage | null) {
     this.openStorage = openStorage
   }
 
   language(): Language | null {
     try {
-      const text = this.openStorage().getItem(LANGUAGE_KEY)
+      const text = this.openStorage()?.getItem(LANGUAGE_KEY)
       return isLanguage(text) ? text : null
     } catch (error) {
       rethrowUnlessRefused(error)
@@ -27,7 +27,7 @@ export class LanguageStorage {
 
   saveLanguage(language: Language): void {
     try {
-      this.openStorage().setItem(LANGUAGE_KEY, language)
+      this.openStorage()?.setItem(LANGUAGE_KEY, language)
     } catch (error) {
       rethrowUnlessRefused(error)
     }
