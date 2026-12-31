@@ -111,4 +111,16 @@ describe('PageLanguage', () => {
     expect(pageLanguage.numberText(1234)).toBe(number)
     expect(pageLanguage.percentageText(37)).toBe(percentage)
   })
+
+  it.each([
+    ['en', '0 items', '1 item', '1,234 items', '1,000,000 items'],
+    ['es', '0 elementos', '1 elemento', '1.234 elementos', '1.000.000 elementos'],
+  ] as const)('counts one and many in %s', (language, none, one, many, million) => {
+    const pageLanguage = new PageLanguage(language, new LanguageStorage(() => null))
+
+    expect(pageLanguage.countText('count.items', 0)).toBe(none)
+    expect(pageLanguage.countText('count.items', 1)).toBe(one)
+    expect(pageLanguage.countText('count.items', 1234)).toBe(many)
+    expect(pageLanguage.countText('count.items', 1_000_000)).toBe(million)
+  })
 })
