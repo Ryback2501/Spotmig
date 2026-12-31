@@ -30,9 +30,10 @@ function wholeNumber(text: string, optionName: string): number {
 }
 
 function refusedRead(text: string): RefusedRead {
-  const [categoryName = '', status = ''] = text.split(':')
+  const [categoryName = '', status = '', ...extraParts] = text.split(':')
   const path = CATEGORY_PATHS.get(categoryName)
-  if (path === undefined || !REFUSED_STATUSES.includes(status)) {
+  const isKnownStatus = REFUSED_STATUSES.includes(status)
+  if (path === undefined || !isKnownStatus || extraParts.length > 0) {
     const expected = `<${[...CATEGORY_PATHS.keys()].join('|')}>:<${REFUSED_STATUSES.join('|')}>`
     throw new Error(`--unavailable needs ${expected}, not "${text}"`)
   }
