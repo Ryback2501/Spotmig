@@ -16,7 +16,7 @@ import { playlistNamed } from './small-snapshot.ts'
 import { playlistOf, sourceWith, trackEntry } from './small-source.ts'
 import { withToken } from './with-token.ts'
 
-type CreationFate = 'confirmed' | 'response lost' | 'never sent'
+type CreationFate = 'confirmed' | 'response lost' | 'never sent' | 'refused'
 
 const ROCK = playlistNamed('Rock', 'rock-in-source')
 const OWNER = { id: 'destination', display_name: 'Destination' }
@@ -36,6 +36,9 @@ class CreationHttpClient implements HttpClient {
     const fate = request.method === 'POST' ? (this.fates.shift() ?? 'confirmed') : 'confirmed'
     if (fate === 'never sent') {
       throw new NetworkError('the connection dropped')
+    }
+    if (fate === 'refused') {
+      return { status: 403, body: {} }
     }
     const response = await this.fakeSpotify.send(request)
     if (fate === 'response lost') {
@@ -131,6 +134,29 @@ describe('PlaylistCreation after an interruption', () => {
     await migrationStorage.startPlaylistCreation('rock-in-source')
 
     expect(await creation.create(ROCK)).toBe('destination-2')
+  })
+
+  it('does not adopt a playlist made after its creation was refused', async () => {
+    const { creation, fakeSpotify, httpClient } = preparedCreation(['refused'])
+    await expect(creation.create(ROCK)).rejects.toThrow(/403/)
+    fakeSpotify.createDestinationPlaylist('Rock')
+
+    expect(await creation.create(ROCK)).toBe('destination-2')
+
+    expect(httpClient.sentLines).toEqual([LIST, CREATE, CREATE])
+  })
+
+  it('still looks for the playlist when all 5 creations were uncertain', async () => {
+    const { creation, httpClient } = preparedCreation([
+      ...Array<CreationFate>(4).fill('never sent'),
+      'response lost',
+    ])
+    await expect(creation.create(ROCK)).rejects.toThrow(NetworkError)
+    httpClient.sentLines.length = 0
+
+    expect(await creation.create(ROCK)).toBe('destination-1')
+
+    expect(httpClient.sentLines).toEqual([LIST])
   })
 
   it('does not adopt a playlist that existed before the import', async () => {

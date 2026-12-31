@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { AccountHttpClient, HttpResponse } from '../src/spotify/http-client.ts'
 import { NetworkError } from '../src/spotify/http-client.ts'
+import { SignInNeededError } from '../src/spotify/signed-in-account.ts'
 import type { SpotifyRequest } from '../src/spotify/spotify-request.ts'
+import { TokenRefreshError } from '../src/spotify/token-refresh.ts'
 import { PausedByUserError, UserPause } from '../src/spotify/user-pause.ts'
 import { destinationParts } from './destination-parts.ts'
 
@@ -81,6 +83,33 @@ describe('DestinationWrites', () => {
 
     await expect(destinationWrites.send(WRITE, result)).rejects.toThrow(/403/)
     expect(result.findResult).not.toHaveBeenCalled()
+  })
+})
+
+describe('DestinationWrites with a write that was certainly not applied', () => {
+  it.each<[string, Error]>([
+    ['a pause by the user', new PausedByUserError()],
+    ['a sign-in that is needed', new SignInNeededError('DESTINATION')],
+    ['a failed refresh', new TokenRefreshError('refreshing failed', LOST)],
+  ])('says so after %s', async (_name, error) => {
+    const { destinationWrites } = destinationParts({ send: () => Promise.reject(error) })
+    const result = { ...resultFinding(null), notApplied: vi.fn(() => Promise.resolve()) }
+
+    await expect(destinationWrites.send(WRITE, result)).rejects.toThrow(error)
+
+    expect(result.notApplied).toHaveBeenCalledOnce()
+  })
+
+  it.each<[string, Error]>([
+    ['5 uncertain attempts', LOST],
+    ['an error it does not know', new Error('the engine stopped')],
+  ])('does not say so after %s', async (_name, error) => {
+    const { destinationWrites } = destinationParts({ send: () => Promise.reject(error) })
+    const result = { ...resultFinding(null), notApplied: vi.fn(() => Promise.resolve()) }
+
+    await expect(destinationWrites.send(WRITE, result)).rejects.toThrow(error)
+
+    expect(result.notApplied).not.toHaveBeenCalled()
   })
 })
 
