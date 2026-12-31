@@ -5,18 +5,14 @@ import type { FakeAccount, FakeEntry, FakePlaylist } from './fake-account.ts'
 import { FakeDestination } from './fake-destination.ts'
 import { libraryResponse } from './fake-library.ts'
 import { playlistBody } from './fake-playlists.ts'
-import { pageOf, PLAYLISTS_MAXIMUM_LIMIT, refusal } from './fake-responses.ts'
+import {
+  ITEMS_MAXIMUM_LIMIT,
+  pageOf,
+  PLAYLISTS_MAXIMUM_LIMIT,
+  refusal,
+  withSelectedFields,
+} from './fake-responses.ts'
 import { isRemovedEndpoint } from './removed-endpoints.ts'
-import { selectedFields } from './selected-fields.ts'
-
-const ITEMS_MAXIMUM_LIMIT = 100
-
-function withSelectedFields(response: HttpResponse, fields: string | null): HttpResponse {
-  if (fields === null || response.status !== 200) {
-    return response
-  }
-  return { status: response.status, body: selectedFields(response.body, fields) }
-}
 
 function knownEntries(playlists: readonly FakePlaylist[]): ReadonlyMap<string, FakeEntry> {
   const entryByUri = new Map<string, FakeEntry>()
@@ -47,7 +43,7 @@ export class FakeSpotify implements HttpClient {
   }
 
   changeBeforeReadBack(playlistName: string, entriesChange: EntriesChange): void {
-    throw new Error(`not implemented: change of "${playlistName}" to ${entriesChange([]).length}`)
+    this.destination.changeBeforeReadBack(playlistName, entriesChange)
   }
 
   changeDuringReads(playlistName: string, changes: number): void {
@@ -110,7 +106,7 @@ export class FakeSpotify implements HttpClient {
       items === undefined
         ? { status: 200, body: this.sourcePlaylistBody(playlist) }
         : this.responseWithItems(playlist, url)
-    return withSelectedFields(response, url.searchParams.get('fields'))
+    return withSelectedFields(response, url)
   }
 
   private sourcePlaylistBody(playlist: FakePlaylist): unknown {

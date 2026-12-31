@@ -1,10 +1,20 @@
 import type { HttpResponse } from '../spotify/http-client.ts'
+import { selectedFields } from './selected-fields.ts'
 
 export const DEFAULT_LIMIT = 20
 export const PLAYLISTS_MAXIMUM_LIMIT = 50
+export const ITEMS_MAXIMUM_LIMIT = 100
 
 export function refusal(status: number, reason: string): HttpResponse {
   return { status, body: { error: { status, reason } } }
+}
+
+export function withSelectedFields(response: HttpResponse, url: URL): HttpResponse {
+  const fields = url.searchParams.get('fields')
+  if (fields === null || response.status !== 200) {
+    return response
+  }
+  return { status: response.status, body: selectedFields(response.body, fields) }
 }
 
 export function pageOf(values: readonly unknown[], url: URL, maximumLimit: number): HttpResponse {

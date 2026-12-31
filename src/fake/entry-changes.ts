@@ -1,21 +1,49 @@
-import type { FakeEntry } from './fake-account.ts'
+import type { FakeEntry, FakeTrack } from './fake-account.ts'
 
 export type EntriesChange = (entries: readonly FakeEntry[]) => readonly FakeEntry[]
+
+function trackEntryNamed(name: string, trackId: string): FakeEntry {
+  const uri = `spotify:track:${trackId}`
+  const artists = [{ name: 'Someone Else' }]
+  return { is_local: false, item: { type: 'track', uri, name, artists, album: { images: [] } } }
+}
+
+const REPLACEMENT_ENTRY = trackEntryNamed('Replaced by Hand', 'replacement')
+const ADDED_ENTRY = trackEntryNamed('Added by Hand', 'addition')
+
+function regionalText(text: string): string {
+  return text.toUpperCase().replaceAll(' ', '  ')
+}
+
+function regionalTrack(track: FakeTrack): FakeTrack {
+  return {
+    ...track,
+    uri: `${track.uri}-regional`,
+    name: regionalText(track.name),
+    artists: track.artists.map(({ name }) => ({ name: regionalText(name) })),
+  }
+}
 
 export function entriesWithRegionalTracks(
   entries: readonly FakeEntry[],
   trackCount: number,
 ): readonly FakeEntry[] {
-  throw new Error(`not implemented: ${trackCount} regional tracks of ${entries.length}`)
+  const trackIndexes = entries.flatMap(({ item }, index) => (item?.type === 'track' ? [index] : []))
+  const changedIndexes = new Set(trackIndexes.slice(0, trackCount))
+  return entries.map((entry, index) =>
+    entry.item?.type === 'track' && changedIndexes.has(index)
+      ? { ...entry, item: regionalTrack(entry.item) }
+      : entry,
+  )
 }
 
 export function entriesWithReplacement(
   entries: readonly FakeEntry[],
   replacedIndex: number,
 ): readonly FakeEntry[] {
-  throw new Error(`not implemented: replacement of ${replacedIndex} of ${entries.length}`)
+  return entries.with(replacedIndex, REPLACEMENT_ENTRY)
 }
 
 export function entriesWithAddition(entries: readonly FakeEntry[]): readonly FakeEntry[] {
-  throw new Error(`not implemented: addition to ${entries.length}`)
+  return [...entries, ADDED_ENTRY]
 }

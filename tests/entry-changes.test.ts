@@ -34,6 +34,16 @@ describe('entriesWithRegionalTracks', () => {
   })
 })
 
+describe('entriesWithRegionalTracks with a duplicated track', () => {
+  it('changes only the first of its places', () => {
+    const entry = trackEntry('a')
+
+    const changedEntries = entriesWithRegionalTracks([entry, entry], 1)
+
+    expect(itemNames(changedEntries)).toEqual(['A', 'a'])
+  })
+})
+
 describe('entriesWithReplacement', () => {
   it('puts another track in the place of one entry', () => {
     const changedEntries = entriesWithReplacement(['a', 'b', 'c'].map(trackEntry), 1)

@@ -1,14 +1,22 @@
 import type { HttpRequest, HttpResponse } from '../spotify/http-client.ts'
 import { field, listField, textField } from '../spotify/json-fields.ts'
+import type { EntriesChange } from './entry-changes.ts'
 import type { FakeAccount, FakeEntry, FakePlaylist } from './fake-account.ts'
 import { playlistBody, playlistVersion } from './fake-playlists.ts'
-import { pageOf, PLAYLISTS_MAXIMUM_LIMIT, refusal } from './fake-responses.ts'
+import {
+  ITEMS_MAXIMUM_LIMIT,
+  pageOf,
+  PLAYLISTS_MAXIMUM_LIMIT,
+  refusal,
+  withSelectedFields,
+} from './fake-responses.ts'
 
 const ADDED_ITEMS_MAXIMUM_LIMIT = 100
 
 export class FakeDestination {
   private readonly account: FakeAccount
   private readonly knownEntries: ReadonlyMap<string, FakeEntry>
+  private readonly pendingChanges = new Map<string, readonly EntriesChange[]>()
   private currentPlaylists: readonly FakePlaylist[]
 
   constructor(account: FakeAccount, knownEntries: ReadonlyMap<string, FakeEntry>) {
@@ -21,15 +29,23 @@ export class FakeDestination {
     return this.currentPlaylists
   }
 
+  changeBeforeReadBack(playlistName: string, entriesChange: EntriesChange): void {
+    const earlierChanges = this.pendingChanges.get(playlistName) ?? []
+    this.pendingChanges.set(playlistName, [...earlierChanges, entriesChange])
+  }
+
   response({ method, body }: HttpRequest, path: string, url: URL): HttpResponse {
     if (path === '/me/playlists') {
       return method === 'POST' ? this.creationResponse(body) : this.playlistsResponse(url)
     }
     const [, playlistId] = /^\/playlists\/([^/]+)\/items$/.exec(path) ?? []
     const playlist = this.currentPlaylists.find(({ id }) => id === playlistId)
-    return playlist === undefined || method !== 'POST'
-      ? refusal(404, 'not-found')
-      : this.additionResponse(playlist, listField(body, 'uris'))
+    if (playlist === undefined) {
+      return refusal(404, 'not-found')
+    }
+    return method === 'POST'
+      ? this.additionResponse(playlist, listField(body, 'uris'))
+      : this.itemsResponse(playlist, url)
   }
 
   private playlistsResponse(url: URL): HttpResponse {
@@ -64,11 +80,22 @@ export class FakeDestination {
     if (addedEntries.length < uris.length) {
       return refusal(400, 'unknown-item')
     }
-    const changedPlaylist = { ...playlist, entries: [...playlist.entries, ...addedEntries] }
+    const entries = [...playlist.entries, ...addedEntries]
+    this.replaceEntries(playlist, entries)
+    return { status: 201, body: { snapshot_id: playlistVersion(playlist.id, entries.length) } }
+  }
+
+  private itemsResponse(playlist: FakePlaylist, url: URL): HttpResponse {
+    const pendingChanges = this.pendingChanges.get(playlist.name) ?? []
+    this.pendingChanges.delete(playlist.name)
+    const entries = pendingChanges.reduce((current, change) => change(current), playlist.entries)
+    this.replaceEntries(playlist, entries)
+    return withSelectedFields(pageOf(entries, url, ITEMS_MAXIMUM_LIMIT), url)
+  }
+
+  private replaceEntries(playlist: FakePlaylist, entries: readonly FakeEntry[]): void {
     this.currentPlaylists = this.currentPlaylists.map((current) =>
-      current === playlist ? changedPlaylist : current,
+      current === playlist ? { ...playlist, entries } : current,
     )
-    const version = playlistVersion(playlist.id, changedPlaylist.entries.length)
-    return { status: 201, body: { snapshot_id: version } }
   }
 }
