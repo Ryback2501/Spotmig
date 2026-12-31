@@ -91,6 +91,19 @@ save, `add:"<playlist>":<n>` for the n-th add to that playlist, or `retry:<n>` f
 - `--times <n>` repeats a rate limit or an injected error, and `--gap <ms>` changes the time between requests,
   100 ms by default.
 
+`--progress`, in the same three commands, prints a line each time the progress or the state of the job changes.
+
+The progress of a migration counts entries: the job line adds up its steps, and each playlist and library
+category is a step. An entry counts as migrated once its write is confirmed, and the skipped ones count when
+their step is done. If a later check does not find an entry, it moves from migrated to failed, so the percentage
+stays the same. The figures are stored with the job, and a step never shows fewer processed entries than before:
+a fresh copy of an edited playlist only counts again when it passes what the first copy had. The percentage is
+rounded down, so 100% means that everything was processed; a job with nothing to do is at 100% from the start.
+Playlists that kept changing while they were read are not copied, so they are not counted.
+
+The snapshot has its own progress, in lines that start with `Snapshot:`. It counts the owned playlists and the
+library categories that were read.
+
 A request is sent at most 5 times. Reads are sent again after a rate limit, a network error or a `5xx`. A write
 is simply sent again only after a rate limit, because in the other cases Spotify may already have applied it;
 what the engine does then depends on the write, as described below. When a request cannot go on, the job pauses
