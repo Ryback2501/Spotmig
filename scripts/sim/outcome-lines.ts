@@ -9,6 +9,7 @@ function pauseText(pause: JobPause): string {
     case 'paused-connection':
       return ''
     case 'paused-forbidden':
+    case 'sign-in-needed':
       return ` (${pause.role})`
     case 'paused-error':
       return ` (${pause.status})`

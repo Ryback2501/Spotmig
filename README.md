@@ -59,6 +59,8 @@ it needs no account. Its commands:
   `--not-in-destination <podcasts|episodes|audiobooks>:<n>` leaves the first items of that category unsaved,
   as Spotify does with what is not available in the account's country.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
+- `refresh-race` asks twice at the same moment for an expired access token, and shows that only one refresh
+  is sent.
 
 `snapshot`, `plan` and `migrate` can also be told that a request fails. `<selector>` is the number of the
 request in the log, or `create:<n>`, `add:<n>` or `save:<n>` for the n-th playlist creation, add or library
@@ -73,6 +75,19 @@ save:
 A request is sent at most 5 times. Reads are sent again after a rate limit, a network error or a `5xx`; writes
 only after a rate limit, because in the other cases Spotify may already have applied them. When a request
 cannot go on, the job pauses and the last line says why, for example `State: paused-connection`.
+
+An access token lasts one hour. The engine refreshes it when it expires, or when Spotify refuses it with a
+`401`; then it sends the request once more, which does not count toward the 5 times. With `--log-requests`, a
+line such as `refresh  200 ms  SOURCE, refresh token 1  200` shows each refresh, never the token itself. When a
+token cannot be refreshed, the job pauses with `State: sign-in-needed` and the account's role. The same three
+commands have options for this:
+
+- `--expire-at <selector>[,<selector>…]` makes Spotify refuse the token of those requests, and `--rotate` makes
+  every refresh return a new refresh token, so that the old one stops working.
+- `--invalid-grant <source|destination>` refuses that account's tokens from its first request after `/me`, so
+  that it has to sign in again.
+- `--refresh-error <status|network>:<n>` makes the first `n` refreshes fail.
+- `--dump-tokens` prints which tokens each account has at the end, never their values.
 
 The code has no comments: names, types and small functions explain it, and any other reasoning goes in
 this file. `npm run lint` fails on a comment in any `.ts`, `.js`, `.mjs`, `.cjs`, `.json`, `.css` or

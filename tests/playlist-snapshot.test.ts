@@ -9,9 +9,10 @@ import { SourceClient } from '../src/spotify/source-client.ts'
 import { MemorySnapshotStorage } from '../src/storage/memory-snapshot-storage.ts'
 import { playlistOf, sourceWith, trackEntry } from './small-source.ts'
 import { StoppingHttpClient } from './stopping-http-client.ts'
+import { withToken } from './with-token.ts'
 
 function snapshotOver(httpClient: HttpClient, storage: MemorySnapshotStorage): PlaylistSnapshot {
-  return new PlaylistSnapshot(new SourceClient(httpClient, 'source-token'), storage)
+  return new PlaylistSnapshot(new SourceClient(withToken(httpClient, 'source-token')), storage)
 }
 
 async function playlistsOf(source: FakeAccount): Promise<readonly SnapshotPlaylist[]> {

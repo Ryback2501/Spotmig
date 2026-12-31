@@ -1,30 +1,31 @@
 import { demoAccount } from '../../src/fake/demo-account.ts'
 import { FakeSpotify } from '../../src/fake/fake-spotify.ts'
-import type { JobStorage } from '../../src/engine/job-storage.ts'
+import { FakeTokenEndpoint } from '../../src/fake/fake-token-endpoint.ts'
+import { FakeTokens } from '../../src/fake/fake-tokens.ts'
+import { TokenCheckingHttpClient } from '../../src/fake/token-checking-http-client.ts'
 import type { Clock } from '../../src/spotify/clock.ts'
+import type { FormClient } from '../../src/spotify/form-client.ts'
 import type { HttpClient } from '../../src/spotify/http-client.ts'
 import { PacedHttpClient } from '../../src/spotify/paced-http-client.ts'
-import { RetryingHttpClient } from '../../src/spotify/retrying-http-client.ts'
-import { StoredWait } from '../../src/spotify/stored-wait.ts'
-import type { ErrorOptions } from './error-options.ts'
+import { ExpiringHttpClient } from './expiring-http-client.ts'
+import { FailingFormClient } from './failing-form-client.ts'
 import { FailingHttpClient } from './failing-http-client.ts'
+import { LoggingFormClient } from './logging-form-client.ts'
 import { LoggingHttpClient } from './logging-http-client.ts'
 import type { ReadingOptions } from './reading-options.ts'
-import { seededRandom } from './seeded-random.ts'
+import { RefusingHttpClient } from './refusing-http-client.ts'
+import type { RunOptions } from './run-options.ts'
 import { SimulatedClock } from './simulated-clock.ts'
+import type { TokenOptions } from './token-options.ts'
 
 export type Print = (line: string) => void
 
 export interface SimulatedSpotify {
   readonly fakeSpotify: FakeSpotify
+  readonly fakeTokens: FakeTokens
   readonly httpClient: HttpClient
+  readonly formClient: FormClient
   readonly clock: Clock
-}
-
-export interface SimulatedRun {
-  readonly spotify: SimulatedSpotify
-  readonly jobStorage: JobStorage
-  readonly print: Print
 }
 
 function demoSpotify(options: ReadingOptions): FakeSpotify {
@@ -39,32 +40,50 @@ function demoSpotify(options: ReadingOptions): FakeSpotify {
   return fakeSpotify
 }
 
-export function simulatedSpotify(
-  options: ReadingOptions,
-  { injectedError, gapMilliseconds }: ErrorOptions,
-  print: Print,
-): SimulatedSpotify {
-  const clock = new SimulatedClock()
-  const fakeSpotify = demoSpotify(options)
-  const answeringHttpClient =
-    injectedError === undefined ? fakeSpotify : new FailingHttpClient(fakeSpotify, injectedError)
-  const httpClient = options.logsRequests
-    ? new LoggingHttpClient(answeringHttpClient, clock, print)
-    : answeringHttpClient
-  return {
-    fakeSpotify,
-    httpClient: new PacedHttpClient(httpClient, clock, gapMilliseconds),
-    clock,
-  }
+function answeringHttpClient(
+  fakeSpotify: FakeSpotify,
+  fakeTokens: FakeTokens,
+  { errorOptions, tokenOptions }: RunOptions,
+): HttpClient {
+  const { injectedError } = errorOptions
+  const { expirySelectors, refusedRole } = tokenOptions
+  const checkingHttpClient = new TokenCheckingHttpClient(fakeSpotify, fakeTokens)
+  const failingHttpClient =
+    injectedError === undefined
+      ? checkingHttpClient
+      : new FailingHttpClient(checkingHttpClient, injectedError)
+  const expiringHttpClient = new ExpiringHttpClient(failingHttpClient, fakeTokens, expirySelectors)
+  return refusedRole === undefined
+    ? expiringHttpClient
+    : new RefusingHttpClient(expiringHttpClient, fakeTokens, refusedRole)
 }
 
-export function engineHttpClient(
-  { spotify, jobStorage }: SimulatedRun,
-  waitClock = spotify.clock,
-): HttpClient {
-  return new RetryingHttpClient(
-    spotify.httpClient,
-    new StoredWait(waitClock, jobStorage),
-    seededRandom(),
-  )
+function answeringFormClient(fakeTokens: FakeTokens, { refreshError }: TokenOptions): FormClient {
+  const tokenEndpoint = new FakeTokenEndpoint(fakeTokens)
+  return refreshError === undefined
+    ? tokenEndpoint
+    : new FailingFormClient(tokenEndpoint, refreshError)
+}
+
+export function simulatedSpotify(options: RunOptions, print: Print): SimulatedSpotify {
+  const { readingOptions, errorOptions, tokenOptions } = options
+  const clock = new SimulatedClock()
+  const fakeSpotify = demoSpotify(readingOptions)
+  const fakeTokens = new FakeTokens(clock, tokenOptions.refreshTokenUse)
+  const httpClient = answeringHttpClient(fakeSpotify, fakeTokens, options)
+  const formClient = answeringFormClient(fakeTokens, tokenOptions)
+  const { logsRequests } = readingOptions
+  return {
+    fakeSpotify,
+    fakeTokens,
+    httpClient: new PacedHttpClient(
+      logsRequests ? new LoggingHttpClient(httpClient, clock, print) : httpClient,
+      clock,
+      errorOptions.gapMilliseconds,
+    ),
+    formClient: logsRequests
+      ? new LoggingFormClient(formClient, { fakeTokens, clock, print })
+      : formClient,
+    clock,
+  }
 }

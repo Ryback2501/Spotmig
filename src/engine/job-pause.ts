@@ -1,6 +1,9 @@
-import { NetworkError } from '../spotify/http-client.ts'
+import { type HttpResponse, NetworkError } from '../spotify/http-client.ts'
 import { retryAfterMilliseconds, saysQuotaExhausted, saysRateLimit } from '../spotify/rate-limit.ts'
+import type { RequestOutcome } from '../spotify/request-retries.ts'
+import { SignInNeededError } from '../spotify/signed-in-account.ts'
 import { type Role, SpotifyRequestError } from '../spotify/spotify-request.ts'
+import { TokenRefreshError } from '../spotify/token-refresh.ts'
 
 export type JobPause =
   | {
@@ -8,24 +11,40 @@ export type JobPause =
       readonly notBefore: number | null
     }
   | { readonly state: 'paused-connection' }
-  | { readonly state: 'paused-forbidden'; readonly role: Role }
+  | { readonly state: 'paused-forbidden' | 'sign-in-needed'; readonly role: Role }
   | { readonly state: 'paused-error'; readonly status: number }
 
-function refusalPause({ response, role, status }: SpotifyRequestError, now: number): JobPause {
-  if (saysRateLimit(response)) {
-    const state = saysQuotaExhausted(response) ? 'quota-exhausted' : 'paused-rate-limit'
-    const requestedWait = retryAfterMilliseconds(response)
-    return { state, notBefore: requestedWait === null ? null : now + requestedWait }
+function rateLimitPause(response: HttpResponse, now: number): JobPause {
+  const state = saysQuotaExhausted(response) ? 'quota-exhausted' : 'paused-rate-limit'
+  const requestedWait = retryAfterMilliseconds(response)
+  return { state, notBefore: requestedWait === null ? null : now + requestedWait }
+}
+
+function outcomePause(outcome: RequestOutcome, now: number): JobPause {
+  if (outcome instanceof NetworkError || outcome.status >= 500) {
+    return { state: 'paused-connection' }
   }
-  if (status === 403) {
-    return { state: 'paused-forbidden', role }
+  return saysRateLimit(outcome)
+    ? rateLimitPause(outcome, now)
+    : { state: 'paused-error', status: outcome.status }
+}
+
+function requestPause({ response, role, status }: SpotifyRequestError, now: number): JobPause {
+  if (status === 401) {
+    return { state: 'sign-in-needed', role }
   }
-  return status >= 500 ? { state: 'paused-connection' } : { state: 'paused-error', status }
+  return status === 403 ? { state: 'paused-forbidden', role } : outcomePause(response, now)
 }
 
 export function jobPause(error: unknown, now: number): JobPause | null {
-  if (error instanceof NetworkError) {
-    return { state: 'paused-connection' }
+  if (error instanceof SignInNeededError) {
+    return { state: 'sign-in-needed', role: error.role }
   }
-  return error instanceof SpotifyRequestError ? refusalPause(error, now) : null
+  if (error instanceof SpotifyRequestError) {
+    return requestPause(error, now)
+  }
+  if (error instanceof TokenRefreshError) {
+    return outcomePause(error.outcome, now)
+  }
+  return error instanceof NetworkError ? outcomePause(error, now) : null
 }

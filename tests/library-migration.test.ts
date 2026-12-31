@@ -9,6 +9,7 @@ import { DestinationClient } from '../src/spotify/destination-client.ts'
 import type { HttpClient, HttpRequest, HttpResponse } from '../src/spotify/http-client.ts'
 import { MemoryMigrationStorage } from '../src/storage/memory-migration-storage.ts'
 import { categoryOf, unavailableEntry } from './small-snapshot.ts'
+import { withToken } from './with-token.ts'
 
 interface SentRequest {
   readonly target: string
@@ -62,7 +63,7 @@ function preparedMigration(unsavedUris: readonly string[] = []) {
   const clock = new SimulatedClock()
   const httpClient = new LibraryHttpClient(clock, unsavedUris)
   const migrationStorage = new MemoryMigrationStorage()
-  const destinationClient = new DestinationClient(httpClient, 'destination-token')
+  const destinationClient = new DestinationClient(withToken(httpClient, 'destination-token'))
   const migration = new LibraryMigration(destinationClient, migrationStorage, clock)
   return { httpClient, migrationStorage, migration }
 }
@@ -124,7 +125,7 @@ describe('LibraryMigration saves', () => {
       send: () => Promise.resolve({ status: 500, body: {} }),
     }
     const migration = new LibraryMigration(
-      new DestinationClient(refusingHttpClient, 'destination-token'),
+      new DestinationClient(withToken(refusingHttpClient, 'destination-token')),
       migrationStorage,
       new SimulatedClock(),
     )
@@ -216,7 +217,7 @@ describe('LibraryMigration checks', () => {
     const migrationStorage = new MemoryMigrationStorage()
     const httpClient: HttpClient = { send: () => Promise.resolve({ status: 200, body }) }
     const migration = new LibraryMigration(
-      new DestinationClient(httpClient, 'destination-token'),
+      new DestinationClient(withToken(httpClient, 'destination-token')),
       migrationStorage,
       new SimulatedClock(),
     )

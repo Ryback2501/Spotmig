@@ -1,0 +1,33 @@
+import type { JobStorage } from '../../src/engine/job-storage.ts'
+import { demoAccount } from '../../src/fake/demo-account.ts'
+import { demoDestination } from '../../src/fake/demo-destination.ts'
+import type { Role } from '../../src/spotify/spotify-request.ts'
+import type { TokenStorage } from '../../src/spotify/token-storage.ts'
+import { MemoryJobStorage } from '../../src/storage/memory-job-storage.ts'
+import { MemoryTokenStorage } from '../../src/storage/memory-token-storage.ts'
+import type { RunOptions } from './run-options.ts'
+import { type Print, type SimulatedSpotify, simulatedSpotify } from './simulated-spotify.ts'
+
+export interface SimulatedRun {
+  readonly spotify: SimulatedSpotify
+  readonly jobStorage: JobStorage
+  readonly tokenStorageByRole: Readonly<Record<Role, TokenStorage>>
+  readonly printsTokens: boolean
+  readonly print: Print
+}
+
+export function simulatedRun(options: RunOptions, print: Print): SimulatedRun {
+  const spotify = simulatedSpotify(options, print)
+  const signInAccount = (role: Role, accessToken: string): TokenStorage =>
+    new MemoryTokenStorage(role, spotify.fakeTokens.signIn(role, accessToken))
+  return {
+    spotify,
+    jobStorage: new MemoryJobStorage(),
+    tokenStorageByRole: {
+      SOURCE: signInAccount('SOURCE', demoAccount().accessToken),
+      DESTINATION: signInAccount('DESTINATION', demoDestination().accessToken),
+    },
+    printsTokens: options.tokenOptions.printsTokens,
+    print,
+  }
+}

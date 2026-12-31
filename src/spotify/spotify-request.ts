@@ -1,4 +1,4 @@
-import type { HttpClient, HttpMethod, HttpResponse } from './http-client.ts'
+import type { AccountHttpClient, HttpMethod, HttpResponse } from './http-client.ts'
 
 export const API_URL = 'https://api.spotify.com/v1'
 
@@ -27,17 +27,16 @@ export class SpotifyRequestError extends Error {
 
 export interface AccountAccess {
   readonly role: Role
-  readonly httpClient: HttpClient
-  readonly accessToken: string
+  readonly httpClient: AccountHttpClient
 }
 
 export async function sendSpotifyRequest(
-  { role, httpClient, accessToken }: AccountAccess,
+  { role, httpClient }: AccountAccess,
   { method, path, query = {}, body }: SpotifyRequest,
 ): Promise<unknown> {
   const url = new URL(`${API_URL}${path}`)
   url.search = new URLSearchParams(query).toString()
-  const request = { method, url: url.href, accessToken }
+  const request = { method, url: url.href }
   const response = await httpClient.send(body === undefined ? request : { ...request, body })
   if (response.status < 200 || response.status > 299) {
     const message = `${method} ${path} failed with status ${response.status}`

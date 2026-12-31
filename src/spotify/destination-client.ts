@@ -1,11 +1,11 @@
-import type { HttpClient } from './http-client.ts'
+import type { AccountHttpClient } from './http-client.ts'
 import { type AccountAccess, sendSpotifyRequest, type SpotifyRequest } from './spotify-request.ts'
 
 export class DestinationClient {
   private readonly accountAccess: AccountAccess
 
-  constructor(httpClient: HttpClient, accessToken: string) {
-    this.accountAccess = { role: 'DESTINATION', httpClient, accessToken }
+  constructor(httpClient: AccountHttpClient) {
+    this.accountAccess = { role: 'DESTINATION', httpClient }
   }
 
   send(request: SpotifyRequest): Promise<unknown> {

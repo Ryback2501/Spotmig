@@ -5,45 +5,20 @@ import { join } from 'node:path'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { simulationReport } from '../scripts/sim/simulation.ts'
 import { FakeSpotify } from '../src/fake/fake-spotify.ts'
+import {
+  linesOf,
+  type LoggedRequest,
+  loggedRequests,
+  printedLines,
+  sentTimes,
+} from './printed-lines.ts'
 
 const SNAPSHOT_REQUEST_COUNT = 19
-
-interface LoggedRequest {
-  readonly number: number
-  readonly sentAt: number
-  readonly target: string
-  readonly outcome: string
-}
 
 afterEach(() => {
   vi.restoreAllMocks()
 })
-
-async function linesOf(...commandLine: readonly string[]): Promise<readonly string[]> {
-  return (await simulationReport(commandLine)).split('\n')
-}
-
-function loggedRequests(lines: readonly string[]): readonly LoggedRequest[] {
-  return lines
-    .filter((line) => line.startsWith('#'))
-    .map((line) => {
-      const [, number, sentAt, target = '', outcome = ''] =
-        /^#(\d+) {2}(\d+) ms {2}(\S+ [^?\s]+).* {2}(\d{3}|network error)$/.exec(line) ?? []
-      return { number: Number(number), sentAt: Number(sentAt), target, outcome }
-    })
-}
-
-function printedLines(lines: readonly string[]): readonly string[] {
-  return lines.filter((line) => !line.startsWith('#'))
-}
-
-function sentTimes(lines: readonly string[], requestNumber: number): readonly number[] {
-  return loggedRequests(lines)
-    .filter(({ number }) => number === requestNumber)
-    .map(({ sentAt }) => sentAt)
-}
 
 function gapsBetween(times: readonly number[]): readonly number[] {
   return times.slice(1).map((time, index) => time - (times[index] ?? NaN))
@@ -215,7 +190,6 @@ describe('sim snapshot --inject', () => {
   it.each([
     ['403:1', 1, 'State: paused-forbidden (SOURCE)'],
     ['400:4', 4, 'State: paused-error (400)'],
-    ['401:2', 2, 'State: paused-error (401)'],
   ])('pauses at once with %s', async (error, requestCount, state) => {
     const lines = await linesOf('snapshot', '--inject', error, '--log-requests')
 

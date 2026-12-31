@@ -5,23 +5,20 @@ import { migrationPlan } from '../../src/engine/migration-plan.ts'
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
 import type { SourceSnapshot } from '../../src/engine/source-snapshot.ts'
 import type { FakeSpotify } from '../../src/fake/fake-spotify.ts'
-import { MemoryJobStorage } from '../../src/storage/memory-job-storage.ts'
 import { CHANGE_OPTIONS, type ChangeValues, destinationChanges } from './destination-changes.ts'
-import { ERROR_OPTIONS, type ErrorOptions, errorOptions } from './error-options.ts'
 import { LIBRARY_OPTIONS, likedOrderFrom, unsavedUrisFrom } from './library-options.ts'
 import { destinationLines, libraryLines, type MigrationJob } from './migrate-report.ts'
 import { runJobs } from './migration-jobs.ts'
-import { outcomeLines } from './outcome-lines.ts'
-import { READING_OPTIONS, type ReadingOptions, readingOptions } from './reading-options.ts'
+import { closingLines } from './closing-lines.ts'
+import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
 import { selectionFrom } from './selection-option.ts'
 import { SimulatedSnapshot } from './simulated-snapshot.ts'
-import { type Print, type SimulatedRun, simulatedSpotify } from './simulated-spotify.ts'
+import { type SimulatedRun, simulatedRun } from './simulated-run.ts'
 
 const SHOWN_LIBRARY = 'library'
 
 interface MigrateOptions {
-  readonly readingOptions: ReadingOptions
-  readonly errorOptions: ErrorOptions
+  readonly runOptions: RunOptions
   readonly selections: readonly string[]
   readonly likedOrder: LikedOrder
   readonly changeValues: ChangeValues
@@ -33,8 +30,7 @@ function migrateOptions(commandLine: readonly string[]): MigrateOptions {
   const { values } = parseArgs({
     args: [...commandLine],
     options: {
-      ...READING_OPTIONS,
-      ...ERROR_OPTIONS,
+      ...RUN_OPTIONS,
       ...CHANGE_OPTIONS,
       ...LIBRARY_OPTIONS,
       select: { type: 'string', default: 'all' },
@@ -44,8 +40,7 @@ function migrateOptions(commandLine: readonly string[]): MigrateOptions {
   })
   const { select, 'then-select': laterSelect } = values
   return {
-    readingOptions: readingOptions(values),
-    errorOptions: errorOptions(values),
+    runOptions: runOptions(values),
     selections: laterSelect === undefined ? [select] : [select, laterSelect],
     likedOrder: likedOrderFrom(values['liked-order']),
     changeValues: values,
@@ -90,16 +85,16 @@ function canShow(shownName: string, fakeSpotify: FakeSpotify): boolean {
 async function migrate(
   snapshot: SourceSnapshot,
   options: MigrateOptions,
-  simulatedRun: SimulatedRun,
+  run: SimulatedRun,
 ): Promise<JobOutcome> {
   const { selections, likedOrder, shownName } = options
-  const { spotify, print } = simulatedRun
+  const { spotify, print } = run
   const { fakeSpotify } = spotify
   const jobs = selections.map((text) =>
     migrationPlan(snapshot, selectionFrom(text, snapshot.playlists)),
   )
   prepareDestination(fakeSpotify, jobs, options)
-  const outcome = await runJobs({ jobs, likedOrder }, simulatedRun)
+  const outcome = await runJobs({ jobs, likedOrder }, run)
   const isFinished = outcome.status === 'finished'
   if (shownName !== undefined && (isFinished || canShow(shownName, fakeSpotify))) {
     shownLines(shownName, fakeSpotify, snapshot).forEach(print)
@@ -110,14 +105,12 @@ async function migrate(
 export async function migrateReport(commandLine: readonly string[]): Promise<string> {
   const options = migrateOptions(commandLine)
   const lines: string[] = []
-  const print: Print = (line) => lines.push(line)
-  const spotify = simulatedSpotify(options.readingOptions, options.errorOptions, print)
-  const simulatedRun = { spotify, jobStorage: new MemoryJobStorage(), print }
-  const simulatedSnapshot = new SimulatedSnapshot(simulatedRun)
+  const run = simulatedRun(options.runOptions, (line) => lines.push(line))
+  const simulatedSnapshot = new SimulatedSnapshot(run)
   const snapshotOutcome = await simulatedSnapshot.take()
   const outcome =
     snapshotOutcome.status === 'finished'
-      ? await migrate(await simulatedSnapshot.result(), options, simulatedRun)
+      ? await migrate(await simulatedSnapshot.result(), options, run)
       : snapshotOutcome
-  return [...lines, ...outcomeLines(outcome)].join('\n')
+  return [...lines, ...(await closingLines(outcome, run))].join('\n')
 }

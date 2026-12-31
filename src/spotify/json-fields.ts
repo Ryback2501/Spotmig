@@ -13,6 +13,14 @@ export function textField(value: unknown, name: string): string {
   return text
 }
 
+export function numberField(value: unknown, name: string): number {
+  const number = field(value, name)
+  if (typeof number !== 'number') {
+    throw new Error(`Spotify's response has no number in "${name}"`)
+  }
+  return number
+}
+
 export function listField(value: unknown, name: string): readonly unknown[] {
   const list = field(value, name)
   if (!Array.isArray(list)) {

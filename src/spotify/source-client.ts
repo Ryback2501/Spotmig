@@ -1,4 +1,4 @@
-import type { HttpClient } from './http-client.ts'
+import type { AccountHttpClient } from './http-client.ts'
 import { type AccountAccess, sendSpotifyRequest, type SpotifyRequest } from './spotify-request.ts'
 
 export class SourceWriteError extends Error {
@@ -8,8 +8,8 @@ export class SourceWriteError extends Error {
 export class SourceClient {
   private readonly accountAccess: AccountAccess
 
-  constructor(httpClient: HttpClient, accessToken: string) {
-    this.accountAccess = { role: 'SOURCE', httpClient, accessToken }
+  constructor(httpClient: AccountHttpClient) {
+    this.accountAccess = { role: 'SOURCE', httpClient }
   }
 
   async send(request: SpotifyRequest): Promise<unknown> {

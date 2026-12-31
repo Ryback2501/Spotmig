@@ -12,7 +12,7 @@ export const READING_OPTIONS = {
   unavailable: { type: 'string' },
 } as const
 
-interface ReadingValues {
+export interface ReadingValues {
   readonly 'log-requests': boolean
   readonly 'change-during-read'?: string | undefined
   readonly changes: string

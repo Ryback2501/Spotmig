@@ -1,4 +1,4 @@
-import type { HttpRequest, HttpResponse } from '../../src/spotify/http-client.ts'
+import type { AccountRequest, HttpRequest, HttpResponse } from '../../src/spotify/http-client.ts'
 
 const WRITE_TARGETS = {
   create: /^POST \/v1\/me\/playlists$/,
@@ -17,8 +17,12 @@ function isKind(kind: RequestSelector['kind'], { method, url }: HttpRequest): bo
   return kind === 'any' || WRITE_TARGETS[kind].test(`${method} ${new URL(url).pathname}`)
 }
 
+function withoutToken({ method, url, body }: HttpRequest): AccountRequest {
+  return { method, url, body }
+}
+
 function isSameRequest(one: HttpRequest, other: HttpRequest): boolean {
-  return JSON.stringify(one) === JSON.stringify(other)
+  return JSON.stringify(withoutToken(one)) === JSON.stringify(withoutToken(other))
 }
 
 export class RequestCounter {

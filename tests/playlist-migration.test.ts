@@ -13,6 +13,7 @@ import { MemoryMigrationStorage } from '../src/storage/memory-migration-storage.
 import { MemorySnapshotStorage } from '../src/storage/memory-snapshot-storage.ts'
 import { playlistNamed } from './small-snapshot.ts'
 import { playlistOf, sourceWith, trackEntry } from './small-source.ts'
+import { withToken } from './with-token.ts'
 
 const NULL_ENTRY: FakeEntry = { is_local: false, item: null }
 const CHANGING_PLAYLIST: SnapshotPlaylist = {
@@ -62,11 +63,14 @@ async function preparedMigration(
   const source = sourceWith(...sourcePlaylists)
   const fakeSpotify = new FakeSpotify(source, destination)
   const snapshotStorage = new MemorySnapshotStorage()
-  await takeSourceSnapshot(new SourceClient(fakeSpotify, source.accessToken), snapshotStorage)
+  await takeSourceSnapshot(
+    new SourceClient(withToken(fakeSpotify, source.accessToken)),
+    snapshotStorage,
+  )
   const { playlists } = await sourceSnapshot(snapshotStorage)
   const httpClient = new RecordingHttpClient(fakeSpotify)
   const migrationStorage = new MemoryMigrationStorage()
-  const destinationClient = new DestinationClient(httpClient, destination.accessToken)
+  const destinationClient = new DestinationClient(withToken(httpClient, destination.accessToken))
   const migration = new PlaylistMigration(destinationClient, migrationStorage)
   return { playlists, fakeSpotify, httpClient, migrationStorage, migration }
 }
@@ -224,7 +228,7 @@ describe('PlaylistMigration storage', () => {
           : fakeSpotify.send(request),
     }
     const migration = new PlaylistMigration(
-      new DestinationClient(refusingHttpClient, destination.accessToken),
+      new DestinationClient(withToken(refusingHttpClient, destination.accessToken)),
       migrationStorage,
     )
 
@@ -243,7 +247,7 @@ describe('PlaylistMigration storage', () => {
           : fakeSpotify.send(request),
     }
     const migration = new PlaylistMigration(
-      new DestinationClient(refusingHttpClient, demoDestination().accessToken),
+      new DestinationClient(withToken(refusingHttpClient, demoDestination().accessToken)),
       migrationStorage,
     )
 
@@ -344,7 +348,7 @@ describe('PlaylistMigration verification', () => {
           : fakeSpotify.send(request),
     }
     const migration = new PlaylistMigration(
-      new DestinationClient(refusingHttpClient, demoDestination().accessToken),
+      new DestinationClient(withToken(refusingHttpClient, demoDestination().accessToken)),
       migrationStorage,
     )
 

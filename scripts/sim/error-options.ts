@@ -1,6 +1,9 @@
-import { type HttpResponse, NetworkError } from '../../src/spotify/http-client.ts'
+import type { HttpResponse } from '../../src/spotify/http-client.ts'
+import type { RequestOutcome } from '../../src/spotify/request-retries.ts'
+import { chosenError } from './chosen-error.ts'
 import { wholeNumber } from './reading-options.ts'
 import type { RequestSelector } from './request-counter.ts'
+import { requestSelector, selectorFrom } from './request-selector.ts'
 
 const DEFAULT_GAP_MILLISECONDS = 100
 const ERROR_OPTION_NAMES = ['rate-limit-at', 'quota-at', 'inject'] as const
@@ -14,34 +17,17 @@ export const ERROR_OPTIONS = {
   gap: { type: 'string' },
 } as const
 
-type ErrorValues = Readonly<Partial<Record<keyof typeof ERROR_OPTIONS, string | undefined>>>
+export type ErrorValues = Readonly<Partial<Record<keyof typeof ERROR_OPTIONS, string | undefined>>>
 
 export interface InjectedError {
   readonly selector: RequestSelector
-  readonly outcome: HttpResponse | NetworkError
+  readonly outcome: RequestOutcome
   readonly times: number
 }
 
 export interface ErrorOptions {
   readonly injectedError: InjectedError | undefined
   readonly gapMilliseconds: number
-}
-
-function requestSelector(text: string): RequestSelector | null {
-  const [, kind, digits] = /^(?:(create|add|save):)?([1-9]\d*)$/.exec(text) ?? []
-  if (digits === undefined) {
-    return null
-  }
-  const isWriteKind = kind === 'create' || kind === 'add' || kind === 'save'
-  return { kind: isWriteKind ? kind : 'any', number: Number(digits) }
-}
-
-function selectorFrom(text: string, optionName: string): RequestSelector {
-  const selector = requestSelector(text)
-  if (selector === null) {
-    throw new Error(`${optionName} needs N, create:N, add:N or save:N, not "${text}"`)
-  }
-  return selector
 }
 
 function tooManyRequests(reason: object, retryAfter: string | undefined): HttpResponse {
@@ -52,17 +38,13 @@ function tooManyRequests(reason: object, retryAfter: string | undefined): HttpRe
   return { ...response, retryAfter: String(wholeNumber(retryAfter, '--retry-after', 0)) }
 }
 
-function chosenError(text: string, times: number): InjectedError {
-  const [, error = '', selectorText = ''] = /^(network|[45]\d\d):(.+)$/.exec(text) ?? []
-  const selector = requestSelector(selectorText)
-  if (selector === null || error === '429') {
+function errorAtRequest(text: string, times: number): InjectedError {
+  const { outcome, suffixText = '' } = chosenError(text) ?? {}
+  const selector = requestSelector(suffixText)
+  if (outcome === undefined || selector === null) {
     const expected = '<network|400 to 599, except 429>:<N|create:N|add:N|save:N>'
     throw new Error(`--inject needs ${expected}, not "${text}"`)
   }
-  const outcome =
-    error === 'network'
-      ? new NetworkError('the simulated network is down')
-      : { status: Number(error), body: { error: { status: Number(error) } } }
   return { selector, outcome, times }
 }
 
@@ -91,7 +73,7 @@ function injectedError(values: ErrorValues): InjectedError | undefined {
     const reason = { reason: 'QUOTA_EXCEEDED' }
     return { selector, outcome: tooManyRequests(reason, values['retry-after']), times }
   }
-  return inject === undefined ? undefined : chosenError(inject, times)
+  return inject === undefined ? undefined : errorAtRequest(inject, times)
 }
 
 export function errorOptions(values: ErrorValues): ErrorOptions {

@@ -13,6 +13,7 @@ import { SourceClient } from '../src/spotify/source-client.ts'
 import { MemorySnapshotStorage } from '../src/storage/memory-snapshot-storage.ts'
 import { playlistOf, sourceWith, sourceWithLibrary } from './small-source.ts'
 import { StoppingHttpClient } from './stopping-http-client.ts'
+import { withToken } from './with-token.ts'
 
 const IMAGES = [
   { url: 'large', width: 640 },
@@ -25,7 +26,7 @@ async function snapshotFrom(
   { accessToken }: FakeAccount,
 ): Promise<SourceSnapshot> {
   const snapshotStorage = new MemorySnapshotStorage()
-  await takeSourceSnapshot(new SourceClient(httpClient, accessToken), snapshotStorage)
+  await takeSourceSnapshot(new SourceClient(withToken(httpClient, accessToken)), snapshotStorage)
   return sourceSnapshot(snapshotStorage)
 }
 
@@ -302,10 +303,10 @@ describe('the whole snapshot after an interruption', () => {
       const continued = new StoppingHttpClient(fakeSpotify, Infinity)
 
       await expect(
-        takeSourceSnapshot(new SourceClient(stopped, accessToken), snapshotStorage),
+        takeSourceSnapshot(new SourceClient(withToken(stopped, accessToken)), snapshotStorage),
       ).rejects.toThrow('stopped')
       await expect(sourceSnapshot(snapshotStorage)).rejects.toThrow(/not complete/)
-      await takeSourceSnapshot(new SourceClient(continued, accessToken), snapshotStorage)
+      await takeSourceSnapshot(new SourceClient(withToken(continued, accessToken)), snapshotStorage)
 
       const requestedUrls = [...stopped.urls, ...continued.urls]
       expect(requestedUrls).toHaveLength(19)

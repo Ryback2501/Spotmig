@@ -22,7 +22,7 @@ const REFUSED_BY_SPOTIFY: readonly (readonly [HttpMethod, string])[] = [
 ]
 
 async function clientOutcome(httpClient: HttpClient): Promise<string> {
-  const sourceClient = new SourceClient(httpClient, demoAccount().accessToken)
+  const sourceClient = new SourceClient(httpClient)
   try {
     await sourceClient.send({ method: 'POST', path: '/me/playlists' })
     return 'not refused'
