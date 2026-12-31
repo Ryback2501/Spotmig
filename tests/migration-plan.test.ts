@@ -115,6 +115,15 @@ describe('the request estimate of a migration plan', () => {
     expect(plan.requestEstimate).toEqual({ fast: requestCount, exactOrder: requestCount })
   })
 
+  it('leaves out the skipped items of a category, in saves and in checks', () => {
+    const entries = [...categoryOf(40).entries, unavailableEntry(40)]
+    const snapshot = snapshotOf([], { podcasts: { status: 'complete', entries } })
+
+    const plan = migrationPlan(snapshot, selectionOf([], ['podcasts']))
+
+    expect(plan.requestEstimate).toEqual({ fast: 2, exactOrder: 2 })
+  })
+
   it('saves Liked Songs one by one only in Exact order', () => {
     const snapshot = snapshotOf([], { likedSongs: categoryOf(41) })
 
@@ -135,6 +144,21 @@ describe('the playlist a migration plan suggests first', () => {
 
     expect(migrationPlan(snapshot, selectionOf(['Long', 'Short'])).suggestedPlaylist).toEqual(short)
     expect(migrationPlan(snapshot, selectionOf(['Long'])).suggestedPlaylist).toEqual(long)
+  })
+
+  it('goes by all the entries, not only by those that can be migrated', () => {
+    const mostlySkipped = playlistToCopy('Mostly skipped', [
+      ...migratableEntries(1),
+      unavailableEntry(1),
+      unavailableEntry(2),
+    ])
+
+    const plan = migrationPlan(
+      snapshotOf([mostlySkipped, short]),
+      selectionOf(['Mostly skipped', 'Short']),
+    )
+
+    expect(plan.suggestedPlaylist).toEqual(short)
   })
 
   it('is the first in the order of SOURCE when two are equally short', () => {
