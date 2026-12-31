@@ -1,5 +1,5 @@
 import type { JobState } from './job-state.ts'
-import { type JobStep, unprocessedSteps } from './job-step.ts'
+import { isSameContainer, type JobStep, unprocessedSteps } from './job-step.ts'
 import type { MigrationJob } from './migration.ts'
 import type { MigrationStorage } from './migration-storage.ts'
 import type { MigrationObserver } from './observed-migration-storage.ts'
@@ -7,7 +7,7 @@ import { processedCount, totalFigures } from './progress-figures.ts'
 import type { ProgressListener } from './progress-update.ts'
 import type { JobProgress } from './reported-job.ts'
 import type { CategoryName } from './source-snapshot.ts'
-import { storedFigures } from './step-figures.ts'
+import { isStepProcessed, storedFigures } from './step-figures.ts'
 
 function hasSameFigures(one: JobStep, other: JobStep): boolean {
   return (
@@ -26,16 +26,20 @@ export class MigrationProgress implements JobProgress, MigrationObserver {
     this.progressListener = progressListener
   }
 
-  async start({ playlists, categories }: MigrationJob): Promise<void> {
-    const processedIds = await this.migrationStorage.processedPlaylistIds()
-    const categoryResults = await Promise.all(
-      categories.map(({ name }) => this.migrationStorage.categoryResult(name)),
+  async start(job: MigrationJob): Promise<void> {
+    const steps = unprocessedSteps(job)
+    const areProcessed = await Promise.all(
+      steps.map((step) => isStepProcessed(step, this.migrationStorage)),
     )
-    const remainingJob = {
-      playlists: playlists.filter(({ playlist }) => !processedIds.includes(playlist.id)),
-      categories: categories.filter((_category, index) => categoryResults[index] === null),
-    }
-    await this.migrationStorage.saveJobSteps(unprocessedSteps(remainingJob))
+    await this.migrationStorage.saveJobSteps(steps.filter((_step, index) => !areProcessed[index]))
+  }
+
+  async startRetry(retryableJob: MigrationJob): Promise<void> {
+    const steps = await this.migrationStorage.jobSteps()
+    const earlierJobSteps = unprocessedSteps(retryableJob).filter(
+      ({ container }) => !steps.some((step) => isSameContainer(step.container, container)),
+    )
+    await this.migrationStorage.saveJobSteps([...steps, ...earlierJobSteps])
   }
 
   async report(state: JobState): Promise<void> {

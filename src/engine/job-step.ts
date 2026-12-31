@@ -21,6 +21,12 @@ function unprocessedStep(container: StepContainer, entries: readonly SnapshotEnt
   }
 }
 
+export function isSameContainer(one: StepContainer, other: StepContainer): boolean {
+  return one.kind === 'playlist' && other.kind === 'playlist'
+    ? one.id === other.id
+    : one.kind === other.kind && one.name === other.name
+}
+
 export function unprocessedSteps({ playlists, categories }: MigrationJob): readonly JobStep[] {
   return [
     ...playlists.flatMap((snapshotPlaylist) => {

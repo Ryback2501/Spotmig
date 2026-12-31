@@ -55,14 +55,29 @@ async function categoryCounts(
       }
 }
 
+function stepCounts(
+  { container, migratableCount }: JobStep,
+  migrationStorage: MigrationStorage,
+): Promise<StepCounts> {
+  return container.kind === 'playlist'
+    ? playlistCounts(container.id, migratableCount, migrationStorage)
+    : categoryCounts(container.name, migrationStorage)
+}
+
+export async function isStepProcessed(
+  step: JobStep,
+  migrationStorage: MigrationStorage,
+): Promise<boolean> {
+  const { isProcessed } = await stepCounts(step, migrationStorage)
+  return isProcessed
+}
+
 export async function storedFigures(
-  { container, migratableCount, figures: { totalCount } }: JobStep,
+  step: JobStep,
   migrationStorage: MigrationStorage,
 ): Promise<Figures> {
-  const { migratedCount, failedCount, isProcessed } =
-    container.kind === 'playlist'
-      ? await playlistCounts(container.id, migratableCount, migrationStorage)
-      : await categoryCounts(container.name, migrationStorage)
-  const skippedCount = isProcessed ? totalCount - migratableCount : 0
+  const { totalCount } = step.figures
+  const { migratedCount, failedCount, isProcessed } = await stepCounts(step, migrationStorage)
+  const skippedCount = isProcessed ? totalCount - step.migratableCount : 0
   return { migratedCount, skippedCount, failedCount, totalCount }
 }

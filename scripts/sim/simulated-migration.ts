@@ -95,6 +95,7 @@ export class SimulatedMigration {
       print('Nothing to retry')
       return { status: 'finished' }
     }
+    await this.migrationProgress.startRetry(retryableJob)
     const outcome = await this.runWithChoices(job, (parts) =>
       parts.failedItemsRetry.run(job, likedOrder),
     )
