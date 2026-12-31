@@ -98,6 +98,19 @@ describe('PausableClock', () => {
     expect(clock.now()).toBe(0)
   })
 
+  it('waits a few seconds for postponing work, but not longer', async () => {
+    const clock = new SimulatedClock()
+    const userPause = new UserPause()
+    const pausableClock = new PausableClock(clock, userPause)
+    userPause.request()
+
+    await userPause.postponeDuring(() => pausableClock.sleep(8000))
+    const longWait = userPause.postponeDuring(() => pausableClock.sleep(3_600_000))
+
+    await expect(longWait).rejects.toThrow(PausedByUserError)
+    expect(clock.now()).toBe(8000)
+  })
+
   it('ends a long wait within a second after a pause', async () => {
     const userPause = new UserPause()
     const clock = new SimulatedClock()

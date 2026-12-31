@@ -158,6 +158,35 @@ describe('sim migrate --pause-at', () => {
     expect(loggedRequests(lines)).toHaveLength(loggedRequests(uninterruptedLines).length)
   })
 
+  it.each([
+    ['the last request of the snapshot', 20, ['--pause-at', '20']],
+    [
+      'the last request of the first job',
+      23,
+      ['--select', 'liked', '--then-select', 'albums', '--pause-at', 'save:3'],
+    ],
+  ])('stops the job after %s', async (_name, requestCount, options) => {
+    const lines = await linesOf('migrate', ...options, '--log-requests')
+
+    expect(loggedRequests(lines)).toHaveLength(requestCount)
+    expect(lines.at(-1)).toBe('State: paused')
+  })
+
+  it('finds an add to a playlist it had adopted by its name', async () => {
+    const options = ['--lose-response-at', 'create:2', '--pause-at', 'add:"Short list":1']
+
+    const lines = await linesOf(...PLAYLISTS, ...options, '--log-requests')
+
+    expect(additions(lines)).toHaveLength(2)
+    expect(lines.at(-1)).toBe('State: paused')
+  })
+
+  it('does not resume it with --resume-after', async () => {
+    const lines = await linesOf('migrate', '--pause-at', 'add:2', '--resume-after', '60')
+
+    expect(lines.at(-1)).toBe('State: paused')
+  })
+
   it('stops during a wait too', async () => {
     const waitOptions = ['--rate-limit-at', 'add:2', '--retry-after', '600']
 
