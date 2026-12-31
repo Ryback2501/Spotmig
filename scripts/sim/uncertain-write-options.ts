@@ -8,7 +8,7 @@ export const UNCERTAIN_WRITE_OPTIONS = {
   'partial-apply-at': { type: 'string' },
 } as const
 
-export type UncertainWriteValues = Readonly<
+type UncertainWriteValues = Readonly<
   Partial<Record<keyof typeof UNCERTAIN_WRITE_OPTIONS, string | undefined>>
 >
 
@@ -18,10 +18,12 @@ const DROPPED_CONNECTION = {
 }
 
 function partialAddition(text: string): InjectedError {
-  const [, selectorPart = '', digits] = /^(add:.+):([1-9]\d*)$/.exec(text) ?? []
+  const [, selectorPart = '', digits] = /^(add:.+|\d+):([1-9]\d*)$/.exec(text) ?? []
   const selector = requestSelector(selectorPart)
   if (selector === null) {
-    throw new Error(`--partial-apply-at needs add:N:<uris> or add:"<name>":N:<uris>, not "${text}"`)
+    throw new Error(
+      `--partial-apply-at needs N:<uris>, add:N:<uris> or add:"<name>":N:<uris>, not "${text}"`,
+    )
   }
   return { ...DROPPED_CONNECTION, selector, appliedUriCount: Number(digits) }
 }

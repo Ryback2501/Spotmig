@@ -86,7 +86,7 @@ cannot go on, the job pauses and the last line says why, for example `State: pau
 Adding entries to a playlist survives those other cases too. Each batch is stored before it is sent. After a
 network error or a `5xx`, or when a job continues, the engine first reads how many entries the playlist has,
 which the log shows as `total 200`. It then sends the batch again, only the rest of it, or nothing. Any other
-number, or other entries at the end, means that somebody edited the playlist: it stops with
+number, or a part that is not the start of the batch, means that somebody edited the playlist: it stops with
 `edited-in-destination`, and nothing in it is deleted or overwritten.
 
 An access token lasts one hour. The engine refreshes it when it expires, or when Spotify refuses it with a
