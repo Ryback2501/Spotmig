@@ -17,7 +17,7 @@ import { SourceClient } from '../../src/spotify/source-client.ts'
 import type { Role } from '../../src/spotify/spotify-request.ts'
 import { StoredWait } from '../../src/spotify/stored-wait.ts'
 import { TokenRefresh } from '../../src/spotify/token-refresh.ts'
-import { UserPause } from '../../src/spotify/user-pause.ts'
+import type { UserPause } from '../../src/spotify/user-pause.ts'
 import { InterruptingHttpClient } from './interrupting-http-client.ts'
 import { PausingHttpClient } from './pausing-http-client.ts'
 import { seededRandom } from './seeded-random.ts'
@@ -65,9 +65,8 @@ function engineHttpClients(
   return { SOURCE: engineHttpClient('SOURCE'), DESTINATION: engineHttpClient('DESTINATION') }
 }
 
-export function simulatedEngine(simulatedRun: SimulatedRun): SimulatedEngine {
+export function simulatedEngine(simulatedRun: SimulatedRun, userPause: UserPause): SimulatedEngine {
   const { jobStorage, tokenStorageByRole } = simulatedRun
-  const userPause = new UserPause()
   const clock = new PausableClock(simulatedRun.spotify.clock, userPause)
   const httpClientByRole = engineHttpClients(simulatedRun, userPause, clock)
   const sourceClient = new SourceClient(httpClientByRole.SOURCE)

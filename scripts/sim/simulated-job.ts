@@ -3,6 +3,7 @@ import { demoAccount } from '../../src/fake/demo-account.ts'
 import { demoDestination } from '../../src/fake/demo-destination.ts'
 import { demoOtherAccount } from '../../src/fake/demo-other-account.ts'
 import type { Role } from '../../src/spotify/spotify-request.ts'
+import { UserPause } from '../../src/spotify/user-pause.ts'
 import { SimulatedInterruption } from './interruption-point.ts'
 import { outcomeLines } from './outcome-lines.ts'
 import { type SimulatedEngine, simulatedEngine } from './simulated-engine.ts'
@@ -22,6 +23,7 @@ export interface JobWork {
 export class SimulatedJob {
   private readonly simulatedRun: SimulatedRun
   private readonly continueOptions: ContinueOptions
+  private userPause = new UserPause()
 
   constructor(simulatedRun: SimulatedRun, continueOptions: ContinueOptions = {}) {
     this.simulatedRun = simulatedRun
@@ -45,13 +47,14 @@ export class SimulatedJob {
       return false
     }
     const { resumeAfterSeconds, resumesAfterUserPause = false } = this.continueOptions
-    const isUserPause = outcome.pause.state === 'paused'
-    return resumeAfterSeconds !== undefined || (resumesAfterUserPause && isUserPause)
+    return outcome.pause.state === 'paused'
+      ? resumesAfterUserPause
+      : resumeAfterSeconds !== undefined
   }
 
   private async runWithFreshEngine(work: JobWork): Promise<JobOutcome> {
     try {
-      return await work.attempt(simulatedEngine(this.simulatedRun))
+      return await work.attempt(simulatedEngine(this.simulatedRun, this.userPause))
     } catch (error) {
       if (!(error instanceof SimulatedInterruption)) {
         throw error
@@ -64,6 +67,7 @@ export class SimulatedJob {
 
   private resume(work: JobWork): Promise<JobOutcome> {
     const { otherAccountRole } = this.continueOptions
+    this.userPause = new UserPause()
     return otherAccountRole === undefined
       ? this.runWithFreshEngine(work)
       : this.resumeAsOther(otherAccountRole, work)
