@@ -40,10 +40,15 @@ it needs no account. Its commands:
   playlist name that contains a comma needs its quotes: `--select 'playlists:"Rock, pop"'`.
   `--log-requests`, `--change-during-read`, `--changes` and `--unavailable` work as in `snapshot`.
 - `migrate` copies the selected owned playlists into an empty DESTINATION account, in exact order, and prints
-  how many entries of each one were copied and skipped. Library categories are not copied yet.
+  how many entries of each one were copied and skipped. Each copy is then read back and compared with the
+  snapshot, and a second line says how many entries match. Library categories are not copied yet.
   `--select <list>` works as in `plan`, and `--then-select <list>` runs a second job that copies only what
   the first one did not. `--show-destination "<playlist>"` prints the copies with that name.
   `--log-requests`, `--change-during-read`, `--changes` and `--unavailable` work as in `snapshot`.
+  Three options change a copy just before it is read back, to see what the comparison says:
+  `--regional "<playlist>":<n>` turns its first tracks into other regional versions,
+  `--corrupt-destination "<playlist>":<position>` replaces the entry copied from that position, and
+  `--add-to-destination "<playlist>"` adds a track at the end.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
 
 The code has no comments: names, types and small functions explain it, and any other reasoning goes in

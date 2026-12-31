@@ -1,17 +1,14 @@
 import type { DestinationClient } from '../spotify/destination-client.ts'
 import { textField } from '../spotify/json-fields.ts'
+import type { SpotifyRequest } from '../spotify/spotify-request.ts'
 import { ADDED_ENTRIES_LIMIT, additionRequest, creationRequest } from './destination-requests.ts'
 import type { MigrationStorage } from './migration-storage.ts'
-import { playlistPageRequest } from './playlist-requests.ts'
-import { playlistPage } from './playlist-responses.ts'
+import { entryPageRequest, playlistPageRequest } from './playlist-requests.ts'
+import { entryPage, playlistPage } from './playlist-responses.ts'
+import { playlistVerification } from './playlist-verification.ts'
+import { migratableEntries } from './snapshot-entries.ts'
 import type { PlaylistToCopy, SnapshotPlaylist } from './snapshot-playlists.ts'
-import type { PlaylistEntry } from './snapshot-storage.ts'
-
-function migratableUris(entries: readonly PlaylistEntry[]): readonly string[] {
-  return entries.flatMap(({ item, skipReason }) =>
-    item === null || skipReason !== null ? [] : [item.uri],
-  )
-}
+import type { Page, PlaylistEntry } from './snapshot-storage.ts'
 
 export class PlaylistMigration {
   private readonly destinationClient: DestinationClient
@@ -40,24 +37,42 @@ export class PlaylistMigration {
     const createdPlaylist = await this.destinationClient.send(creationRequest(playlist))
     const destinationPlaylistId = textField(createdPlaylist, 'id')
     await this.migrationStorage.saveDestinationPlaylistId(playlist.id, destinationPlaylistId)
-    await this.add(migratableUris(entries), destinationPlaylistId)
+    const uris = migratableEntries(entries).map(({ item }) => item.uri)
+    if (uris.length > 0) {
+      await this.add(uris, destinationPlaylistId)
+      const foundEntries = await this.destinationEntries(destinationPlaylistId)
+      const verification = playlistVerification(entries, foundEntries)
+      await this.migrationStorage.savePlaylistVerification(playlist.id, verification)
+    }
   }
 
   private async readExistingPlaylistIds(): Promise<void> {
     if ((await this.migrationStorage.existingPlaylistIds()) !== null) {
       return
     }
-    const playlistIds: string[] = []
+    const playlists = await this.everyPage(playlistPageRequest, playlistPage)
+    await this.migrationStorage.saveExistingPlaylistIds(playlists.map(({ id }) => id))
+  }
+
+  private destinationEntries(destinationPlaylistId: string): Promise<readonly PlaylistEntry[]> {
+    return this.everyPage((offset) => entryPageRequest(destinationPlaylistId, offset), entryPage)
+  }
+
+  private async everyPage<Value>(
+    pageRequest: (offset: number) => SpotifyRequest,
+    pageOf: (body: unknown, offset: number) => Page<Value>,
+  ): Promise<readonly Value[]> {
+    const values: Value[] = []
     let offset: number | null = 0
     while (offset !== null) {
-      const page = playlistPage(
-        await this.destinationClient.send(playlistPageRequest(offset)),
+      const page: Page<Value> = pageOf(
+        await this.destinationClient.send(pageRequest(offset)),
         offset,
       )
-      playlistIds.push(...page.values.map(({ id }) => id))
+      values.push(...page.values)
       offset = page.nextOffset
     }
-    await this.migrationStorage.saveExistingPlaylistIds(playlistIds)
+    return values
   }
 
   private async add(uris: readonly string[], destinationPlaylistId: string): Promise<void> {

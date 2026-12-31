@@ -72,7 +72,7 @@ async function preparedMigration(
 }
 
 describe('PlaylistMigration order', () => {
-  it('copies the last playlist first, and finishes each one before the next', async () => {
+  it('copies the last playlist first, and reads each one back before the next', async () => {
     const { playlists, httpClient, fakeSpotify, migration } = await preparedMigration([
       namedPlaylist('Rock'),
       namedPlaylist('Jazz'),
@@ -86,8 +86,10 @@ describe('PlaylistMigration order', () => {
       'GET /me/playlists',
       'POST /me/playlists',
       'POST /items',
+      'GET /items',
       'POST /me/playlists',
       'POST /items',
+      'GET /items',
     ])
     expect(fakeSpotify.destinationPlaylists()).toMatchObject([
       { name: 'Jazz', entries: [{ item: { name: 'Jazz song' } }] },
@@ -254,6 +256,105 @@ describe('PlaylistMigration storage', () => {
   })
 })
 
+describe('PlaylistMigration verification', () => {
+  it('reads every page of a copy back after its last add, and stores the result', async () => {
+    const names = Array.from({ length: 101 }, (_, position) => `song ${position}`)
+    const { playlists, httpClient, migrationStorage, migration } = await preparedMigration([
+      namedPlaylist('Rock', { entries: names.map(trackEntry) }),
+    ])
+
+    await migration.run(playlists)
+
+    const readUrls = httpClient.requests.slice(4).map(({ method, url }) => `${method} ${url}`)
+    expect(readUrls).toEqual([
+      expect.stringMatching(/^GET .*\/items\?limit=100&offset=0&/),
+      expect.stringMatching(/^GET .*\/items\?limit=100&offset=100&/),
+    ])
+    expect(await migrationStorage.playlistVerification('Rock')).toEqual({
+      status: 'compared',
+      matchCount: 101,
+      regionalCount: 0,
+      failedEntries: [],
+    })
+  })
+
+  it('does not read back a playlist with nothing to copy', async () => {
+    const { playlists, httpClient, migrationStorage, migration } = await preparedMigration([
+      namedPlaylist('Unavailable', { entries: [NULL_ENTRY] }),
+    ])
+
+    await migration.run(playlists)
+
+    expect(httpClient.sentLines()).toEqual(['GET /me/playlists', 'POST /me/playlists'])
+    expect(await migrationStorage.playlistVerification('Unavailable')).toBeNull()
+    expect(await migrationStorage.processedPlaylistIds()).toEqual(['Unavailable'])
+  })
+
+  it('stores an entry that differs with its position in SOURCE, and does not try again', async () => {
+    const { playlists, httpClient, fakeSpotify, migrationStorage, migration } =
+      await preparedMigration([
+        namedPlaylist('Rock', { entries: [NULL_ENTRY, trackEntry('a'), trackEntry('b')] }),
+      ])
+    fakeSpotify.changeBeforeReadBack('Rock', (entries) => [...entries.slice(0, 1), NULL_ENTRY])
+
+    await migration.run(playlists)
+    const requestCount = httpClient.requests.length
+    await migration.run(playlists)
+
+    expect(await migrationStorage.playlistVerification('Rock')).toMatchObject({
+      matchCount: 1,
+      failedEntries: [
+        {
+          position: 2,
+          reason: 'differs-in-destination',
+          expectedItem: { name: 'b' },
+          foundItem: null,
+        },
+      ],
+    })
+    expect(httpClient.requests).toHaveLength(requestCount)
+  })
+
+  it('stores that a copy was edited, and goes on with the next playlist', async () => {
+    const { playlists, fakeSpotify, migrationStorage, migration } = await preparedMigration([
+      namedPlaylist('Rock'),
+      namedPlaylist('Jazz'),
+    ])
+    fakeSpotify.changeBeforeReadBack('Jazz', (entries) => [...entries, ...entries])
+
+    await migration.run(playlists)
+
+    expect(await migrationStorage.playlistVerification('Jazz')).toEqual({
+      status: 'edited-in-destination',
+      expectedCount: 1,
+      foundCount: 2,
+    })
+    expect(await migrationStorage.playlistVerification('Rock')).toMatchObject({ matchCount: 1 })
+    expect(await migrationStorage.processedPlaylistIds()).toEqual(['Jazz', 'Rock'])
+  })
+
+  it('does not count a playlist as processed when reading it back fails', async () => {
+    const { playlists, fakeSpotify, migrationStorage } = await preparedMigration([
+      namedPlaylist('Rock'),
+    ])
+    const refusingHttpClient: HttpClient = {
+      send: (request) =>
+        request.method === 'GET' && request.url.includes('/items')
+          ? Promise.resolve({ status: 500, body: {} })
+          : fakeSpotify.send(request),
+    }
+    const migration = new PlaylistMigration(
+      new DestinationClient(refusingHttpClient, demoDestination().accessToken),
+      migrationStorage,
+    )
+
+    await expect(migration.run(playlists)).rejects.toThrow(/GET.*items.*500/)
+
+    expect(await migrationStorage.playlistVerification('Rock')).toBeNull()
+    expect(await migrationStorage.processedPlaylistIds()).toEqual([])
+  })
+})
+
 describe('PlaylistMigration later runs', () => {
   it('copies only what no earlier run has processed, and reads DESTINATION once', async () => {
     const { playlists, httpClient, fakeSpotify, migrationStorage, migration } =
@@ -268,7 +369,7 @@ describe('PlaylistMigration later runs', () => {
       'Rock',
     ])
     expect(await migrationStorage.processedPlaylistIds()).toEqual(['Jazz', 'Folk', 'Rock'])
-    expect(httpClient.sentLines().filter((line) => line.startsWith('GET'))).toHaveLength(1)
+    expect(httpClient.sentLines().filter((line) => line === 'GET /me/playlists')).toHaveLength(1)
   })
 
   it('counts a changing playlist as processed, without creating it', async () => {
