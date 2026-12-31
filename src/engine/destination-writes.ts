@@ -1,11 +1,22 @@
-import type { Backoff } from '../spotify/backoff.ts'
+import { type Backoff, MAXIMUM_ATTEMPTS } from '../spotify/backoff.ts'
 import type { DestinationClient } from '../spotify/destination-client.ts'
-import type { SpotifyRequest } from '../spotify/spotify-request.ts'
+import { NetworkError } from '../spotify/http-client.ts'
+import { isUncertain } from '../spotify/request-retries.ts'
+import { type SpotifyRequest, SpotifyRequestError } from '../spotify/spotify-request.ts'
 import type { UserPause } from '../spotify/user-pause.ts'
 
 export interface WriteResult<Result> {
   confirmed(body: unknown): Result
   found(): Promise<Result | null>
+}
+
+type SendingOutcome =
+  { readonly status: 'confirmed'; readonly body: unknown } | { readonly status: 'uncertain' }
+
+function isUncertainWrite(error: unknown): boolean {
+  return error instanceof SpotifyRequestError
+    ? isUncertain(error.response)
+    : error instanceof NetworkError
 }
 
 export class DestinationWrites {
@@ -19,8 +30,31 @@ export class DestinationWrites {
     this.userPause = userPause
   }
 
-  send<Result>(request: SpotifyRequest, result: WriteResult<Result>): Promise<Result> {
-    const parts = [this.destinationClient, this.backoff, this.userPause, request, result].length
-    return Promise.reject(new Error(`not implemented: a write with ${parts} parts`))
+  async send<Result>(request: SpotifyRequest, result: WriteResult<Result>): Promise<Result> {
+    for (let attemptNumber = 1; ; attemptNumber += 1) {
+      const outcome = await this.sendingOutcome(request, attemptNumber)
+      if (outcome.status === 'confirmed') {
+        return result.confirmed(outcome.body)
+      }
+      await this.backoff.start(attemptNumber)
+      const foundResult = await this.userPause.postponeDuring(() => result.found())
+      if (foundResult !== null) {
+        return foundResult
+      }
+    }
+  }
+
+  private async sendingOutcome(
+    request: SpotifyRequest,
+    attemptNumber: number,
+  ): Promise<SendingOutcome> {
+    try {
+      return { status: 'confirmed', body: await this.destinationClient.send(request) }
+    } catch (error) {
+      if (attemptNumber === MAXIMUM_ATTEMPTS || !isUncertainWrite(error)) {
+        throw error
+      }
+      return { status: 'uncertain' }
+    }
   }
 }

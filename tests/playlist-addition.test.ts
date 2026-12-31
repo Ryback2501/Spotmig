@@ -1,19 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { SimulatedClock } from '../scripts/sim/simulated-clock.ts'
 import { PlaylistAddition } from '../src/engine/playlist-addition.ts'
 import type { PlaylistItem } from '../src/engine/snapshot-storage.ts'
 import { demoDestination } from '../src/fake/demo-destination.ts'
 import type { FakeEntry } from '../src/fake/fake-account.ts'
 import { FakeSpotify } from '../src/fake/fake-spotify.ts'
-import { Backoff } from '../src/spotify/backoff.ts'
-import { DestinationClient } from '../src/spotify/destination-client.ts'
 import { NetworkError } from '../src/spotify/http-client.ts'
 import { textField } from '../src/spotify/json-fields.ts'
-import { RetryingHttpClient } from '../src/spotify/retrying-http-client.ts'
-import { StoredWait } from '../src/spotify/stored-wait.ts'
-import { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
 import { MemoryMigrationStorage } from '../src/storage/memory-migration-storage.ts'
+import { destinationParts } from './destination-parts.ts'
 import { playlistOf, sourceWith, trackEntry } from './small-source.ts'
 import { type AdditionFate, UncertainHttpClient } from './uncertain-http-client.ts'
 import { withToken } from './with-token.ts'
@@ -44,11 +39,8 @@ async function preparedAddition(
 ) {
   const fakeSpotify = new FakeSpotify(sourceWith(playlistOf({ entries: names.map(trackEntry) })))
   const httpClient = new UncertainHttpClient(fakeSpotify, additionFates)
-  const clock = new SimulatedClock()
-  const storedWait = new StoredWait(clock, new MemoryJobStorage())
-  const accountHttpClient = withToken(httpClient, demoDestination().accessToken)
-  const destinationClient = new DestinationClient(
-    new RetryingHttpClient(accountHttpClient, storedWait, () => 0.5),
+  const { clock, destinationClient, destinationWrites } = destinationParts(
+    withToken(httpClient, demoDestination().accessToken),
   )
   const migrationStorage = new MemoryMigrationStorage()
   const createdPlaylist = await destinationClient.send({
@@ -57,11 +49,7 @@ async function preparedAddition(
     body: { name: 'Mix' },
   })
   return {
-    addition: new PlaylistAddition(
-      destinationClient,
-      migrationStorage,
-      new Backoff(storedWait, () => 0.5),
-    ),
+    addition: new PlaylistAddition(destinationClient, migrationStorage, destinationWrites),
     copy: { sourcePlaylistId: 'mix', destinationPlaylistId: textField(createdPlaylist, 'id') },
     items: names.map(itemNamed),
     clock,

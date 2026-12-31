@@ -91,11 +91,13 @@ export class SimulatedMigration {
   }
 
   private runWithFreshEngine(job: MigrationJob): Promise<JobOutcome> {
-    const { destinationClient, pausableJob, backoff, clock } = simulatedEngine(this.simulatedRun)
+    const { destinationClient, destinationWrites, pausableJob, clock } = simulatedEngine(
+      this.simulatedRun,
+    )
     const playlistMigration = new PlaylistMigration(
       destinationClient,
       this.migrationStorage,
-      new PlaylistAddition(destinationClient, this.migrationStorage, backoff),
+      new PlaylistAddition(destinationClient, this.migrationStorage, destinationWrites),
     )
     const libraryMigration = new LibraryMigration(destinationClient, this.migrationStorage, clock)
     const migration = new Migration(playlistMigration, libraryMigration, this.editedPlaylists)
