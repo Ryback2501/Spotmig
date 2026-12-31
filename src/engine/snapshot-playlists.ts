@@ -42,6 +42,9 @@ export async function snapshotPlaylists(
     throw new Error('the snapshot has not been started')
   }
   const pages = await storage.playlistPages()
+  if (pages.at(-1)?.nextOffset !== null) {
+    throw new Error('the snapshot of the playlist list is not complete')
+  }
   return Promise.all(
     pages
       .flatMap((page) => page.values)
