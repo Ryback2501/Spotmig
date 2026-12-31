@@ -2,7 +2,7 @@ import type { SnapshotEntry } from '../../src/engine/snapshot-entries.ts'
 import type { SnapshotPlaylist } from '../../src/engine/snapshot-playlists.ts'
 import type { PlaylistEntry } from '../../src/engine/snapshot-storage.ts'
 import { CATEGORY_NAMES, type SourceSnapshot } from '../../src/engine/source-snapshot.ts'
-import { categoryLine, playlistLine } from './snapshot-lines.ts'
+import { categoryLine, entryLine, playlistLine } from './snapshot-lines.ts'
 
 function skippedEntryLines(entries: readonly SnapshotEntry[]): readonly string[] {
   return entries
@@ -12,15 +12,6 @@ function skippedEntryLines(entries: readonly SnapshotEntry[]): readonly string[]
 
 function playlistEntries(snapshotPlaylist: SnapshotPlaylist): readonly PlaylistEntry[] {
   return snapshotPlaylist.kind === 'to-copy' ? snapshotPlaylist.entries : []
-}
-
-function entryLine({ position, item, skipReason }: PlaylistEntry): string {
-  const description =
-    item === null
-      ? '(unavailable item)'
-      : `${item.type.padEnd(7)}  ${item.name} - ${item.artists.join(', ') || '-'}`
-  const skipMark = skipReason === null ? '' : ` [${skipReason}]`
-  return `${String(position).padStart(3)}  ${description}${skipMark}`
 }
 
 export function summaryLines({ playlists, categories }: SourceSnapshot): readonly string[] {
