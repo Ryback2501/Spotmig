@@ -70,6 +70,8 @@ it needs no account. Its commands:
   categories have the same names as in `--select`, and positions start at 0.
   `--then-retry-failed` tries the failed items of the last job again once it has finished, and prints the lines
   of their playlists and categories again. `--accept-on-retry` makes Spotify accept the refused item by then.
+  `--report` prints the final report of each job that ends, and `--report-json <file>` writes it as JSON. After
+  a retry a new report is printed, and the file is replaced.
 - `interrupt-everywhere` migrates the whole demo library once for each request and mode: it stops at that
   request, either before Spotify applies it or before its response arrives, continues with a fresh engine, and
   compares DESTINATION with an uninterrupted run. It prints every run that differs.
@@ -133,6 +135,14 @@ that, the engine reads how many entries the copy has, and after an uncertain ins
 same number means that the entry is missing, and one more, with the right item in that place, that it is there.
 Anything else means that somebody edited the playlist, so nothing is inserted. Entries that differ, and copies
 that were edited, are never retried.
+
+The final report says, for each playlist and category of the job, how many entries were migrated, skipped and
+failed, and lists every entry that was not migrated with its position in SOURCE, its name and its reason. It is
+made from what the engine stored, so its counts always match the entries it lists, and only once the job has
+ended: a job that is paused or waits for a choice has none. A playlist that somebody edited carries the choice
+made, and after a fresh copy the report says that the edited one is still there. A retry is offered only when it
+would try something again. Two notes are always there, because the engine cannot do either: the listening
+progress of podcasts is not transferred, and the app's access has to be removed from both accounts by hand.
 
 A job can stop at any request and continue from the last write that was confirmed. When the user pauses it, the
 request on its way finishes first, and so does the check after an uncertain write; then nothing more is sent.
