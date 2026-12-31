@@ -41,18 +41,8 @@ describe('sim migrate --store indexeddb', () => {
         ...['--then-retry-failed', '--accept-on-retry'],
       ],
     ],
-    [
-      [
-        '--rate-limit-at',
-        '9',
-        '--quota-at',
-        'add:2',
-        '--retry-after',
-        '30',
-        '--resume-after',
-        '30',
-      ],
-    ],
+    [['--rate-limit-at', '9', '--retry-after', '30']],
+    [['--quota-at', 'add:2', '--retry-after', '30', '--resume-after', '30']],
   ])('prints the same as in memory: %j', async (options) => {
     const lines = await linesOf('migrate', ...INDEXED_DB, ...options)
 
