@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util'
 
 import { checkResumeAs, CONTINUE_OPTIONS, continueOptions } from './continue-options.ts'
+import type { Interruption } from './interruption-point.ts'
 import { wholeNumber } from './reading-options.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
 import type { ContinueOptions } from './simulated-job.ts'
@@ -23,6 +24,11 @@ export interface SnapshotOptions {
   readonly exportFile: string | undefined
 }
 
+function interruptionAt(text: string): Interruption {
+  const selector = { kind: 'any', number: wholeNumber(text, '--interrupt-at') } as const
+  return { selector, moment: 'stored' }
+}
+
 export function snapshotOptions(commandLine: readonly string[]): SnapshotOptions {
   const { values } = parseArgs({
     args: [...commandLine],
@@ -34,10 +40,7 @@ export function snapshotOptions(commandLine: readonly string[]): SnapshotOptions
     runOptions: runOptions(values),
     shownPlaylistName: values.show,
     runStops: {
-      interruptionSelector:
-        interruptAt === undefined
-          ? undefined
-          : { kind: 'any', number: wholeNumber(interruptAt, '--interrupt-at') },
+      interruption: interruptAt === undefined ? undefined : interruptionAt(interruptAt),
       isInterruptedDuringWait,
     },
     continueOptions: continueOptions(values),

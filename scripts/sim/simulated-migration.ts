@@ -17,8 +17,8 @@ export type EditChoice = 'skip' | 'fresh-copy'
 
 interface MigrationChoices {
   readonly likedOrder: LikedOrder
-  readonly editChoice: EditChoice | undefined
-  readonly changeWhileInterrupted: DestinationChange | undefined
+  readonly editChoice?: EditChoice | undefined
+  readonly changeWhileInterrupted?: DestinationChange | undefined
 }
 
 function waitsForChoice(outcome: JobOutcome): boolean {

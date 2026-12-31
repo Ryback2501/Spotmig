@@ -1,4 +1,5 @@
 import { forbiddenReport } from './forbidden-command.ts'
+import { interruptEverywhereReport } from './interrupt-everywhere-command.ts'
 import { migrateReport } from './migrate-command.ts'
 import { planReport } from './plan-command.ts'
 import { refreshRaceReport } from './refresh-race-command.ts'
@@ -10,6 +11,7 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
   ['snapshot', snapshotReport],
   ['plan', planReport],
   ['migrate', migrateReport],
+  ['interrupt-everywhere', interruptEverywhereReport],
   ['forbidden', forbiddenReport],
   ['refresh-race', refreshRaceReport],
 ])

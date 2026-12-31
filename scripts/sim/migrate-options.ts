@@ -4,7 +4,6 @@ import type { LikedOrder } from '../../src/engine/library-migration.ts'
 import { checkResumeAs, CONTINUE_OPTIONS, continueOptions } from './continue-options.ts'
 import { CHANGE_OPTIONS, type ChangeValues } from './destination-changes.ts'
 import { LIBRARY_OPTIONS, likedOrderFrom } from './library-options.ts'
-import type { RequestSelector } from './request-counter.ts'
 import { selectorFrom } from './request-selector.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
 import type { ContinueOptions } from './simulated-job.ts'
@@ -46,13 +45,6 @@ function editChoiceFrom(text: string): EditChoice {
   return text
 }
 
-function optionalSelector(
-  text: string | undefined,
-  optionName: string,
-): RequestSelector | undefined {
-  return text === undefined ? undefined : selectorFrom(text, optionName)
-}
-
 export function migrateOptions(commandLine: readonly string[]): MigrateOptions {
   const { values } = parseArgs({ args: [...commandLine], options: MIGRATE_OPTIONS })
   const {
@@ -76,8 +68,11 @@ export function migrateOptions(commandLine: readonly string[]): MigrateOptions {
     likedOrder: likedOrderFrom(values['liked-order']),
     changeValues: values,
     runStops: {
-      interruptionSelector: optionalSelector(interruptAt, '--interrupt-at'),
-      pauseSelector: optionalSelector(pauseAt, '--pause-at'),
+      interruption:
+        interruptAt === undefined
+          ? undefined
+          : { selector: selectorFrom(interruptAt, '--interrupt-at'), moment: 'stored' },
+      pauseSelector: pauseAt === undefined ? undefined : selectorFrom(pauseAt, '--pause-at'),
     },
     continueOptions: { ...continueOptions(values), resumesAfterUserPause },
     editChoice: onEdited === undefined ? undefined : editChoiceFrom(onEdited),

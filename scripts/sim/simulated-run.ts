@@ -7,7 +7,7 @@ import type { TokenStorage } from '../../src/spotify/token-storage.ts'
 import { MemoryJobStorage } from '../../src/storage/memory-job-storage.ts'
 import { MemoryTokenStorage } from '../../src/storage/memory-token-storage.ts'
 import { InterruptingClock } from './interrupting-clock.ts'
-import { InterruptionPoint } from './interruption-point.ts'
+import { type Interruption, InterruptionPoint } from './interruption-point.ts'
 import { PausePoint } from './pause-point.ts'
 import type { RequestSelector } from './request-counter.ts'
 import type { RunOptions } from './run-options.ts'
@@ -25,7 +25,7 @@ export interface SimulatedRun {
 }
 
 export interface RunStops {
-  readonly interruptionSelector?: RequestSelector | undefined
+  readonly interruption?: Interruption | undefined
   readonly isInterruptedDuringWait?: boolean
   readonly pauseSelector?: RequestSelector | undefined
 }
@@ -41,7 +41,7 @@ export async function signInAgain(
 export function simulatedRun(
   options: RunOptions,
   print: Print,
-  { interruptionSelector, isInterruptedDuringWait = false, pauseSelector }: RunStops = {},
+  { interruption, isInterruptedDuringWait = false, pauseSelector }: RunStops = {},
 ): SimulatedRun {
   const spotify = simulatedSpotify(options, print)
   const source = demoAccount()
@@ -55,7 +55,7 @@ export function simulatedRun(
       SOURCE: signInAccount('SOURCE', source.accessToken),
       DESTINATION: signInAccount('DESTINATION', destination.accessToken),
     },
-    interruptionPoint: new InterruptionPoint(interruptionSelector),
+    interruptionPoint: new InterruptionPoint(interruption),
     interruptingClock: isInterruptedDuringWait ? new InterruptingClock(spotify.clock) : undefined,
     pausePoint: new PausePoint(pauseSelector),
     printsTokens: options.tokenOptions.printsTokens,
