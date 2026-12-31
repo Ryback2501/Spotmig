@@ -9,7 +9,7 @@ import { CHANGE_OPTIONS, type ChangeValues, destinationChanges } from './destina
 import { LIBRARY_OPTIONS, likedOrderFrom, unsavedUrisFrom } from './library-options.ts'
 import { destinationLines, libraryLines, type MigrationJob } from './migrate-report.ts'
 import { runJobs } from './migration-jobs.ts'
-import { outcomeLines } from './outcome-lines.ts'
+import { closingLines } from './closing-lines.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
 import { selectionFrom } from './selection-option.ts'
 import { SimulatedSnapshot } from './simulated-snapshot.ts'
@@ -112,5 +112,5 @@ export async function migrateReport(commandLine: readonly string[]): Promise<str
     snapshotOutcome.status === 'finished'
       ? await migrate(await simulatedSnapshot.result(), options, run)
       : snapshotOutcome
-  return [...lines, ...outcomeLines(outcome)].join('\n')
+  return [...lines, ...(await closingLines(outcome, run))].join('\n')
 }

@@ -1,5 +1,6 @@
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
 import type { SourceSnapshot } from '../../src/engine/source-snapshot.ts'
+import { closingLines } from './closing-lines.ts'
 import { outcomeLines } from './outcome-lines.ts'
 import { SimulatedSnapshot } from './simulated-snapshot.ts'
 import { type SimulatedRun, simulatedRun } from './simulated-run.ts'
@@ -42,9 +43,9 @@ export async function snapshotReport(commandLine: readonly string[]): Promise<st
   const run = simulatedRun(options.runOptions, (line) => lines.push(line))
   const simulatedSnapshot = new SimulatedSnapshot(run)
   const outcome = await takeSnapshot(simulatedSnapshot, options, run)
-  lines.push(...outcomeLines(outcome))
   if (outcome.status === 'finished') {
     lines.push(...(await resultLines(await simulatedSnapshot.result(), options)))
   }
+  lines.push(...(await closingLines(outcome, run)))
   return lines.join('\n')
 }

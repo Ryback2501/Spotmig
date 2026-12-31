@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util'
 
 import { migrationPlan } from '../../src/engine/migration-plan.ts'
-import { outcomeLines } from './outcome-lines.ts'
+import { closingLines } from './closing-lines.ts'
 import { planLines } from './plan-report.ts'
 import { RUN_OPTIONS, runOptions } from './run-options.ts'
 import { selectionFrom } from './selection-option.ts'
@@ -18,9 +18,9 @@ export async function planReport(commandLine: readonly string[]): Promise<string
   const simulatedSnapshot = new SimulatedSnapshot(run)
   const outcome = await simulatedSnapshot.take()
   if (outcome.status !== 'finished') {
-    return [...lines, ...outcomeLines(outcome)].join('\n')
+    return [...lines, ...(await closingLines(outcome, run))].join('\n')
   }
   const snapshot = await simulatedSnapshot.result()
   const plan = migrationPlan(snapshot, selectionFrom(values.select, snapshot.playlists))
-  return [...lines, ...planLines(plan)].join('\n')
+  return [...lines, ...planLines(plan), ...(await closingLines(outcome, run))].join('\n')
 }

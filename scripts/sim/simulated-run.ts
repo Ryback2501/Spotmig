@@ -12,6 +12,7 @@ export interface SimulatedRun {
   readonly spotify: SimulatedSpotify
   readonly jobStorage: JobStorage
   readonly tokenStorageByRole: Readonly<Record<Role, TokenStorage>>
+  readonly printsTokens: boolean
   readonly print: Print
 }
 
@@ -26,6 +27,7 @@ export function simulatedRun(options: RunOptions, print: Print): SimulatedRun {
       SOURCE: signedIn('SOURCE', demoAccount().accessToken),
       DESTINATION: signedIn('DESTINATION', demoDestination().accessToken),
     },
+    printsTokens: options.tokenOptions.printsTokens,
     print,
   }
 }
