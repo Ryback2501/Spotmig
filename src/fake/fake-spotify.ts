@@ -1,7 +1,7 @@
 import type { HttpClient, HttpRequest, HttpResponse } from '../spotify/http-client.ts'
 import { demoDestination } from './demo-destination.ts'
 import type { EntriesChange } from './entry-changes.ts'
-import type { FakeAccount, FakeEntry, FakePlaylist } from './fake-account.ts'
+import type { FakeAccount, FakePlaylist } from './fake-account.ts'
 import { FakeDestination } from './fake-destination.ts'
 import { FakeDestinationLibrary } from './fake-destination-library.ts'
 import { libraryResponse } from './fake-library.ts'
@@ -13,17 +13,8 @@ import {
   refusal,
   withSelectedFields,
 } from './fake-responses.ts'
+import { knownEntries, knownUris } from './known-items.ts'
 import { isRemovedEndpoint } from './removed-endpoints.ts'
-
-function knownEntries(playlists: readonly FakePlaylist[]): ReadonlyMap<string, FakeEntry> {
-  const entryByUri = new Map<string, FakeEntry>()
-  for (const entry of playlists.flatMap(({ entries }) => entries)) {
-    if (entry.item !== null && !entry.is_local) {
-      entryByUri.set(entry.item.uri, entry)
-    }
-  }
-  return entryByUri
-}
 
 export class FakeSpotify implements HttpClient {
   private readonly source: FakeAccount
@@ -38,7 +29,7 @@ export class FakeSpotify implements HttpClient {
     this.source = source
     this.destinationAccessToken = destination.accessToken
     this.destination = new FakeDestination(destination, knownEntries(source.playlists))
-    this.destinationLibrary = new FakeDestinationLibrary(new Set())
+    this.destinationLibrary = new FakeDestinationLibrary(knownUris(source))
   }
 
   destinationPlaylists(): readonly FakePlaylist[] {
@@ -81,7 +72,9 @@ export class FakeSpotify implements HttpClient {
       return refusal(410, 'removed-endpoint')
     }
     if (accessToken === this.destinationAccessToken) {
-      return this.destination.response(request, path, requestUrl)
+      return path.startsWith('/me/library')
+        ? this.destinationLibrary.response(request, path, requestUrl)
+        : this.destination.response(request, path, requestUrl)
     }
     if (accessToken !== this.source.accessToken) {
       return refusal(401, 'unknown-token')
