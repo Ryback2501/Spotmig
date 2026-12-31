@@ -8,6 +8,7 @@ import type { RequestSelector } from './request-counter.ts'
 import { selectorFrom } from './request-selector.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
 import type { ContinueOptions } from './simulated-job.ts'
+import type { RunStops } from './simulated-run.ts'
 import type { EditChoice } from './simulated-migration.ts'
 
 const MIGRATE_OPTIONS = {
@@ -19,6 +20,8 @@ const MIGRATE_OPTIONS = {
   'then-select': { type: 'string' },
   'show-destination': { type: 'string' },
   'interrupt-at': { type: 'string' },
+  'pause-at': { type: 'string' },
+  'then-resume': { type: 'boolean', default: false },
   'on-edited': { type: 'string' },
 } as const
 
@@ -27,7 +30,7 @@ export interface MigrateOptions {
   readonly selections: readonly string[]
   readonly likedOrder: LikedOrder
   readonly changeValues: ChangeValues
-  readonly interruptionSelector: RequestSelector | undefined
+  readonly runStops: RunStops
   readonly continueOptions: ContinueOptions
   readonly editChoice: EditChoice | undefined
   readonly unsavedItemsText: string | undefined
@@ -41,16 +44,28 @@ function editChoiceFrom(text: string): EditChoice {
   return text
 }
 
+function optionalSelector(
+  text: string | undefined,
+  optionName: string,
+): RequestSelector | undefined {
+  return text === undefined ? undefined : selectorFrom(text, optionName)
+}
+
 export function migrateOptions(commandLine: readonly string[]): MigrateOptions {
   const { values } = parseArgs({ args: [...commandLine], options: MIGRATE_OPTIONS })
   const {
     select,
     'then-select': laterSelect,
     'interrupt-at': interruptAt,
+    'pause-at': pauseAt,
+    'then-resume': resumesAfterUserPause,
     'on-edited': onEdited,
   } = values
   if (values['edit-destination'] !== undefined && interruptAt === undefined) {
     throw new Error('--edit-destination needs --interrupt-at')
+  }
+  if (resumesAfterUserPause && pauseAt === undefined) {
+    throw new Error('--then-resume needs --pause-at')
   }
   checkResumeAs(values, ['interrupt-at', 'resume-after', 'then-resume'])
   return {
@@ -58,9 +73,11 @@ export function migrateOptions(commandLine: readonly string[]): MigrateOptions {
     selections: laterSelect === undefined ? [select] : [select, laterSelect],
     likedOrder: likedOrderFrom(values['liked-order']),
     changeValues: values,
-    interruptionSelector:
-      interruptAt === undefined ? undefined : selectorFrom(interruptAt, '--interrupt-at'),
-    continueOptions: continueOptions(values),
+    runStops: {
+      interruptionSelector: optionalSelector(interruptAt, '--interrupt-at'),
+      pauseSelector: optionalSelector(pauseAt, '--pause-at'),
+    },
+    continueOptions: { ...continueOptions(values), resumesAfterUserPause },
     editChoice: onEdited === undefined ? undefined : editChoiceFrom(onEdited),
     unsavedItemsText: values['not-in-destination'],
     shownName: values['show-destination'],

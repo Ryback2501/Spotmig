@@ -4,7 +4,7 @@ import { checkResumeAs, CONTINUE_OPTIONS, continueOptions } from './continue-opt
 import { wholeNumber } from './reading-options.ts'
 import { RUN_OPTIONS, type RunOptions, runOptions } from './run-options.ts'
 import type { ContinueOptions } from './simulated-job.ts'
-import type { RunInterruption } from './simulated-run.ts'
+import type { RunStops } from './simulated-run.ts'
 
 const SNAPSHOT_OPTIONS = {
   ...RUN_OPTIONS,
@@ -18,7 +18,7 @@ const SNAPSHOT_OPTIONS = {
 export interface SnapshotOptions {
   readonly runOptions: RunOptions
   readonly shownPlaylistName: string | undefined
-  readonly runInterruption: RunInterruption
+  readonly runStops: RunStops
   readonly continueOptions: ContinueOptions
   readonly exportFile: string | undefined
 }
@@ -33,7 +33,7 @@ export function snapshotOptions(commandLine: readonly string[]): SnapshotOptions
   return {
     runOptions: runOptions(values),
     shownPlaylistName: values.show,
-    runInterruption: {
+    runStops: {
       interruptionSelector:
         interruptAt === undefined
           ? undefined

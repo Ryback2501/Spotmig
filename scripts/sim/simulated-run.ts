@@ -2,13 +2,13 @@ import type { JobStorage } from '../../src/engine/job-storage.ts'
 import { demoAccount } from '../../src/fake/demo-account.ts'
 import { demoDestination } from '../../src/fake/demo-destination.ts'
 import type { FakeAccount } from '../../src/fake/fake-account.ts'
-import type { Clock } from '../../src/spotify/clock.ts'
 import type { Role } from '../../src/spotify/spotify-request.ts'
 import type { TokenStorage } from '../../src/spotify/token-storage.ts'
 import { MemoryJobStorage } from '../../src/storage/memory-job-storage.ts'
 import { MemoryTokenStorage } from '../../src/storage/memory-token-storage.ts'
 import { InterruptingClock } from './interrupting-clock.ts'
 import { InterruptionPoint } from './interruption-point.ts'
+import { PausePoint } from './pause-point.ts'
 import type { RequestSelector } from './request-counter.ts'
 import type { RunOptions } from './run-options.ts'
 import { type Print, type SimulatedSpotify, simulatedSpotify } from './simulated-spotify.ts'
@@ -18,14 +18,16 @@ export interface SimulatedRun {
   readonly jobStorage: JobStorage
   readonly tokenStorageByRole: Readonly<Record<Role, TokenStorage>>
   readonly interruptionPoint: InterruptionPoint
-  readonly waitClock: Clock
+  readonly interruptingClock: InterruptingClock | undefined
+  readonly pausePoint: PausePoint
   readonly printsTokens: boolean
   readonly print: Print
 }
 
-export interface RunInterruption {
+export interface RunStops {
   readonly interruptionSelector?: RequestSelector | undefined
   readonly isInterruptedDuringWait?: boolean
+  readonly pauseSelector?: RequestSelector | undefined
 }
 
 export async function signInAgain(
@@ -39,7 +41,7 @@ export async function signInAgain(
 export function simulatedRun(
   options: RunOptions,
   print: Print,
-  { interruptionSelector, isInterruptedDuringWait = false }: RunInterruption = {},
+  { interruptionSelector, isInterruptedDuringWait = false, pauseSelector }: RunStops = {},
 ): SimulatedRun {
   const spotify = simulatedSpotify(options, print)
   const source = demoAccount()
@@ -54,7 +56,8 @@ export function simulatedRun(
       DESTINATION: signInAccount('DESTINATION', destination.accessToken),
     },
     interruptionPoint: new InterruptionPoint(interruptionSelector),
-    waitClock: isInterruptedDuringWait ? new InterruptingClock(spotify.clock) : spotify.clock,
+    interruptingClock: isInterruptedDuringWait ? new InterruptingClock(spotify.clock) : undefined,
+    pausePoint: new PausePoint(pauseSelector),
     printsTokens: options.tokenOptions.printsTokens,
     print,
   }

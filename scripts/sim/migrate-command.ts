@@ -107,9 +107,7 @@ export async function migrateReport(commandLine: readonly string[]): Promise<str
   const options = migrateOptions(commandLine)
   const lines: string[] = []
   const print = (line: string): number => lines.push(line)
-  const run = simulatedRun(options.runOptions, print, {
-    interruptionSelector: options.interruptionSelector,
-  })
+  const run = simulatedRun(options.runOptions, print, options.runStops)
   const simulatedJob = new SimulatedJob(run, options.continueOptions)
   const simulatedSnapshot = new SimulatedSnapshot(simulatedJob)
   const snapshotOutcome = await simulatedSnapshot.take()

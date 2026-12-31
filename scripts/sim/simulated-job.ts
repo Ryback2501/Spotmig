@@ -10,6 +10,7 @@ import { signInAgain, type SimulatedRun } from './simulated-run.ts'
 
 export interface ContinueOptions {
   readonly resumeAfterSeconds?: number | undefined
+  readonly resumesAfterUserPause?: boolean
   readonly otherAccountRole?: Role | undefined
 }
 
@@ -40,11 +41,12 @@ export class SimulatedJob {
   }
 
   private canContinue(outcome: JobOutcome): boolean {
-    return (
-      outcome.status === 'paused' &&
-      outcome.pause.state !== 'waiting-for-choice' &&
-      this.continueOptions.resumeAfterSeconds !== undefined
-    )
+    if (outcome.status !== 'paused' || outcome.pause.state === 'waiting-for-choice') {
+      return false
+    }
+    const { resumeAfterSeconds, resumesAfterUserPause = false } = this.continueOptions
+    const isUserPause = outcome.pause.state === 'paused'
+    return resumeAfterSeconds !== undefined || (resumesAfterUserPause && isUserPause)
   }
 
   private async runWithFreshEngine(work: JobWork): Promise<JobOutcome> {
