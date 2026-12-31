@@ -67,25 +67,26 @@ describe('sim snapshot --log-requests', () => {
 
     const requests = linesWith('GET ', report).map((line) => line.replace(/\?.*/, '').trim())
     expect(requests).toEqual([
-      '#1  0 ms  GET /me  200',
-      '#2  100 ms  GET /me/playlists',
-      '#3  200 ms  GET /playlists/road-trip/items',
+      '#1  0 ms  GET /me (SOURCE)  200',
+      '#2  100 ms  GET /me (DESTINATION)  200',
+      '#3  200 ms  GET /me/playlists',
       '#4  300 ms  GET /playlists/road-trip/items',
       '#5  400 ms  GET /playlists/road-trip/items',
-      '#6  500 ms  GET /playlists/road-trip',
-      '#7  600 ms  GET /playlists/short-list/items',
-      '#8  700 ms  GET /playlists/short-list',
-      '#9  800 ms  GET /playlists/focus/items',
-      '#10  900 ms  GET /playlists/focus',
-      '#11  1000 ms  GET /me/tracks',
+      '#6  500 ms  GET /playlists/road-trip/items',
+      '#7  600 ms  GET /playlists/road-trip',
+      '#8  700 ms  GET /playlists/short-list/items',
+      '#9  800 ms  GET /playlists/short-list',
+      '#10  900 ms  GET /playlists/focus/items',
+      '#11  1000 ms  GET /playlists/focus',
       '#12  1100 ms  GET /me/tracks',
       '#13  1200 ms  GET /me/tracks',
-      '#14  1300 ms  GET /me/albums',
-      '#15  1400 ms  GET /me/following',
+      '#14  1300 ms  GET /me/tracks',
+      '#15  1400 ms  GET /me/albums',
       '#16  1500 ms  GET /me/following',
-      '#17  1600 ms  GET /me/shows',
-      '#18  1700 ms  GET /me/episodes',
-      '#19  1800 ms  GET /me/audiobooks',
+      '#17  1600 ms  GET /me/following',
+      '#18  1700 ms  GET /me/shows',
+      '#19  1800 ms  GET /me/episodes',
+      '#20  1900 ms  GET /me/audiobooks',
     ])
   })
 
@@ -111,7 +112,7 @@ describe('sim snapshot --log-requests of the categories', () => {
 
     const queries = report
       .split('\n')
-      .slice(10, 19)
+      .slice(11, 20)
       .map((line) => line.replace(/^.*GET /, ''))
     expect(queries).toEqual([
       '/me/tracks?limit=50&offset=0  200',
@@ -186,9 +187,9 @@ describe('sim snapshot --interrupt-at', () => {
 
     const lines = report.split('\n')
     const interruption = lines.indexOf('Interrupted after request 4: a fresh engine continues')
-    expect(lines[interruption - 1]).toMatch(/^#4 .*offset=100/)
-    expect(lines[interruption + 1]).toMatch(/^#5 .*offset=200/)
-    expect(linesWith('GET ', report)).toHaveLength(19)
+    expect(lines[interruption - 1]).toMatch(/^#4 .*offset=0/)
+    expect(lines[interruption + 1]).toMatch(/^#5 .*offset=100/)
+    expect(linesWith('GET ', report)).toHaveLength(20)
   })
 
   it('ends with the same snapshot as a plain run', async () => {

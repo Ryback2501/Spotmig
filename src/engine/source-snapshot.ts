@@ -1,3 +1,4 @@
+import type { AccountIds } from '../spotify/account-ids.ts'
 import type { SourceClient } from '../spotify/source-client.ts'
 import { LibrarySnapshot } from './library-snapshot.ts'
 import { PlaylistSnapshot } from './playlist-snapshot.ts'
@@ -35,8 +36,9 @@ export interface SourceSnapshot {
 export async function takeSourceSnapshot(
   sourceClient: SourceClient,
   snapshotStorage: SnapshotStorage,
+  sourceAccountIds?: AccountIds,
 ): Promise<void> {
-  await new PlaylistSnapshot(sourceClient, snapshotStorage).take()
+  await new PlaylistSnapshot(sourceClient, snapshotStorage, sourceAccountIds).take()
   await new LibrarySnapshot(sourceClient, snapshotStorage).take()
 }
 

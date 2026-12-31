@@ -7,12 +7,14 @@ import { FakeSpotify } from '../src/fake/fake-spotify.ts'
 import type { HttpClient } from '../src/spotify/http-client.ts'
 import { SourceClient } from '../src/spotify/source-client.ts'
 import { MemorySnapshotStorage } from '../src/storage/memory-snapshot-storage.ts'
+import { SOURCE_IDS } from './account-parts.ts'
 import { playlistOf, sourceWith, trackEntry } from './small-source.ts'
 import { StoppingHttpClient } from './stopping-http-client.ts'
 import { withToken } from './with-token.ts'
 
 function snapshotOver(httpClient: HttpClient, storage: MemorySnapshotStorage): PlaylistSnapshot {
-  return new PlaylistSnapshot(new SourceClient(withToken(httpClient, 'source-token')), storage)
+  const sourceClient = new SourceClient(withToken(httpClient, 'source-token'))
+  return new PlaylistSnapshot(sourceClient, storage, SOURCE_IDS)
 }
 
 async function playlistsOf(source: FakeAccount): Promise<readonly SnapshotPlaylist[]> {
@@ -213,7 +215,7 @@ describe('PlaylistSnapshot of a playlist that changes while it is read', () => {
 })
 
 describe('PlaylistSnapshot after an interruption', () => {
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])(
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])(
     'continues after request %i without repeating a request',
     async (stopAfter) => {
       const spotify = changingSource(1)
@@ -224,13 +226,13 @@ describe('PlaylistSnapshot after an interruption', () => {
       await expect(snapshotOver(stopped, storage).take()).rejects.toThrow('stopped')
       await snapshotOver(continued, storage).take()
 
-      expect(stopped.urls.length + continued.urls.length).toBe(12)
+      expect(stopped.urls.length + continued.urls.length).toBe(11)
       expect((await snapshotPlaylists(storage))[0]).toEqual((await playlistsOf(longPlaylist()))[0])
     },
   )
 
-  it.each([1, 2, 3])(
-    'gives no playlists while the snapshot is unfinished after request %i',
+  it.each([0, 1, 2])(
+    'gives no playlists while the snapshot is unfinished after %i requests',
     async (stopAfter) => {
       const playlists = Array.from({ length: 101 }, (_, index) =>
         playlistOf({ id: `mix-${index}`, owner: { id: 'friend', display_name: 'Friend' } }),
@@ -246,7 +248,7 @@ describe('PlaylistSnapshot after an interruption', () => {
   it('lists a playlist once when a new one pushes it onto the next page', async () => {
     const playlists = Array.from({ length: 60 }, (_, index) => playlistOf({ id: `mix-${index}` }))
     const storage = new MemorySnapshotStorage()
-    const stopped = new StoppingHttpClient(new FakeSpotify(sourceWith(...playlists)), 2)
+    const stopped = new StoppingHttpClient(new FakeSpotify(sourceWith(...playlists)), 1)
     await expect(snapshotOver(stopped, storage).take()).rejects.toThrow('stopped')
 
     const changed = new FakeSpotify(sourceWith(playlistOf({ id: 'new' }), ...playlists))

@@ -1,4 +1,5 @@
 import { JobAccounts } from '../src/engine/job-accounts.ts'
+import type { FakeAccount } from '../src/fake/fake-account.ts'
 import { type AccountIds, AccountIdsReader } from '../src/spotify/account-ids.ts'
 import type { Role, SpotifyRequest } from '../src/spotify/spotify-request.ts'
 import { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
@@ -11,6 +12,10 @@ export const DESTINATION_IDS: AccountIds = {
   userId: 'destination-user',
 }
 export const OTHER_IDS: AccountIds = { accountId: 'other-account', userId: 'other-user' }
+
+export function accountIdsOf({ accountId, userId }: FakeAccount): AccountIds {
+  return { accountId, userId }
+}
 
 export type AccountOutcome = AccountIds | Error
 

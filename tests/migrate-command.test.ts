@@ -57,8 +57,8 @@ describe('sim migrate', () => {
   it('says there is nothing to migrate for none, and does not read DESTINATION', async () => {
     const lines = await migrateLines('--select', 'none', '--log-requests')
 
-    expect(requestsIn(lines)).toHaveLength(19)
-    expect(lines.slice(19)).toEqual(['Nothing to migrate'])
+    expect(requestsIn(lines)).toHaveLength(20)
+    expect(lines.slice(20)).toEqual(['Nothing to migrate'])
   })
 
   it('does not create a playlist that keeps changing', async () => {
@@ -133,9 +133,9 @@ describe('sim migrate --log-requests', () => {
     const requests = requestsIn(await migrateLines('--select', 'playlists', '--log-requests'))
 
     const snapshotReport = await simulationReport(['snapshot', '--log-requests'])
-    expect(requests.slice(0, 19)).toEqual(requestsIn(snapshotReport.split('\n')))
+    expect(requests.slice(0, 20)).toEqual(requestsIn(snapshotReport.split('\n')))
     expect(
-      requests.slice(19).map((request) =>
+      requests.slice(20).map((request) =>
         request
           .replace(/\{.*\}/, '{}')
           .replace(/playlists\/[^/]+\/items/, 'playlists/<id>/items')
@@ -219,7 +219,7 @@ describe('sim migrate --then-select', () => {
       migrateLines('--select', 'playlists', '--then-select', 'songs', '--log-requests'),
     ).rejects.toThrow(/"songs"/)
 
-    expect(send).toHaveBeenCalledTimes(19)
+    expect(send).toHaveBeenCalledTimes(20)
     expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ method: 'POST' }))
   })
 })

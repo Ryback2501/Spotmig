@@ -1,3 +1,4 @@
+import type { AccountIds } from '../spotify/account-ids.ts'
 import type { SourceClient } from '../spotify/source-client.ts'
 import { entryPage, playlistPage, playlistVersion, sourceAccount } from './playlist-responses.ts'
 import {
@@ -29,13 +30,22 @@ function readingAfter(reading: PlaylistReading, version: string): PlaylistReadin
 export class PlaylistSnapshot {
   private readonly sourceClient: SourceClient
   private readonly snapshotStorage: SnapshotStorage
+  private readonly sourceAccountIds: AccountIds | undefined
 
-  constructor(sourceClient: SourceClient, snapshotStorage: SnapshotStorage) {
+  constructor(
+    sourceClient: SourceClient,
+    snapshotStorage: SnapshotStorage,
+    sourceAccountIds?: AccountIds,
+  ) {
     this.sourceClient = sourceClient
     this.snapshotStorage = snapshotStorage
+    this.sourceAccountIds = sourceAccountIds
   }
 
   async take(): Promise<void> {
+    if (this.sourceAccountIds !== undefined) {
+      throw new Error('not implemented: a snapshot that knows the ids of SOURCE')
+    }
     const account =
       (await this.snapshotStorage.account()) ??
       sourceAccount(await this.sourceClient.send(ACCOUNT_REQUEST))
