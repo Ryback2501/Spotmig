@@ -3,11 +3,7 @@ import type { RequestOutcome } from '../../src/spotify/request-retries.ts'
 import { chosenError } from './chosen-error.ts'
 import type { RequestSelector } from './request-counter.ts'
 import { selectorFrom } from './request-selector.ts'
-
-const ROLE_BY_NAME: ReadonlyMap<string, Role> = new Map<string, Role>([
-  ['source', 'SOURCE'],
-  ['destination', 'DESTINATION'],
-])
+import { roleNamed } from './role-name.ts'
 
 export const TOKEN_OPTIONS = {
   'expire-at': { type: 'string' },
@@ -39,7 +35,7 @@ export interface TokenOptions {
 }
 
 function roleFrom(text: string): Role {
-  const role = ROLE_BY_NAME.get(text)
+  const role = roleNamed(text)
   if (role === undefined) {
     throw new Error(`--invalid-grant needs source or destination, not "${text}"`)
   }

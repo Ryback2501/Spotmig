@@ -4,9 +4,14 @@ import {
   type SourceSnapshot,
   takeSourceSnapshot,
 } from '../../src/engine/source-snapshot.ts'
+import { demoAccount } from '../../src/fake/demo-account.ts'
+import { demoDestination } from '../../src/fake/demo-destination.ts'
+import { demoOtherAccount } from '../../src/fake/demo-other-account.ts'
+import type { Role } from '../../src/spotify/spotify-request.ts'
 import { MemorySnapshotStorage } from '../../src/storage/memory-snapshot-storage.ts'
 import { InterruptingClock } from './interrupting-clock.ts'
 import { InterruptingHttpClient } from './interrupting-http-client.ts'
+import { outcomeLines } from './outcome-lines.ts'
 import { RequestAllowance, SimulatedInterruption } from './request-allowance.ts'
 import {
   engineHttpClients,
@@ -14,7 +19,7 @@ import {
   type SimulatedEngine,
   simulatedEngine,
 } from './simulated-engine.ts'
-import type { SimulatedRun } from './simulated-run.ts'
+import { signInAgain, type SimulatedRun } from './simulated-run.ts'
 
 export interface Interruptions {
   readonly lastRequestNumber: number
@@ -25,10 +30,12 @@ const NO_INTERRUPTIONS: Interruptions = { lastRequestNumber: Infinity, isDuringW
 
 export class SimulatedSnapshot {
   private readonly simulatedRun: SimulatedRun
+  private readonly otherAccountRole: Role | undefined
   private readonly snapshotStorage = new MemorySnapshotStorage()
 
-  constructor(simulatedRun: SimulatedRun) {
+  constructor(simulatedRun: SimulatedRun, otherAccountRole?: Role) {
     this.simulatedRun = simulatedRun
+    this.otherAccountRole = otherAccountRole
   }
 
   async take(interruptions = NO_INTERRUPTIONS): Promise<JobOutcome> {
@@ -45,11 +52,28 @@ export class SimulatedSnapshot {
   }
 
   resume(): Promise<JobOutcome> {
-    return this.takeWith(simulatedEngine(this.simulatedRun))
+    return this.otherAccountRole === undefined
+      ? this.takeWith(simulatedEngine(this.simulatedRun))
+      : this.resumeAsOther(this.otherAccountRole)
   }
 
   result(): Promise<SourceSnapshot> {
     return sourceSnapshot(this.snapshotStorage)
+  }
+
+  private async resumeAsOther(role: Role): Promise<JobOutcome> {
+    await signInAgain(this.simulatedRun, role, demoOtherAccount())
+    const outcome = await this.takeWith(simulatedEngine(this.simulatedRun))
+    if (outcome.status !== 'accounts-refused') {
+      return outcome
+    }
+    outcomeLines(outcome).forEach(this.simulatedRun.print)
+    await signInAgain(
+      this.simulatedRun,
+      role,
+      role === 'SOURCE' ? demoAccount() : demoDestination(),
+    )
+    return this.takeWith(simulatedEngine(this.simulatedRun))
   }
 
   private interruptedHttpClients({

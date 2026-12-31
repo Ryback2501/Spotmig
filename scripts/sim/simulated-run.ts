@@ -1,6 +1,7 @@
 import type { JobStorage } from '../../src/engine/job-storage.ts'
 import { demoAccount } from '../../src/fake/demo-account.ts'
 import { demoDestination } from '../../src/fake/demo-destination.ts'
+import type { FakeAccount } from '../../src/fake/fake-account.ts'
 import type { Role } from '../../src/spotify/spotify-request.ts'
 import type { TokenStorage } from '../../src/spotify/token-storage.ts'
 import { MemoryJobStorage } from '../../src/storage/memory-job-storage.ts'
@@ -14,6 +15,14 @@ export interface SimulatedRun {
   readonly tokenStorageByRole: Readonly<Record<Role, TokenStorage>>
   readonly printsTokens: boolean
   readonly print: Print
+}
+
+export async function signInAgain(
+  { spotify, tokenStorageByRole }: SimulatedRun,
+  role: Role,
+  { accessToken }: FakeAccount,
+): Promise<void> {
+  await tokenStorageByRole[role].saveTokens(spotify.fakeTokens.signIn(role, accessToken))
 }
 
 export function simulatedRun(options: RunOptions, print: Print): SimulatedRun {
