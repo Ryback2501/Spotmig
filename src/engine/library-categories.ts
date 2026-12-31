@@ -11,6 +11,7 @@ import type {
 
 const CATEGORY_LIMIT = 50
 
+type ItemReader = (body: unknown) => LibraryItem
 type EntryReader = (body: unknown, position: number) => CategoryEntry
 
 export interface LibraryCategory {
@@ -43,28 +44,32 @@ function artistItem(body: unknown): LibraryItem {
 }
 
 function showItem(body: unknown): LibraryItem {
-  return itemWithImages(body, 'show', [textField(body, 'publisher')])
+  const publisher = field(body, 'publisher')
+  return itemWithImages(body, 'show', typeof publisher === 'string' ? [publisher] : [])
 }
 
 function audiobookItem(body: unknown): LibraryItem {
   return itemWithImages(body, 'audiobook', namesIn(body, 'authors'))
 }
 
-function datedEntryReader(
-  itemFieldName: string,
-  itemReader: (body: unknown) => LibraryItem,
-): EntryReader {
+function categoryEntry(
+  position: number,
+  item: LibraryItem | null,
+  addedAt: string | null,
+): CategoryEntry {
+  return { position, item, skipReason: item === null ? 'unavailable' : null, addedAt }
+}
+
+function datedEntryReader(itemFieldName: string, itemReader: ItemReader): EntryReader {
   return (body, position) => {
     const itemBody = field(body, itemFieldName)
-    const addedAt = textField(body, 'added_at')
-    return itemBody === null
-      ? { position, item: null, skipReason: 'unavailable', addedAt }
-      : { position, item: itemReader(itemBody), skipReason: null, addedAt }
+    const item = itemBody === null ? null : itemReader(itemBody)
+    return categoryEntry(position, item, textField(body, 'added_at'))
   }
 }
 
-function undatedEntryReader(itemReader: (body: unknown) => LibraryItem): EntryReader {
-  return (body, position) => ({ position, item: itemReader(body), skipReason: null, addedAt: null })
+function undatedEntryReader(itemReader: ItemReader): EntryReader {
+  return (body, position) => categoryEntry(position, body === null ? null : itemReader(body), null)
 }
 
 function entriesFrom(
@@ -109,14 +114,13 @@ const ARTISTS: LibraryCategory = {
   }),
   page: (body, _start, earlierEntryCount) => {
     const artists = field(body, 'artists')
-    const cursors = field(artists, 'cursors')
     return {
       entries: entriesFrom(
         listField(artists, 'items'),
         earlierEntryCount,
         undatedEntryReader(artistItem),
       ),
-      nextStart: field(cursors, 'after') === null ? null : textField(cursors, 'after'),
+      nextStart: hasNextPage(artists) ? textField(field(artists, 'cursors'), 'after') : null,
     }
   },
 }

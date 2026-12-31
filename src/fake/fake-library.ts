@@ -13,7 +13,10 @@ function artistsResponse(artists: readonly FakeArtist[], url: URL): HttpResponse
   const start = after === null ? 0 : artists.findIndex(({ id }) => id === after) + 1
   const items = artists.slice(start, start + limit)
   const lastId = start + limit < artists.length ? (items.at(-1)?.id ?? null) : null
-  const page = { items, limit, total: artists.length, cursors: { after: lastId } }
+  const nextUrl = new URL(url)
+  nextUrl.searchParams.set('after', lastId ?? '')
+  const next = lastId === null ? null : nextUrl.href
+  const page = { items, limit, total: artists.length, next, cursors: { after: lastId } }
   return { status: 200, body: { artists: page } }
 }
 
