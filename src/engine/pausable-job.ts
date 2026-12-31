@@ -1,11 +1,15 @@
 import type { Clock } from '../spotify/clock.ts'
-import type { JobPause } from './job-pause.ts'
+import { type JobPause, jobPause } from './job-pause.ts'
 import type { JobStorage } from './job-storage.ts'
 
 export type JobOutcome =
   | { readonly status: 'finished' }
   | { readonly status: 'paused'; readonly pause: JobPause }
   | { readonly status: 'refused'; readonly notBefore: number }
+
+function pauseEnd(pause: JobPause): number | null {
+  return 'notBefore' in pause ? pause.notBefore : null
+}
 
 export class PausableJob {
   private readonly jobStorage: JobStorage
@@ -17,9 +21,26 @@ export class PausableJob {
   }
 
   async run(work: () => Promise<void>): Promise<JobOutcome> {
-    const pause = await this.jobStorage.pause()
-    throw new Error(
-      `not implemented: ${work.name} at ${this.clock.now()} after ${JSON.stringify(pause)}`,
-    )
+    const earlierPause = await this.jobStorage.pause()
+    const notBefore = earlierPause === null ? null : pauseEnd(earlierPause)
+    if (notBefore !== null && this.clock.now() < notBefore) {
+      return { status: 'refused', notBefore }
+    }
+    await this.jobStorage.clearPause()
+    return this.outcomeOf(work)
+  }
+
+  private async outcomeOf(work: () => Promise<void>): Promise<JobOutcome> {
+    try {
+      await work()
+      return { status: 'finished' }
+    } catch (error) {
+      const pause = jobPause(error, this.clock.now())
+      if (pause === null) {
+        throw error
+      }
+      await this.jobStorage.savePause(pause)
+      return { status: 'paused', pause }
+    }
   }
 }
