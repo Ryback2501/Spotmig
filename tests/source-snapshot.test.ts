@@ -187,6 +187,58 @@ describe('the snapshot of the library categories', () => {
   })
 })
 
+describe('the snapshot of a response that lacks something', () => {
+  function answering(path: string, body: unknown): HttpClient {
+    const fakeSpotify = new FakeSpotify(sourceWithLibrary({}))
+    return {
+      send: (request) =>
+        new URL(request.url).pathname.endsWith(path)
+          ? Promise.resolve({ status: 200, body })
+          : fakeSpotify.send(request),
+    }
+  }
+
+  it('stores a podcast without a publisher, with no artists', async () => {
+    const show = { uri: 'spotify:show:s', name: 'Show', images: IMAGES }
+    const httpClient = answering('/me/shows', { items: [{ added_at: ADDED_AT, show }], next: null })
+
+    const { categories } = await snapshotFrom(httpClient, sourceWithLibrary({}))
+
+    expect(categories.podcasts.entries).toMatchObject([{ item: { name: 'Show', artists: [] } }])
+  })
+
+  it('stores a null audiobook as unavailable, and the others as usual', async () => {
+    const audiobook = { uri: 'spotify:show:b', name: 'Book', authors: [], images: IMAGES }
+    const httpClient = answering('/me/audiobooks', { items: [null, audiobook], next: null })
+
+    const { categories } = await snapshotFrom(httpClient, sourceWithLibrary({}))
+
+    expect(categories.audiobooks.entries).toMatchObject([
+      { position: 0, item: null, skipReason: 'unavailable', addedAt: null },
+      { position: 1, item: { name: 'Book' }, skipReason: null },
+    ])
+  })
+
+  it('ends the followed artists when there is no next page, whatever the cursor says', async () => {
+    const page = { items: [followedArtist('x')], next: null, cursors: {} }
+
+    const { categories } = await snapshotFrom(
+      answering('/me/following', { artists: page }),
+      sourceWithLibrary({}),
+    )
+
+    expect(categories.artists).toMatchObject({ status: 'complete', entries: [{ position: 0 }] })
+  })
+
+  it('fails instead of losing artists when a next page has no cursor', async () => {
+    const page = { items: [followedArtist('x')], next: 'more', cursors: {} }
+
+    await expect(
+      snapshotFrom(answering('/me/following', { artists: page }), sourceWithLibrary({})),
+    ).rejects.toThrow(/"after"/)
+  })
+})
+
 describe('the snapshot of a category that cannot be read', () => {
   it.each([
     ['podcasts', '/me/shows', 403],

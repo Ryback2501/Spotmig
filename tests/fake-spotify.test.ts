@@ -154,10 +154,14 @@ describe('FakeSpotify library', () => {
     const secondPage = await answerFrom(fakeSpotify, '/me/following?type=artist&limit=2&after=b')
 
     expect(firstPage.body).toMatchObject({
-      artists: { items: [{ id: 'a' }, { id: 'b' }], cursors: { after: 'b' } },
+      artists: {
+        items: [{ id: 'a' }, { id: 'b' }],
+        next: expect.stringContaining('after=b'),
+        cursors: { after: 'b' },
+      },
     })
     expect(secondPage.body).toMatchObject({
-      artists: { items: [{ id: 'c' }], cursors: { after: null } },
+      artists: { items: [{ id: 'c' }], next: null, cursors: { after: null } },
     })
   })
 
