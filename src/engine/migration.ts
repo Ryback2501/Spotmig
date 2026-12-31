@@ -23,7 +23,7 @@ export class Migration {
   async run({ playlists, categories }: MigrationJob, likedOrder: LikedOrder): Promise<void> {
     await this.playlistMigration.run(playlists)
     await this.libraryMigration.run(categories, likedOrder)
-    const [firstWaitingPlaylist] = await this.editedPlaylists.waiting(playlists)
+    const [firstWaitingPlaylist] = await this.editedPlaylists.waitingPlaylists(playlists)
     if (firstWaitingPlaylist !== undefined) {
       throw new ChoiceNeededError(firstWaitingPlaylist.playlist.name)
     }

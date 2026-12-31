@@ -55,7 +55,7 @@ describe('Migration with an edited playlist', () => {
     fakeSpotify.changeBeforeReadBack('Rock', (entries) => entries.slice(1))
     await expect(migration.run(job, 'fast')).rejects.toThrow(new ChoiceNeededError('Jazz'))
 
-    const [firstWaiting, ...laterWaiting] = await editedPlaylists.waiting(playlists)
+    const [firstWaiting, ...laterWaiting] = await editedPlaylists.waitingPlaylists(playlists)
     await editedPlaylists.skip(firstWaiting ?? playlistToCopy('nothing waits', []))
 
     expect(laterWaiting.map(({ playlist }) => playlist.name)).toEqual(['Rock'])
@@ -114,7 +114,7 @@ describe('EditedPlaylists', () => {
         { position: 3, reason: 'edited-in-destination', item: ENTRIES[3]?.item },
       ],
     })
-    expect(await editedPlaylists.waiting([playlist])).toEqual([])
+    expect(await editedPlaylists.waitingPlaylists([playlist])).toEqual([])
   })
 
   it('forgets how much of the edited copy was confirmed when it is copied again', async () => {
@@ -139,6 +139,6 @@ describe('EditedPlaylists', () => {
     await migration.run(job, 'fast')
 
     const neverCopied = playlistToCopy('Jazz', ENTRIES)
-    expect(await editedPlaylists.waiting([...playlists, neverCopied])).toEqual([])
+    expect(await editedPlaylists.waitingPlaylists([...playlists, neverCopied])).toEqual([])
   })
 })

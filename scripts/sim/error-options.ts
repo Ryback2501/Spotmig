@@ -40,6 +40,10 @@ function tooManyRequests(reason: object, retryAfter: string | undefined): HttpRe
   return { ...response, retryAfter: String(wholeNumber(retryAfter, '--retry-after', 0)) }
 }
 
+function answeredError(error: Omit<InjectedError, 'appliedUriCount'>): InjectedError {
+  return { ...error, appliedUriCount: 0 }
+}
+
 function errorAtRequest(text: string, times: number): InjectedError {
   const { outcome, suffixText = '' } = chosenError(text) ?? {}
   const selector = requestSelector(suffixText)
@@ -47,7 +51,7 @@ function errorAtRequest(text: string, times: number): InjectedError {
     const expected = `<network|400 to 599, except 429>:<selector>, where the selector is ${SELECTOR_FORMS}`
     throw new Error(`--inject needs ${expected}, not "${text}"`)
   }
-  return { selector, outcome, times, appliedUriCount: 0 }
+  return answeredError({ selector, outcome, times })
 }
 
 function checkCombination(values: ErrorValues): void {
@@ -69,22 +73,13 @@ function injectedError(values: ErrorValues): InjectedError | undefined {
   const times = wholeNumber(values.times ?? '1', '--times')
   if (rateLimitAt !== undefined) {
     const selector = selectorFrom(rateLimitAt, '--rate-limit-at')
-    return {
-      selector,
-      outcome: tooManyRequests({}, values['retry-after']),
-      times,
-      appliedUriCount: 0,
-    }
+    const outcome = tooManyRequests({}, values['retry-after'])
+    return answeredError({ selector, outcome, times })
   }
   if (quotaAt !== undefined) {
     const selector = selectorFrom(quotaAt, '--quota-at')
-    const reason = { reason: 'QUOTA_EXCEEDED' }
-    return {
-      selector,
-      outcome: tooManyRequests(reason, values['retry-after']),
-      times,
-      appliedUriCount: 0,
-    }
+    const outcome = tooManyRequests({ reason: 'QUOTA_EXCEEDED' }, values['retry-after'])
+    return answeredError({ selector, outcome, times })
   }
   return inject === undefined ? uncertainWrite(values) : errorAtRequest(inject, times)
 }

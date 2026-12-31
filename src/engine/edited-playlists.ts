@@ -20,7 +20,9 @@ export class EditedPlaylists {
     this.migrationStorage = migrationStorage
   }
 
-  async waiting(playlists: readonly SnapshotPlaylist[]): Promise<readonly PlaylistToCopy[]> {
+  async waitingPlaylists(
+    playlists: readonly SnapshotPlaylist[],
+  ): Promise<readonly PlaylistToCopy[]> {
     const waitingPlaylists: PlaylistToCopy[] = []
     for (const snapshotPlaylist of playlists.toReversed()) {
       const verification = await this.migrationStorage.playlistVerification(

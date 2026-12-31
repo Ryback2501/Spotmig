@@ -6,7 +6,7 @@ import type { PlaylistVerification } from '../../src/engine/playlist-verificatio
 import type { CategoryName } from '../../src/engine/source-snapshot.ts'
 import { jobLines } from './migrate-report.ts'
 
-export interface ProcessedWork {
+interface ProcessedWork {
   readonly playlistIds: readonly string[]
   readonly resultByCategory: ReadonlyMap<CategoryName, CategoryResult>
 }

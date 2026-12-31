@@ -7,7 +7,7 @@ import type { FakeSpotify } from '../../src/fake/fake-spotify.ts'
 import {
   type DestinationChange,
   destinationChanges,
-  editWhileInterrupted,
+  interruptionChange,
 } from './destination-changes.ts'
 import { unsavedUrisFrom } from './library-options.ts'
 import { destinationLines, libraryLines } from './migrate-report.ts'
@@ -37,7 +37,7 @@ function changeWhileInterrupted(
   if (interruptionPoint.hasInterrupted()) {
     throw new Error(`--edit-destination: the interruption came before "${playlistName}" was copied`)
   }
-  return editWhileInterrupted(playlistName, copiedPlaylists(jobs))
+  return interruptionChange(playlistName, copiedPlaylists(jobs))
 }
 
 function prepareDestination(

@@ -13,7 +13,7 @@ import type { SimulatedRun } from './simulated-run.ts'
 
 export type EditChoice = 'skip' | 'fresh-copy'
 
-export interface MigrationChoices {
+interface MigrationChoices {
   readonly likedOrder: LikedOrder
   readonly editChoice: EditChoice | undefined
   readonly changeWhileInterrupted: DestinationChange | undefined
@@ -62,7 +62,7 @@ export class SimulatedMigration {
   }
 
   private async choose(editChoice: EditChoice, { playlists }: MigrationJob): Promise<void> {
-    for (const playlist of await this.editedPlaylists.waiting(playlists)) {
+    for (const playlist of await this.editedPlaylists.waitingPlaylists(playlists)) {
       await (editChoice === 'skip'
         ? this.editedPlaylists.skip(playlist)
         : this.editedPlaylists.copyAgain(playlist))

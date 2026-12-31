@@ -92,7 +92,7 @@ function additionChange(
   return { playlistName, entriesChange: entriesWithAddition }
 }
 
-export function editWhileInterrupted(
+export function interruptionChange(
   playlistName: string,
   playlists: readonly PlaylistToCopy[],
 ): DestinationChange {

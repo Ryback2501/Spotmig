@@ -11,12 +11,12 @@ import { entryPage } from './playlist-responses.ts'
 import { isSameItem } from './regional-version.ts'
 import type { PlaylistItem } from './snapshot-storage.ts'
 
-export interface PlaylistCopy {
+interface PlaylistCopy {
   readonly sourcePlaylistId: string
   readonly destinationPlaylistId: string
 }
 
-export interface CopyEdit {
+interface CopyEdit {
   readonly expectedCount: number
   readonly foundCount: number
 }
