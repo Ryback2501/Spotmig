@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest'
+
+import { FakeSpotify } from '../src/fake/fake-spotify.ts'
+import type { HttpMethod, HttpResponse } from '../src/spotify/http-client.ts'
+import { playlistOf, sourceWith, trackEntry } from './small-source.ts'
+
+const MIX = playlistOf({
+  id: 'mix',
+  name: 'Mix',
+  entries: [trackEntry('one'), { is_local: false, item: null }, trackEntry('three')],
+})
+
+function answerTo(method: HttpMethod, path: string): Promise<HttpResponse> {
+  return new FakeSpotify(sourceWith(MIX)).send({
+    method,
+    url: `https://api.spotify.com/v1${path}`,
+    accessToken: 'source-token',
+  })
+}
+
+describe('FakeSpotify reads', () => {
+  it('answers who the account is', async () => {
+    expect(await answerTo('GET', '/me')).toEqual({
+      status: 200,
+      body: { account_id: 'source-account', id: 'source-user' },
+    })
+  })
+
+  it('lists the playlists with their version, without their entries', async () => {
+    const { status, body } = await answerTo('GET', '/me/playlists?limit=50&offset=0')
+
+    expect(status).toBe(200)
+    expect(body).toMatchObject({
+      total: 1,
+      next: null,
+      items: [{ id: 'mix', name: 'Mix', snapshot_id: expect.any(String) }],
+    })
+    expect(body).not.toHaveProperty('items.0.entries')
+  })
+
+  it('answers one page of items and says where the next one is', async () => {
+    const { body } = await answerTo('GET', '/playlists/mix/items?limit=2&offset=0')
+
+    expect(body).toMatchObject({
+      total: 3,
+      next: expect.stringContaining('offset=2'),
+      items: [{ item: { name: 'one' } }, { item: null }],
+    })
+  })
+
+  it('answers the last page with no next one', async () => {
+    const { body } = await answerTo('GET', '/playlists/mix/items?limit=2&offset=2')
+
+    expect(body).toMatchObject({ next: null, items: [{ item: { name: 'three' } }] })
+  })
+
+  it('answers only the fields asked for, at every level', async () => {
+    const path = '/playlists/mix/items?limit=2&fields=next,items(item(name,artists(name)))'
+
+    expect((await answerTo('GET', path)).body).toEqual({
+      next: expect.any(String),
+      items: [{ item: { name: 'one', artists: [{ name: 'The Lanterns' }] } }, { item: null }],
+    })
+  })
+
+  it('answers only the version of a playlist when that is the only field', async () => {
+    expect((await answerTo('GET', '/playlists/mix?fields=snapshot_id')).body).toEqual({
+      snapshot_id: expect.any(String),
+    })
+  })
+})
+
+describe('FakeSpotify refusals', () => {
+  it.each<[HttpMethod, string]>([
+    ['POST', '/users/source-user/playlists'],
+    ['GET', '/playlists/mix/tracks'],
+    ['POST', '/playlists/mix/tracks'],
+    ['PUT', '/playlists/mix/tracks'],
+    ['DELETE', '/playlists/mix/tracks'],
+    ['PUT', '/me/tracks'],
+    ['PUT', '/me/albums'],
+    ['PUT', '/me/shows'],
+    ['PUT', '/me/episodes'],
+    ['PUT', '/me/audiobooks'],
+    ['PUT', '/me/following'],
+    ['PUT', '/playlists/mix/followers'],
+  ])('refuses the removed endpoint %s %s', async (method, path) => {
+    expect((await answerTo(method, path)).body).toMatchObject({
+      error: { reason: 'removed-endpoint' },
+    })
+  })
+
+  it.each(['/me/playlists?limit=51', '/playlists/mix/items?limit=101'])(
+    'refuses a limit above the maximum in %s',
+    async (path) => {
+      expect(await answerTo('GET', path)).toMatchObject({
+        status: 400,
+        body: { error: { reason: 'over-limit' } },
+      })
+    },
+  )
+
+  it.each<[HttpMethod, string]>([
+    ['POST', '/me/playlists'],
+    ['POST', '/playlists/mix/items'],
+    ['PUT', '/me/library?uris=spotify:track:one'],
+    ['DELETE', '/playlists/mix/items'],
+  ])('refuses %s %s with the SOURCE token', async (method, path) => {
+    expect(await answerTo(method, path)).toMatchObject({
+      status: 403,
+      body: { error: { reason: 'source-write' } },
+    })
+  })
+
+  it.each(['/unknown', '/playlists/missing', '/playlists/missing/items'])(
+    'answers 404 to %s',
+    async (path) => {
+      expect(await answerTo('GET', path)).toMatchObject({ status: 404 })
+    },
+  )
+
+  it('answers 401 to an unknown token', async () => {
+    const answer = await new FakeSpotify(sourceWith(MIX)).send({
+      method: 'GET',
+      url: 'https://api.spotify.com/v1/me',
+      accessToken: 'other-token',
+    })
+
+    expect(answer).toMatchObject({ status: 401 })
+  })
+})

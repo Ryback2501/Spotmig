@@ -1,0 +1,19 @@
+import { forbiddenReport } from './forbidden-command.ts'
+import { snapshotReport } from './snapshot-command.ts'
+
+type Command = (commandLine: readonly string[]) => Promise<string>
+
+const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
+  ['snapshot', snapshotReport],
+  ['forbidden', forbiddenReport],
+])
+
+export async function simulationReport(commandLine: readonly string[]): Promise<string> {
+  const [name = '', ...options] = commandLine
+  const command = COMMANDS.get(name)
+  if (command === undefined) {
+    const names = [...COMMANDS.keys()].join(', ')
+    throw new Error(`usage: npm run sim -- <command> [options], where <command> is one of ${names}`)
+  }
+  return command(options)
+}
