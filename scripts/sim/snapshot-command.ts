@@ -1,8 +1,4 @@
-import { parseArgs } from 'node:util'
-
-import { PlaylistSnapshot } from '../../src/engine/playlist-snapshot.ts'
-import { snapshotPlaylists } from '../../src/engine/snapshot-playlists.ts'
-import type { SnapshotStorage } from '../../src/engine/snapshot-storage.ts'
+import { sourceSnapshot, takeSourceSnapshot } from '../../src/engine/source-snapshot.ts'
 import { demoAccount } from '../../src/fake/demo-account.ts'
 import { FakeSpotify } from '../../src/fake/fake-spotify.ts'
 import type { HttpClient } from '../../src/spotify/http-client.ts'
@@ -12,94 +8,69 @@ import { MemorySnapshotStorage } from '../../src/storage/memory-snapshot-storage
 import { InterruptingHttpClient, SimulatedInterruption } from './interrupting-http-client.ts'
 import { LoggingHttpClient } from './logging-http-client.ts'
 import { SimulatedClock } from './simulated-clock.ts'
+import { exportSnapshot } from './snapshot-export.ts'
+import { snapshotOptions, type SnapshotOptions } from './snapshot-options.ts'
 import { entryLines, summaryLines } from './snapshot-report.ts'
 
 const REQUEST_GAP_MILLISECONDS = 100
 
-interface SnapshotOptions {
-  readonly shownPlaylistName: string | undefined
-  readonly logsRequests: boolean
-  readonly changingPlaylistName: string | undefined
-  readonly changes: number
-  readonly lastRequestNumber: number
-}
+type Print = (line: string) => void
 
-function wholeNumber(text: string, optionName: string): number {
-  if (!/^[1-9]\d*$/.test(text)) {
-    throw new Error(`${optionName} needs a whole number from 1, not "${text}"`)
-  }
-  return Number(text)
-}
-
-function snapshotOptions(commandLine: readonly string[]): SnapshotOptions {
-  const { values } = parseArgs({
-    args: [...commandLine],
-    options: {
-      show: { type: 'string' },
-      'log-requests': { type: 'boolean', default: false },
-      'change-during-read': { type: 'string' },
-      changes: { type: 'string', default: '1' },
-      'interrupt-at': { type: 'string' },
-    },
-  })
-  const interruptAt = values['interrupt-at']
-  return {
-    shownPlaylistName: values.show,
-    logsRequests: values['log-requests'],
-    changingPlaylistName: values['change-during-read'],
-    changes: wholeNumber(values.changes, '--changes'),
-    lastRequestNumber:
-      interruptAt === undefined ? Infinity : wholeNumber(interruptAt, '--interrupt-at'),
-  }
-}
-
-function changingSpotify({ changingPlaylistName, changes }: SnapshotOptions): FakeSpotify {
+function simulatedSpotify(options: SnapshotOptions): FakeSpotify {
+  const { changingPlaylistName, changes, refusedRead } = options
   const fakeSpotify = new FakeSpotify(demoAccount())
   if (changingPlaylistName !== undefined) {
     fakeSpotify.changeDuringReads(changingPlaylistName, changes)
   }
+  if (refusedRead !== undefined) {
+    fakeSpotify.refuseReads(refusedRead.path, refusedRead.status)
+  }
   return fakeSpotify
 }
 
-async function takeSnapshot(
-  httpClient: HttpClient,
-  snapshotStorage: SnapshotStorage,
-): Promise<void> {
-  const sourceClient = new SourceClient(httpClient, demoAccount().accessToken)
-  await new PlaylistSnapshot(sourceClient, snapshotStorage).take()
+function simulatedHttpClient(options: SnapshotOptions, print: Print): HttpClient {
+  const clock = new SimulatedClock()
+  const fakeSpotify = simulatedSpotify(options)
+  const httpClient = options.logsRequests
+    ? new LoggingHttpClient(fakeSpotify, clock, print)
+    : fakeSpotify
+  return new PacedHttpClient(httpClient, clock, REQUEST_GAP_MILLISECONDS)
 }
 
-export async function snapshotReport(commandLine: readonly string[]): Promise<string> {
-  const options = snapshotOptions(commandLine)
-  const lines: string[] = []
-  const print = (line: string): void => {
-    lines.push(line)
-  }
-  const clock = new SimulatedClock()
-  const fakeSpotify = changingSpotify(options)
-  const httpClient = new PacedHttpClient(
-    options.logsRequests ? new LoggingHttpClient(fakeSpotify, clock, print) : fakeSpotify,
-    clock,
-    REQUEST_GAP_MILLISECONDS,
-  )
+async function storageWithSnapshot(
+  options: SnapshotOptions,
+  print: Print,
+): Promise<MemorySnapshotStorage> {
+  const { accessToken } = demoAccount()
+  const httpClient = simulatedHttpClient(options, print)
+  const interruptingHttpClient = new InterruptingHttpClient(httpClient, options.lastRequestNumber)
   const snapshotStorage = new MemorySnapshotStorage()
   try {
-    await takeSnapshot(
-      new InterruptingHttpClient(httpClient, options.lastRequestNumber),
-      snapshotStorage,
-    )
+    await takeSourceSnapshot(new SourceClient(interruptingHttpClient, accessToken), snapshotStorage)
   } catch (error) {
     if (!(error instanceof SimulatedInterruption)) {
       throw error
     }
     print(`${error.message}: a fresh engine continues`)
-    await takeSnapshot(httpClient, snapshotStorage)
+    await takeSourceSnapshot(new SourceClient(httpClient, accessToken), snapshotStorage)
   }
-  const playlists = await snapshotPlaylists(snapshotStorage)
-  const { shownPlaylistName } = options
-  const snapshotLines =
-    shownPlaylistName === undefined
-      ? summaryLines(playlists)
-      : entryLines(playlists, shownPlaylistName)
-  return [...lines, ...snapshotLines].join('\n')
+  return snapshotStorage
+}
+
+export async function snapshotReport(commandLine: readonly string[]): Promise<string> {
+  const options = snapshotOptions(commandLine)
+  const { shownPlaylistName, exportFile } = options
+  const lines: string[] = []
+  const snapshotStorage = await storageWithSnapshot(options, (line) => lines.push(line))
+  const snapshot = await sourceSnapshot(snapshotStorage)
+  lines.push(
+    ...(shownPlaylistName === undefined
+      ? summaryLines(snapshot)
+      : entryLines(snapshot.playlists, shownPlaylistName)),
+  )
+  if (exportFile !== undefined) {
+    await exportSnapshot(snapshot, exportFile)
+    lines.push(`Snapshot exported to ${exportFile}`)
+  }
+  return lines.join('\n')
 }

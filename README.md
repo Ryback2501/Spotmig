@@ -27,10 +27,12 @@ addresses as plain-HTTP redirect URIs.
 The simulator runs the migration engine against a fake Spotify held in memory, with simulated time, so
 it needs no account. Its commands:
 
-- `snapshot` reads the demo library and lists its playlists. `--show "<playlist>"` prints every entry of
+- `snapshot` reads the demo library and lists its playlists and library categories. `--show "<playlist>"` prints every entry of
   one playlist, and `--log-requests` prints each request. `--change-during-read "<playlist>"` changes a
   playlist while it is read, as many times as `--changes <n>` says (once by default).
   `--interrupt-at <n>` stops after the n-th request and continues with a fresh engine.
+  `--unavailable <podcasts|episodes|audiobooks>:<403|404>` makes Spotify refuse one category, and
+  `--export <file>` writes the whole snapshot as JSON, replacing the file if it exists.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
 
 The code has no comments: names, types and small functions explain it, and any other reasoning goes in
