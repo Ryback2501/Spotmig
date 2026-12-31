@@ -123,4 +123,18 @@ describe('PageLanguage', () => {
     expect(pageLanguage.countText('count.items', 1234)).toBe(many)
     expect(pageLanguage.countText('count.items', 1_000_000)).toBe(million)
   })
+
+  it.each([
+    ['en', 'About 1 request to Spotify', 'About 26 requests to Spotify'],
+    ['es', 'Aproximadamente 1 petición a Spotify', 'Aproximadamente 26 peticiones a Spotify'],
+  ] as const)('estimates one request and many in %s', (language, one, many) => {
+    const pageLanguage = new PageLanguage(language, new LanguageStorage(() => null))
+    const estimateText = (count: number): string =>
+      pageLanguage.text('review.requests', {
+        requests: pageLanguage.countText('count.requests', count),
+      })
+
+    expect(estimateText(1)).toBe(one)
+    expect(estimateText(26)).toBe(many)
+  })
 })
