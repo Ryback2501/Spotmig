@@ -6,6 +6,7 @@ export interface SpotifyRequest {
   readonly method: HttpMethod
   readonly path: string
   readonly query?: Readonly<Record<string, string>>
+  readonly body?: unknown
 }
 
 export class SourceWriteError extends Error {

@@ -1,4 +1,5 @@
 import type { HttpClient, HttpRequest, HttpResponse } from '../spotify/http-client.ts'
+import { demoDestination } from './demo-destination.ts'
 import type { FakeAccount, FakePlaylist } from './fake-account.ts'
 import { libraryResponse } from './fake-library.ts'
 import { pageOf, refusal } from './fake-responses.ts'
@@ -17,12 +18,18 @@ function withSelectedFields(response: HttpResponse, fields: string | null): Http
 
 export class FakeSpotify implements HttpClient {
   private readonly source: FakeAccount
+  private readonly destination: FakeAccount
   private readonly versionNumbers = new Map<string, number>()
   private readonly pendingChanges = new Map<string, number>()
   private readonly refusedReads = new Map<string, number>()
 
-  constructor(source: FakeAccount) {
+  constructor(source: FakeAccount, destination = demoDestination()) {
     this.source = source
+    this.destination = destination
+  }
+
+  destinationPlaylists(): readonly FakePlaylist[] {
+    throw new Error(`not implemented: playlists of ${this.destination.userId}`)
   }
 
   changeDuringReads(playlistName: string, changes: number): void {
