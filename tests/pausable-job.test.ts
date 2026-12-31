@@ -58,6 +58,18 @@ function refreshFailed(outcome: RequestOutcome): () => Promise<void> {
 }
 
 describe('PausableJob runs', () => {
+  it('refuses a job that a newer version saved, before it asks who the accounts are', async () => {
+    const jobStorage = new MemoryJobStorage()
+    vi.spyOn(jobStorage, 'isSavedByNewerVersion').mockResolvedValue(true)
+    const { askedRoles, job } = preparedJob({}, jobStorage)
+    const work = vi.fn(() => Promise.resolve())
+
+    expect(await job.run(work)).toEqual({ status: 'version-refused' })
+
+    expect(work).not.toHaveBeenCalled()
+    expect(askedRoles).toEqual([])
+  })
+
   it('finishes when the work does, and stores no pause', async () => {
     const { jobStorage, job } = preparedJob()
     const work = vi.fn(() => Promise.resolve())
