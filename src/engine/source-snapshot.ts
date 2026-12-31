@@ -9,7 +9,17 @@ import type {
   SourceAccount,
 } from './snapshot-storage.ts'
 
-export type CategoryName = ReadCategoryName | 'followedPlaylists'
+export const CATEGORY_NAMES = [
+  'likedSongs',
+  'albums',
+  'artists',
+  'followedPlaylists',
+  'podcasts',
+  'episodes',
+  'audiobooks',
+] as const
+
+export type CategoryName = (typeof CATEGORY_NAMES)[number]
 
 export interface SnapshotCategory {
   readonly status: 'complete' | 'unavailable'

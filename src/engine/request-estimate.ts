@@ -1,0 +1,44 @@
+import { migratableCount, type SnapshotEntry } from './snapshot-entries.ts'
+import type { CategoryName } from './source-snapshot.ts'
+
+const PLAYLIST_REQUEST_LIMIT = 100
+const LIBRARY_REQUEST_LIMIT = 40
+const CHECKED_CATEGORY_NAMES: ReadonlySet<CategoryName> = new Set([
+  'podcasts',
+  'episodes',
+  'audiobooks',
+])
+
+export interface RequestEstimate {
+  readonly fast: number
+  readonly exactOrder: number
+}
+
+export function playlistRequestEstimate(entries: readonly SnapshotEntry[]): RequestEstimate {
+  const creationCount = 1
+  const addCount = Math.ceil(migratableCount(entries) / PLAYLIST_REQUEST_LIMIT)
+  const verificationReadCount = addCount
+  const requestCount = creationCount + addCount + verificationReadCount
+  return { fast: requestCount, exactOrder: requestCount }
+}
+
+export function categoryRequestEstimate(
+  name: CategoryName,
+  entries: readonly SnapshotEntry[],
+): RequestEstimate {
+  const itemCount = migratableCount(entries)
+  const saveCount = Math.ceil(itemCount / LIBRARY_REQUEST_LIMIT)
+  if (name === 'likedSongs') {
+    return { fast: saveCount, exactOrder: itemCount }
+  }
+  const checkCount = CHECKED_CATEGORY_NAMES.has(name) ? saveCount : 0
+  const requestCount = saveCount + checkCount
+  return { fast: requestCount, exactOrder: requestCount }
+}
+
+export function totalRequestEstimate(estimates: readonly RequestEstimate[]): RequestEstimate {
+  return {
+    fast: estimates.reduce((total, { fast }) => total + fast, 0),
+    exactOrder: estimates.reduce((total, { exactOrder }) => total + exactOrder, 0),
+  }
+}
