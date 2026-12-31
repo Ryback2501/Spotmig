@@ -20,3 +20,7 @@ export function listField(value: unknown, name: string): readonly unknown[] {
   }
   return list
 }
+
+export function optionalField(value: unknown, name: string): unknown {
+  return typeof value === 'object' && value !== null ? field(value, name) : undefined
+}

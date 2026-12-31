@@ -15,12 +15,13 @@ export class StoredWait {
   }
 
   start(milliseconds: number): Promise<void> {
-    const waitEnd = this.clock.now() + milliseconds
-    return Promise.reject(new Error(`not implemented: storing the wait until ${waitEnd}`))
+    return this.waitStorage.saveWaitEnd(this.clock.now() + milliseconds)
   }
 
   async waitOut(): Promise<void> {
-    const waitEnd = await this.waitStorage.waitEnd()
-    throw new Error(`not implemented: waiting until ${waitEnd}`)
+    const remainingMilliseconds = ((await this.waitStorage.waitEnd()) ?? 0) - this.clock.now()
+    if (remainingMilliseconds > 0) {
+      await this.clock.sleep(remainingMilliseconds)
+    }
   }
 }
