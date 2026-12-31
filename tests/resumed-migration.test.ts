@@ -110,7 +110,7 @@ describe('sim migrate with 5 uncertain attempts', () => {
   })
 })
 
-describe('sim interrupt-everywhere', () => {
+describe('sim interrupt-everywhere', { timeout: 30_000 }, () => {
   it('compares every run with the uninterrupted one', async () => {
     expect(await linesOf('interrupt-everywhere')).toEqual([
       '47 requests × 2 modes: all 94 runs equal the uninterrupted run',

@@ -6,9 +6,10 @@ import { demoOtherAccount } from '../../src/fake/demo-other-account.ts'
 import type { Role } from '../../src/spotify/spotify-request.ts'
 import { UserPause } from '../../src/spotify/user-pause.ts'
 import { SimulatedInterruption } from './interruption-point.ts'
-import { outcomeLines } from './outcome-lines.ts'
+import { outcomeLines, type SimulatedOutcome } from './outcome-lines.ts'
 import { type SimulatedEngine, simulatedEngine } from './simulated-engine.ts'
-import { signInAgain, type SimulatedRun } from './simulated-run.ts'
+import { printRecords, signInAgain, type SimulatedRun } from './simulated-run.ts'
+import type { StoredJobOptions } from './storage-options.ts'
 
 export interface ResumeOptions {
   readonly resumeAfterSeconds?: number | undefined
@@ -25,14 +26,20 @@ export interface JobWork {
 export class SimulatedJob {
   private readonly simulatedRun: SimulatedRun
   private readonly resumeOptions: ResumeOptions
+  private readonly storedJobOptions: StoredJobOptions | undefined
   private userPause = new UserPause()
 
-  constructor(simulatedRun: SimulatedRun, resumeOptions: ResumeOptions = {}) {
+  constructor(
+    simulatedRun: SimulatedRun,
+    resumeOptions: ResumeOptions = {},
+    storedJobOptions?: StoredJobOptions,
+  ) {
     this.simulatedRun = simulatedRun
     this.resumeOptions = resumeOptions
+    this.storedJobOptions = storedJobOptions
   }
 
-  async run(work: JobWork): Promise<JobOutcome> {
+  async run(work: JobWork): Promise<SimulatedOutcome> {
     const outcome = await this.runWithFreshEngine(work)
     if (!this.canResume(outcome)) {
       return outcome
@@ -44,7 +51,7 @@ export class SimulatedJob {
     return this.resume(work)
   }
 
-  private canResume(outcome: JobOutcome): boolean {
+  private canResume(outcome: SimulatedOutcome): boolean {
     if (outcome.status !== 'paused' || outcome.pause.state === 'waiting-for-choice') {
       return false
     }
@@ -54,7 +61,7 @@ export class SimulatedJob {
       : resumeAfterSeconds !== undefined
   }
 
-  private async runWithFreshEngine(work: JobWork): Promise<JobOutcome> {
+  private async runWithFreshEngine(work: JobWork): Promise<SimulatedOutcome> {
     try {
       return await work.attempt(
         simulatedEngine(this.simulatedRun, this.userPause, work.jobProgress),
@@ -63,13 +70,37 @@ export class SimulatedJob {
       if (!(error instanceof SimulatedInterruption)) {
         throw error
       }
-      this.simulatedRun.print(`${error.message}: a fresh engine continues`)
-      work.whileInterrupted?.()
-      return this.resume(work)
+      return this.storedJobOptions?.discardsJob === true
+        ? this.discard(error)
+        : this.continueInterrupted(work, error)
     }
   }
 
-  private resume(work: JobWork): Promise<JobOutcome> {
+  private async discard({ message }: SimulatedInterruption): Promise<SimulatedOutcome> {
+    const { print, jobStorages } = this.simulatedRun
+    print(`${message}: the job is discarded`)
+    await jobStorages.simulatedDatabase?.jobDatabase.discardJob()
+    await this.dumpStorage()
+    return { status: 'discarded' }
+  }
+
+  private async continueInterrupted(
+    work: JobWork,
+    { message }: SimulatedInterruption,
+  ): Promise<SimulatedOutcome> {
+    this.simulatedRun.print(`${message}: a fresh engine continues`)
+    await this.dumpStorage()
+    work.whileInterrupted?.()
+    return this.resume(work)
+  }
+
+  private async dumpStorage(): Promise<void> {
+    if (this.storedJobOptions?.dumpsStorage === true) {
+      await printRecords(this.simulatedRun)
+    }
+  }
+
+  private resume(work: JobWork): Promise<SimulatedOutcome> {
     const { otherAccountRole } = this.resumeOptions
     this.userPause = new UserPause()
     return otherAccountRole === undefined
@@ -77,7 +108,7 @@ export class SimulatedJob {
       : this.resumeAsOther(otherAccountRole, work)
   }
 
-  private async resumeAsOther(role: Role, work: JobWork): Promise<JobOutcome> {
+  private async resumeAsOther(role: Role, work: JobWork): Promise<SimulatedOutcome> {
     await signInAgain(this.simulatedRun, role, demoOtherAccount())
     const outcome = await this.runWithFreshEngine(work)
     if (outcome.status !== 'accounts-refused') {

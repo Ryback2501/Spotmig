@@ -38,9 +38,9 @@ export interface SimulatedEngine {
 }
 
 export function signedInAccount(
-  { spotify, jobStorage, tokenStorageByRole }: SimulatedRun,
+  { spotify, jobStorages, tokenStorageByRole }: SimulatedRun,
   role: Role,
-  storedWait = new StoredWait(spotify.clock, jobStorage),
+  storedWait = new StoredWait(spotify.clock, jobStorages.jobStorage),
 ): SignedInAccount {
   const requestRetries = new RequestRetries(storedWait, seededRandom())
   const tokenRefresh = new TokenRefresh(spotify.formClient, DEMO_CLIENT_ID, requestRetries)
@@ -69,7 +69,8 @@ export function simulatedEngine(
   userPause: UserPause,
   jobProgress: JobProgress,
 ): SimulatedEngine {
-  const { jobStorage, tokenStorageByRole, interruptingClock } = simulatedRun
+  const { jobStorages, tokenStorageByRole, interruptingClock } = simulatedRun
+  const { jobStorage } = jobStorages
   const clock = new PausableClock(simulatedRun.spotify.clock, userPause)
   const storedWait = new StoredWait(
     interruptingClock ?? clock,

@@ -5,6 +5,7 @@ import type { JobPause } from './job-pause.ts'
 export type AccountIdByRole = Readonly<Record<Role, string>>
 
 export interface JobStorage extends WaitStorage {
+  isSavedByNewerVersion(): Promise<boolean>
   accountIdByRole(): Promise<AccountIdByRole | null>
   saveAccountIdByRole(accountIdByRole: AccountIdByRole): Promise<void>
   pause(): Promise<JobPause | null>

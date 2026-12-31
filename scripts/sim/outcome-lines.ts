@@ -2,6 +2,8 @@ import type { AccountRefusal } from '../../src/engine/job-accounts.ts'
 import type { JobState } from '../../src/engine/job-state.ts'
 import type { JobOutcome } from '../../src/engine/pausable-job.ts'
 
+export type SimulatedOutcome = JobOutcome | { readonly status: 'discarded' }
+
 function stateDetails(jobState: JobState): string {
   switch (jobState.state) {
     case 'waiting-rate-limit':
@@ -39,12 +41,15 @@ function accountRefusalLine(refusal: AccountRefusal): string {
   }
 }
 
-export function outcomeLines(outcome: JobOutcome): readonly string[] {
+export function outcomeLines(outcome: SimulatedOutcome): readonly string[] {
   switch (outcome.status) {
     case 'finished':
+    case 'discarded':
       return []
     case 'paused':
       return [`State: ${stateText(outcome.pause)}`]
+    case 'version-refused':
+      return ['Resume refused: saved-by-newer-version']
     case 'refused':
       return [`Resume refused: not before ${outcome.notBefore} ms`]
     case 'accounts-refused':

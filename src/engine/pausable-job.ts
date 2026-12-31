@@ -6,6 +6,7 @@ import type { JobStorage } from './job-storage.ts'
 export type JobOutcome =
   | { readonly status: 'finished' }
   | { readonly status: 'paused'; readonly pause: JobPause }
+  | { readonly status: 'version-refused' }
   | { readonly status: 'refused'; readonly notBefore: number }
   | { readonly status: 'accounts-refused'; readonly refusal: AccountRefusal }
 
@@ -27,6 +28,9 @@ export class PausableJob {
   }
 
   async run(work: JobWork): Promise<JobOutcome> {
+    if (await this.jobStorage.isSavedByNewerVersion()) {
+      return { status: 'version-refused' }
+    }
     const earlierPause = await this.jobStorage.pause()
     const notBefore = earlierPause === null ? null : pauseEnd(earlierPause)
     if (notBefore !== null && this.clock.now() < notBefore) {

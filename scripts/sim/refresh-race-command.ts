@@ -8,7 +8,7 @@ import { simulatedRun } from './simulated-run.ts'
 export async function refreshRaceReport(): Promise<string> {
   const { values } = parseArgs({ args: ['--log-requests'], options: RUN_OPTIONS })
   const lines: string[] = []
-  const run = simulatedRun(runOptions(values), (line) => lines.push(line))
+  const run = await simulatedRun(runOptions(values), (line) => lines.push(line))
   const account = signedInAccount(run, 'SOURCE')
   const expiredToken = await account.accessToken()
   await run.spotify.clock.sleep(ACCESS_TOKEN_LIFETIME_SECONDS * 1000)

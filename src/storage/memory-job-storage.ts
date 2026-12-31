@@ -7,6 +7,10 @@ export class MemoryJobStorage implements JobStorage {
   private savedAccountIdByRole: AccountIdByRole | null = null
   private savedPause: JobPause | null = null
 
+  isSavedByNewerVersion(): Promise<boolean> {
+    return Promise.resolve(false)
+  }
+
   wait(): Promise<Wait | null> {
     return Promise.resolve(structuredClone(this.savedWait))
   }
