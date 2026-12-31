@@ -1,6 +1,6 @@
 import { migratableCount, type SnapshotEntry } from '../../src/engine/snapshot-entries.ts'
 import type { SnapshotPlaylist } from '../../src/engine/snapshot-playlists.ts'
-import type { PlaylistEntry } from '../../src/engine/snapshot-storage.ts'
+import type { PlaylistEntry, PlaylistItem } from '../../src/engine/snapshot-storage.ts'
 import type { CategoryName, SnapshotCategory } from '../../src/engine/source-snapshot.ts'
 
 export const CATEGORY_LABELS: Readonly<Record<CategoryName, string>> = {
@@ -36,11 +36,12 @@ export function categoryLine(name: CategoryName, { status, entries }: SnapshotCa
   return status === 'unavailable' ? `${label}: unavailable` : countsLine(label, entries)
 }
 
+export function itemText(item: PlaylistItem | null): string {
+  return item === null ? '(unavailable item)' : `${item.name} - ${item.artists.join(', ') || '-'}`
+}
+
 export function entryLine({ position, item, skipReason }: PlaylistEntry): string {
-  const description =
-    item === null
-      ? '(unavailable item)'
-      : `${item.type.padEnd(7)}  ${item.name} - ${item.artists.join(', ') || '-'}`
+  const typeColumn = item === null ? '' : `${item.type.padEnd(7)}  `
   const skipMark = skipReason === null ? '' : ` [${skipReason}]`
-  return `${String(position).padStart(3)}  ${description}${skipMark}`
+  return `${String(position).padStart(3)}  ${typeColumn}${itemText(item)}${skipMark}`
 }
