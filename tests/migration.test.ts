@@ -134,12 +134,15 @@ describe('EditedPlaylists', () => {
 
   it('keeps a refused entry among the failed ones, with its own reason', async () => {
     const { editedPlaylists, migrationStorage } = preparedJob()
-    const song = (position: number) => songEntry(SONG_NAMES[position] ?? '', position).item
     const refusedEntry = { position: 0, reason: 'rejected-by-spotify', status: 400 } as const
+    const uri = 'spotify:track:a'
     const item = {
-      ...(song(0) ?? { uri: '', type: 'track', name: '', artists: [] }),
+      uri,
+      type: 'track',
+      name: 'a',
+      artists: ['The Lanterns'],
       coverUrl: null,
-    }
+    } as const
     await migrationStorage.saveAdditionProgress('Rock', {
       ...NOTHING_ADDED,
       confirmedCount: 1,
