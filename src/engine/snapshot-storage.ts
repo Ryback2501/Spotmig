@@ -1,4 +1,4 @@
-export type EntrySkipReason = 'local-file' | 'unavailable'
+type EntrySkipReason = 'local-file' | 'unavailable'
 export type PlaylistSkipReason = 'source-changing'
 
 export interface SourceAccount {

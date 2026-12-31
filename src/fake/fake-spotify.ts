@@ -88,7 +88,7 @@ export class FakeSpotify implements HttpClient {
     const answer =
       items === undefined
         ? { status: 200, body: this.playlistBody(playlist) }
-        : this.itemsPage(playlist, url)
+        : this.responseWithItems(playlist, url)
     return withSelectedFields(answer, url.searchParams.get('fields'))
   }
 
@@ -101,13 +101,18 @@ export class FakeSpotify implements HttpClient {
     }
   }
 
-  private itemsPage({ id, entries }: FakePlaylist, url: URL): HttpResponse {
-    const pendingChanges = this.pendingChanges.get(id) ?? 0
-    const isFirstPage = Number(url.searchParams.get('offset') ?? 0) === 0
-    if (isFirstPage && pendingChanges > 0) {
-      this.pendingChanges.set(id, pendingChanges - 1)
-      this.versionNumbers.set(id, (this.versionNumbers.get(id) ?? 1) + 1)
+  private responseWithItems({ id, entries }: FakePlaylist, url: URL): HttpResponse {
+    if (Number(url.searchParams.get('offset') ?? 0) === 0) {
+      this.applyPendingChange(id)
     }
     return pageOf(entries, url, ITEMS_MAXIMUM_LIMIT)
+  }
+
+  private applyPendingChange(playlistId: string): void {
+    const pendingChanges = this.pendingChanges.get(playlistId) ?? 0
+    if (pendingChanges > 0) {
+      this.pendingChanges.set(playlistId, pendingChanges - 1)
+      this.versionNumbers.set(playlistId, (this.versionNumbers.get(playlistId) ?? 1) + 1)
+    }
   }
 }
