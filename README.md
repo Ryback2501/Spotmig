@@ -58,6 +58,20 @@ it needs no account. Its commands:
   as Spotify does with what is not available in the account's country.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
 
+`snapshot`, `plan` and `migrate` can also be told that a request fails. `<selector>` is the number of the
+request in the log, or `create:<n>`, `add:<n>` or `save:<n>` for the n-th playlist creation, add or library
+save:
+
+- `--rate-limit-at <selector>` answers with a rate limit, and `--quota-at <selector>` with an exhausted quota.
+  `--retry-after <s>` adds the waiting time Spotify may give.
+- `--inject <status|network>:<selector>` answers with that HTTP status, or as if the network were down.
+- `--times <n>` repeats a rate limit or an injected error, and `--gap <ms>` changes the time between requests,
+  100 ms by default.
+
+A request is sent at most 5 times. Reads are sent again after a rate limit, a network error or a `5xx`; writes
+only after a rate limit, because in the other cases Spotify may already have applied them. When a request
+cannot go on, the job pauses and the last line says why, for example `State: paused-connection`.
+
 The code has no comments: names, types and small functions explain it, and any other reasoning goes in
 this file. `npm run lint` fails on a comment in any `.ts`, `.js`, `.mjs`, `.cjs`, `.json`, `.css` or
 `.html` file and prints where it is. Other file types are not checked, and `.github/workflows/` is

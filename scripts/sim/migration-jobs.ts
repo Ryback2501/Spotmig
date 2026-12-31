@@ -2,6 +2,7 @@ import type { CategoryResult } from '../../src/engine/category-result.ts'
 import { type LikedOrder, LibraryMigration } from '../../src/engine/library-migration.ts'
 import type { PlannedCategory } from '../../src/engine/migration-plan.ts'
 import type { MigrationStorage } from '../../src/engine/migration-storage.ts'
+import { type JobOutcome, PausableJob } from '../../src/engine/pausable-job.ts'
 import { PlaylistMigration } from '../../src/engine/playlist-migration.ts'
 import type { PlaylistVerification } from '../../src/engine/playlist-verification.ts'
 import type { CategoryName } from '../../src/engine/source-snapshot.ts'
@@ -9,11 +10,16 @@ import { demoDestination } from '../../src/fake/demo-destination.ts'
 import { DestinationClient } from '../../src/spotify/destination-client.ts'
 import { MemoryMigrationStorage } from '../../src/storage/memory-migration-storage.ts'
 import { jobLines, type MigrationJob } from './migrate-report.ts'
-import type { Print, SimulatedSpotify } from './simulated-spotify.ts'
+import { engineHttpClient, type SimulatedRun } from './simulated-spotify.ts'
 
 interface SelectedJobs {
   readonly jobs: readonly MigrationJob[]
   readonly likedOrder: LikedOrder
+}
+
+interface ProcessedWork {
+  readonly playlistIds: readonly string[]
+  readonly resultByCategory: ReadonlyMap<CategoryName, CategoryResult>
 }
 
 async function verificationById(
@@ -41,25 +47,64 @@ async function resultByCategory(
   )
 }
 
-export async function runJobs(
-  { jobs, likedOrder }: SelectedJobs,
-  { httpClient, clock }: SimulatedSpotify,
-  print: Print,
-): Promise<void> {
+async function processedWork(
+  { categories }: MigrationJob,
+  migrationStorage: MigrationStorage,
+): Promise<ProcessedWork> {
+  return {
+    playlistIds: await migrationStorage.processedPlaylistIds(),
+    resultByCategory: await resultByCategory(categories, migrationStorage),
+  }
+}
+
+async function newLines(
+  job: MigrationJob,
+  earlierWork: ProcessedWork,
+  migrationStorage: MigrationStorage,
+): Promise<readonly string[]> {
+  const work = await processedWork(job, migrationStorage)
+  const newIds = work.playlistIds.filter((id) => !earlierWork.playlistIds.includes(id))
+  const newResults = [...work.resultByCategory].filter(
+    ([name]) => !earlierWork.resultByCategory.has(name),
+  )
+  return jobLines(job, await verificationById(newIds, migrationStorage), new Map(newResults))
+}
+
+function migrationWork(
+  likedOrder: LikedOrder,
+  migrationStorage: MigrationStorage,
+  simulatedRun: SimulatedRun,
+): (job: MigrationJob) => Promise<void> {
+  const httpClient = engineHttpClient(simulatedRun)
   const destinationClient = new DestinationClient(httpClient, demoDestination().accessToken)
-  const migrationStorage = new MemoryMigrationStorage()
+  const { clock } = simulatedRun.spotify
   const playlistMigration = new PlaylistMigration(destinationClient, migrationStorage)
   const libraryMigration = new LibraryMigration(destinationClient, migrationStorage, clock)
-  for (const job of jobs) {
-    const earlierIds = await migrationStorage.processedPlaylistIds()
-    const earlierResults = await resultByCategory(job.categories, migrationStorage)
-    await playlistMigration.run(job.playlists)
-    await libraryMigration.run(job.categories, likedOrder)
-    const processedIds = await migrationStorage.processedPlaylistIds()
-    const newIds = processedIds.filter((id) => !earlierIds.includes(id))
-    const newCategories = job.categories.filter(({ name }) => !earlierResults.has(name))
-    const verifications = await verificationById(newIds, migrationStorage)
-    const results = await resultByCategory(newCategories, migrationStorage)
-    jobLines(job, verifications, results).forEach(print)
+  return async ({ playlists, categories }) => {
+    await playlistMigration.run(playlists)
+    await libraryMigration.run(categories, likedOrder)
   }
+}
+
+export async function runJobs(
+  { jobs, likedOrder }: SelectedJobs,
+  simulatedRun: SimulatedRun,
+): Promise<JobOutcome> {
+  const { spotify, jobStorage, print } = simulatedRun
+  const migrationStorage = new MemoryMigrationStorage()
+  const migrate = migrationWork(likedOrder, migrationStorage, simulatedRun)
+  const pausableJob = new PausableJob(jobStorage, spotify.clock)
+  for (const job of jobs) {
+    const earlierWork = await processedWork(job, migrationStorage)
+    const outcome = await pausableJob.run(() => migrate(job))
+    const lines = await newLines(job, earlierWork, migrationStorage)
+    lines.forEach(print)
+    if (outcome.status !== 'finished') {
+      return outcome
+    }
+    if (lines.length === 0) {
+      print('Nothing to migrate')
+    }
+  }
+  return { status: 'finished' }
 }
