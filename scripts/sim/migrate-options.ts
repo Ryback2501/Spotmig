@@ -19,6 +19,7 @@ const MIGRATE_OPTIONS = {
   select: { type: 'string', default: 'all' },
   'then-select': { type: 'string' },
   'show-destination': { type: 'string' },
+  'destination-has': { type: 'string' },
   'interrupt-at': { type: 'string' },
   'pause-at': { type: 'string' },
   'then-resume': { type: 'boolean', default: false },
@@ -35,6 +36,7 @@ export interface MigrateOptions {
   readonly editChoice: EditChoice | undefined
   readonly unsavedItemsText: string | undefined
   readonly shownName: string | undefined
+  readonly existingPlaylistName: string | undefined
 }
 
 function editChoiceFrom(text: string): EditChoice {
@@ -81,5 +83,6 @@ export function migrateOptions(commandLine: readonly string[]): MigrateOptions {
     editChoice: onEdited === undefined ? undefined : editChoiceFrom(onEdited),
     unsavedItemsText: values['not-in-destination'],
     shownName: values['show-destination'],
+    existingPlaylistName: values['destination-has'],
   }
 }
