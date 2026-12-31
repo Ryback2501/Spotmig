@@ -10,6 +10,10 @@ export interface IndexedDbEnvironment {
   readonly IDBKeyRange: typeof IDBKeyRange
 }
 
+export class SavedByNewerVersionError extends Error {
+  override readonly name = 'SavedByNewerVersionError'
+}
+
 type RecordsWork<Result> = (records: StoredRecords) => Promise<Result>
 
 function transactionEnd(transaction: IDBTransaction): Promise<void> {
@@ -49,35 +53,46 @@ export class JobDatabase {
   }
 
   async change(work: RecordsWork<void>): Promise<void> {
-    const transaction = this.database.transaction(OBJECT_STORE_NAME, 'readwrite')
-    const records = new StoredRecords(transaction.objectStore(OBJECT_STORE_NAME), this.keyRange)
-    const undoneWork = async (): Promise<void> => {
-      try {
-        await work(records)
-      } catch (error) {
-        transaction.abort()
-        throw error
-      }
-    }
-    await Promise.all([undoneWork(), transactionEnd(transaction)])
+    const transaction = this.changeTransaction()
+    await Promise.all([this.runOrUndo(work, transaction), transactionEnd(transaction)])
   }
 
-  async isSavedByNewerVersion(): Promise<boolean> {
-    const newerVersions = this.keyRange.lowerBound(SCHEMA_VERSION, true)
-    const index = this.database
-      .transaction(OBJECT_STORE_NAME, 'readonly')
-      .objectStore(OBJECT_STORE_NAME)
-      .index(VERSION_INDEX_NAME)
-    return (await requestResult(index.count(newerVersions))) > 0
+  isSavedByNewerVersion(): Promise<boolean> {
+    return this.hasNewerRecord(this.database.transaction(OBJECT_STORE_NAME, 'readonly'))
   }
 
   async discardJob(): Promise<void> {
-    const transaction = this.database.transaction(OBJECT_STORE_NAME, 'readwrite')
+    const transaction = this.changeTransaction()
     transaction.objectStore(OBJECT_STORE_NAME).clear()
     await transactionEnd(transaction)
   }
 
   close(): void {
     this.database.close()
+  }
+
+  private changeTransaction(): IDBTransaction {
+    return this.database.transaction(OBJECT_STORE_NAME, 'readwrite', { durability: 'strict' })
+  }
+
+  private async runOrUndo(work: RecordsWork<void>, transaction: IDBTransaction): Promise<void> {
+    try {
+      if (await this.hasNewerRecord(transaction)) {
+        throw new SavedByNewerVersionError('a newer version of the app saved the job')
+      }
+      await work(new StoredRecords(transaction.objectStore(OBJECT_STORE_NAME), this.keyRange))
+    } catch (error) {
+      if (transaction.error !== null) {
+        throw transaction.error
+      }
+      transaction.abort()
+      throw error
+    }
+  }
+
+  private async hasNewerRecord(transaction: IDBTransaction): Promise<boolean> {
+    const newerVersions = this.keyRange.lowerBound(SCHEMA_VERSION, true)
+    const index = transaction.objectStore(OBJECT_STORE_NAME).index(VERSION_INDEX_NAME)
+    return (await requestResult(index.count(newerVersions))) > 0
   }
 }
