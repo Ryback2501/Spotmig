@@ -147,6 +147,17 @@ describe('PlaylistSnapshot', () => {
     expect(snapshot.at(-1)).toMatchObject({ playlist: { id: 'mix-50' } })
   })
 
+  it('fails instead of losing entries when an answer does not say whether more pages follow', async () => {
+    const httpClient: HttpClient = {
+      send: () =>
+        Promise.resolve({ status: 200, body: { account_id: 'account', id: 'user', items: [] } }),
+    }
+
+    await expect(snapshotOver(httpClient, new MemorySnapshotStorage()).take()).rejects.toThrow(
+      /"next"/,
+    )
+  })
+
   it('records a playlist of another user as to follow, without its entries', async () => {
     const followed = playlistOf({ owner: { id: 'friend', display_name: 'Friend' } })
 
