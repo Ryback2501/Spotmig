@@ -6,18 +6,18 @@ export class SimulatedInterruption extends Error {
 
 export class InterruptingHttpClient implements HttpClient {
   private readonly httpClient: HttpClient
-  private readonly lastRequest: number
+  private readonly lastRequestNumber: number
   private requestCount = 0
 
-  constructor(httpClient: HttpClient, lastRequest: number) {
+  constructor(httpClient: HttpClient, lastRequestNumber: number) {
     this.httpClient = httpClient
-    this.lastRequest = lastRequest
+    this.lastRequestNumber = lastRequestNumber
   }
 
   send(request: HttpRequest): Promise<HttpResponse> {
-    if (this.requestCount === this.lastRequest) {
+    if (this.requestCount === this.lastRequestNumber) {
       return Promise.reject(
-        new SimulatedInterruption(`Interrupted after request ${this.lastRequest}`),
+        new SimulatedInterruption(`Interrupted after request ${this.lastRequestNumber}`),
       )
     }
     this.requestCount += 1

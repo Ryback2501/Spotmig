@@ -13,9 +13,9 @@ function playlistLine(snapshotPlaylist: SnapshotPlaylist): string {
     case 'skipped':
       return `${name}: skipped (${snapshotPlaylist.reason})`
     case 'to-copy': {
-      const total = snapshotPlaylist.entries.length
-      const skipped = skippedEntries(snapshotPlaylist.entries).length
-      return `${name}: ${total} entries, ${total - skipped} migratable, ${skipped} skipped`
+      const entryCount = snapshotPlaylist.entries.length
+      const skippedCount = skippedEntries(snapshotPlaylist.entries).length
+      return `${name}: ${entryCount} entries, ${entryCount - skippedCount} migratable, ${skippedCount} skipped`
     }
   }
 }
@@ -39,10 +39,10 @@ function entryLine({ position, item, skipReason }: PlaylistEntry): string {
 }
 
 export function summaryLines(playlists: readonly SnapshotPlaylist[]): readonly string[] {
-  const followed = playlists.filter(({ kind }) => kind === 'to-follow').length
-  const owned = playlists.length - followed
+  const followedCount = playlists.filter(({ kind }) => kind === 'to-follow').length
+  const ownedCount = playlists.length - followedCount
   return [
-    `SOURCE playlists: ${owned} owned, ${followed} followed`,
+    `SOURCE playlists: ${ownedCount} owned, ${followedCount} followed`,
     ...playlists.flatMap((playlist) => [
       `- ${playlistLine(playlist)}`,
       ...skippedEntryLines(playlist),
@@ -54,10 +54,10 @@ export function entryLines(
   playlists: readonly SnapshotPlaylist[],
   playlistName: string,
 ): readonly string[] {
-  const shown = playlists.find(({ playlist }) => playlist.name === playlistName)
-  if (shown === undefined) {
+  const shownPlaylist = playlists.find(({ playlist }) => playlist.name === playlistName)
+  if (shownPlaylist === undefined) {
     throw new Error(`the snapshot has no playlist called "${playlistName}"`)
   }
-  const entries = shown.kind === 'to-copy' ? shown.entries : []
-  return [playlistLine(shown), ...entries.map(entryLine)]
+  const entries = shownPlaylist.kind === 'to-copy' ? shownPlaylist.entries : []
+  return [playlistLine(shownPlaylist), ...entries.map(entryLine)]
 }

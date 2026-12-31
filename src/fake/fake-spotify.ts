@@ -29,11 +29,11 @@ function pageOf(values: readonly unknown[], url: URL, maximumLimit: number): Htt
   return { status: 200, body }
 }
 
-function withSelectedFields(answer: HttpResponse, fields: string | null): HttpResponse {
-  if (fields === null || answer.status !== 200) {
-    return answer
+function withSelectedFields(response: HttpResponse, fields: string | null): HttpResponse {
+  if (fields === null || response.status !== 200) {
+    return response
   }
-  return { status: answer.status, body: selectedFields(answer.body, fields) }
+  return { status: response.status, body: selectedFields(response.body, fields) }
 }
 
 export class FakeSpotify implements HttpClient {
@@ -54,10 +54,10 @@ export class FakeSpotify implements HttpClient {
   }
 
   send(request: HttpRequest): Promise<HttpResponse> {
-    return Promise.resolve(this.answer(request))
+    return Promise.resolve(this.response(request))
   }
 
-  private answer({ method, url, accessToken }: HttpRequest): HttpResponse {
+  private response({ method, url, accessToken }: HttpRequest): HttpResponse {
     const requestUrl = new URL(url)
     const path = requestUrl.pathname.replace(/^\/v1/, '')
     if (isRemovedEndpoint(method, path)) {
@@ -69,10 +69,10 @@ export class FakeSpotify implements HttpClient {
     if (method !== 'GET') {
       return refusal(403, 'source-write')
     }
-    return this.answerToRead(path, requestUrl)
+    return this.readResponse(path, requestUrl)
   }
 
-  private answerToRead(path: string, url: URL): HttpResponse {
+  private readResponse(path: string, url: URL): HttpResponse {
     if (path === '/me') {
       return { status: 200, body: { account_id: this.source.accountId, id: this.source.userId } }
     }
@@ -85,11 +85,11 @@ export class FakeSpotify implements HttpClient {
     if (playlist === undefined) {
       return refusal(404, 'not-found')
     }
-    const answer =
+    const response =
       items === undefined
         ? { status: 200, body: this.playlistBody(playlist) }
         : this.responseWithItems(playlist, url)
-    return withSelectedFields(answer, url.searchParams.get('fields'))
+    return withSelectedFields(response, url.searchParams.get('fields'))
   }
 
   private playlistBody({ entries, ...details }: FakePlaylist): unknown {

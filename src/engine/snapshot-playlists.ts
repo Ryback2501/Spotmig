@@ -19,8 +19,10 @@ export function isOwned(playlist: Playlist, account: SourceAccount): boolean {
   return playlist.owner.id === account.userId
 }
 
-export async function listedPlaylists(storage: SnapshotStorage): Promise<readonly Playlist[]> {
-  const pages = await storage.playlistPages()
+export async function listedPlaylists(
+  snapshotStorage: SnapshotStorage,
+): Promise<readonly Playlist[]> {
+  const pages = await snapshotStorage.playlistPages()
   if (pages.at(-1)?.nextOffset !== null) {
     throw new Error('the snapshot of the playlist list is not complete')
   }
@@ -33,31 +35,31 @@ export async function listedPlaylists(storage: SnapshotStorage): Promise<readonl
 
 async function ownedPlaylist(
   playlist: Playlist,
-  storage: SnapshotStorage,
+  snapshotStorage: SnapshotStorage,
 ): Promise<SnapshotPlaylist> {
-  const reading = await storage.playlistReading(playlist.id)
+  const reading = await snapshotStorage.playlistReading(playlist.id)
   if (reading === null || reading.status === 'reading') {
     throw new Error(`the snapshot of playlist "${playlist.name}" is not complete`)
   }
   if (reading.status === 'source-changing') {
     return { kind: 'skipped', playlist, reason: reading.status }
   }
-  const pages = await storage.entryPages(playlist.id)
+  const pages = await snapshotStorage.entryPages(playlist.id)
   return { kind: 'to-copy', playlist, entries: pages.flatMap((page) => page.values) }
 }
 
 export async function snapshotPlaylists(
-  storage: SnapshotStorage,
+  snapshotStorage: SnapshotStorage,
 ): Promise<readonly SnapshotPlaylist[]> {
-  const account = await storage.account()
+  const account = await snapshotStorage.account()
   if (account === null) {
     throw new Error('the snapshot has not been started')
   }
-  const playlists = await listedPlaylists(storage)
+  const playlists = await listedPlaylists(snapshotStorage)
   return Promise.all(
     playlists.map((playlist) =>
       isOwned(playlist, account)
-        ? ownedPlaylist(playlist, storage)
+        ? ownedPlaylist(playlist, snapshotStorage)
         : Promise.resolve<SnapshotPlaylist>({ kind: 'to-follow', playlist }),
     ),
   )

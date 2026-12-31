@@ -21,9 +21,9 @@ const REFUSED_BY_SPOTIFY: readonly (readonly [HttpMethod, string])[] = [
 ]
 
 async function clientOutcome(httpClient: HttpClient): Promise<string> {
-  const client = new SourceClient(httpClient, demoAccount().accessToken)
+  const sourceClient = new SourceClient(httpClient, demoAccount().accessToken)
   try {
-    await client.send({ method: 'POST', path: '/me/playlists' })
+    await sourceClient.send({ method: 'POST', path: '/me/playlists' })
     return 'not refused'
   } catch (error) {
     if (error instanceof SourceWriteError) {
@@ -48,13 +48,13 @@ async function spotifyOutcome(
 }
 
 export async function forbiddenReport(): Promise<string> {
-  const spotify = new FakeSpotify(demoAccount())
+  const fakeSpotify = new FakeSpotify(demoAccount())
   const lines = [
-    `POST /me/playlists with the SOURCE client: ${await clientOutcome(spotify)}`,
-    `POST /me/playlists sent directly: ${await spotifyOutcome(spotify, 'POST', '/me/playlists')}`,
+    `POST /me/playlists with the SOURCE client: ${await clientOutcome(fakeSpotify)}`,
+    `POST /me/playlists sent directly: ${await spotifyOutcome(fakeSpotify, 'POST', '/me/playlists')}`,
   ]
   for (const [method, path] of REFUSED_BY_SPOTIFY) {
-    lines.push(`${method} ${path}: ${await spotifyOutcome(spotify, method, path)}`)
+    lines.push(`${method} ${path}: ${await spotifyOutcome(fakeSpotify, method, path)}`)
   }
   return lines.join('\n')
 }
