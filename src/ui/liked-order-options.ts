@@ -16,7 +16,7 @@ class OrderOption {
     const explanation = localizedElement('span', `order.${likedOrder}.explanation`, pageLanguage)
     const detail = document.createElement('div')
     detail.append(explanation, this.requestLine)
-    this.element.className = 'row choice'
+    this.element.className = 'row selectable-row'
     this.element.append(this.radio, rowTexts(title, detail))
   }
 
@@ -25,7 +25,7 @@ class OrderOption {
   }
 }
 
-export class LikedOrderChoice {
+export class LikedOrderOptions {
   readonly element = document.createElement('fieldset')
   private readonly pageLanguage: PageLanguage
   private readonly fastOption: OrderOption
@@ -36,7 +36,7 @@ export class LikedOrderChoice {
     this.fastOption = new OrderOption('fast', pageLanguage)
     this.fastOption.radio.checked = true
     this.exactOption = new OrderOption('exact', pageLanguage)
-    this.element.className = 'choices'
+    this.element.className = 'option-group'
     this.element.append(
       localizedElement('legend', 'order.heading', pageLanguage),
       this.fastOption.element,

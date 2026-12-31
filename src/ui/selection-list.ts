@@ -6,60 +6,63 @@ import {
   type SourceSnapshot,
 } from '../engine/source-snapshot.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
-import { ChoiceRow } from './choice-row.ts'
+import { SelectionRow } from './selection-row.ts'
 import { entryCounts } from './entry-counts.ts'
 import { localizedElement } from './localized-element.ts'
-import { spotifyName } from './row-contents.ts'
+import { rowList, spotifyName } from './row-contents.ts'
 
 type OwnedPlaylist = Exclude<SnapshotPlaylist, { readonly kind: 'to-follow' }>
 
-function chosenKeys<Key>(rowByKey: ReadonlyMap<Key, ChoiceRow>): ReadonlySet<Key> {
+function selectedKeys<Key>(rowByKey: ReadonlyMap<Key, SelectionRow>): ReadonlySet<Key> {
   return new Set([...rowByKey].filter(([, { checkbox }]) => checkbox.checked).map(([key]) => key))
 }
 
-export class ChoiceList {
+export class SelectionList {
   readonly element = document.createElement('fieldset')
   private readonly pageLanguage: PageLanguage
-  private readonly allPlaylistsRow: ChoiceRow
-  private readonly playlistRowById: ReadonlyMap<string, ChoiceRow>
-  private readonly categoryRowByName: ReadonlyMap<CategoryName, ChoiceRow>
+  private readonly allPlaylistsRow: SelectionRow
+  private readonly playlistRowById: ReadonlyMap<string, SelectionRow>
+  private readonly categoryRowByName: ReadonlyMap<CategoryName, SelectionRow>
 
   constructor(snapshot: SourceSnapshot, pageLanguage: PageLanguage, changed: () => void) {
     this.pageLanguage = pageLanguage
     const ownedPlaylists = snapshot.playlists.filter((playlist) => playlist.kind !== 'to-follow')
-    this.allPlaylistsRow = this.allPlaylistsChoice(ownedPlaylists)
+    this.allPlaylistsRow = this.newAllPlaylistsRow(ownedPlaylists)
     this.playlistRowById = new Map(
-      ownedPlaylists.map((owned) => [owned.playlist.id, this.playlistChoice(owned)]),
+      ownedPlaylists.map((owned) => [owned.playlist.id, this.newPlaylistRow(owned)]),
     )
     this.categoryRowByName = new Map(
-      CATEGORY_NAMES.map((name) => [name, this.categoryChoice(name, snapshot)]),
+      CATEGORY_NAMES.map((name) => [name, this.newCategoryRow(name, snapshot)]),
     )
-    this.element.className = 'choices'
-    this.element.append(localizedElement('legend', 'review.choices', pageLanguage), this.rowList())
+    this.element.className = 'option-group'
+    this.element.append(
+      localizedElement('legend', 'review.choices', pageLanguage),
+      this.nestedRowList(),
+    )
     this.element.addEventListener('change', ({ target }) => {
       if (target === this.allPlaylistsRow.checkbox) {
         const { checked } = this.allPlaylistsRow.checkbox
-        this.choosePlaylists(() => checked)
+        this.selectPlaylists(() => checked)
       }
-      this.showAllPlaylists()
+      this.refreshAllPlaylistsRow()
       changed()
     })
-    this.showAllPlaylists()
+    this.refreshAllPlaylistsRow()
   }
 
   selection(): Selection {
     return {
-      playlistIds: chosenKeys(this.playlistRowById),
-      categoryNames: chosenKeys(this.categoryRowByName),
+      playlistIds: selectedKeys(this.playlistRowById),
+      categoryNames: selectedKeys(this.categoryRowByName),
     }
   }
 
-  chooseOnly(playlistId: string): void {
-    this.choosePlaylists((id) => id === playlistId)
+  selectOnly(playlistId: string): void {
+    this.selectPlaylists((id) => id === playlistId)
     for (const { checkbox } of this.categoryRowByName.values()) {
       checkbox.checked = false
     }
-    this.showAllPlaylists()
+    this.refreshAllPlaylistsRow()
   }
 
   showDetails(): void {
@@ -68,22 +71,22 @@ export class ChoiceList {
     }
   }
 
-  private choosePlaylists(isChosen: (playlistId: string) => boolean): void {
+  private selectPlaylists(isSelected: (playlistId: string) => boolean): void {
     for (const [playlistId, { checkbox }] of this.playlistRowById) {
-      checkbox.checked = isChosen(playlistId)
+      checkbox.checked = isSelected(playlistId)
     }
   }
 
-  private showAllPlaylists(): void {
+  private refreshAllPlaylistsRow(): void {
     const { checkbox } = this.allPlaylistsRow
-    const chosenCount = chosenKeys(this.playlistRowById).size
+    const selectedCount = selectedKeys(this.playlistRowById).size
     const playlistCount = this.playlistRowById.size
     checkbox.disabled = playlistCount === 0
-    checkbox.checked = playlistCount > 0 && chosenCount === playlistCount
-    checkbox.indeterminate = chosenCount > 0 && chosenCount < playlistCount
+    checkbox.checked = playlistCount > 0 && selectedCount === playlistCount
+    checkbox.indeterminate = selectedCount > 0 && selectedCount < playlistCount
   }
 
-  private rows(): readonly ChoiceRow[] {
+  private rows(): readonly SelectionRow[] {
     return [
       this.allPlaylistsRow,
       ...this.playlistRowById.values(),
@@ -91,35 +94,27 @@ export class ChoiceList {
     ]
   }
 
-  private rowList(): HTMLUListElement {
-    const playlistList = document.createElement('ul')
-    playlistList.className = 'row-list nested-rows'
-    playlistList.role = 'list'
-    playlistList.append(...[...this.playlistRowById.values()].map(({ element }) => element))
+  private nestedRowList(): HTMLUListElement {
+    const playlistList = rowList([...this.playlistRowById.values()].map(({ element }) => element))
+    playlistList.classList.add('nested-rows')
     this.allPlaylistsRow.element.append(playlistList)
-    const list = document.createElement('ul')
-    list.className = 'row-list'
-    list.role = 'list'
-    list.append(
-      this.allPlaylistsRow.element,
-      ...[...this.categoryRowByName.values()].map(({ element }) => element),
-    )
-    return list
+    const categoryRows = [...this.categoryRowByName.values()].map(({ element }) => element)
+    return rowList([this.allPlaylistsRow.element, ...categoryRows])
   }
 
-  private allPlaylistsChoice(ownedPlaylists: readonly OwnedPlaylist[]): ChoiceRow {
+  private newAllPlaylistsRow(ownedPlaylists: readonly OwnedPlaylist[]): SelectionRow {
     const entries = ownedPlaylists.flatMap((owned) =>
       owned.kind === 'to-copy' ? owned.entries : [],
     )
-    return new ChoiceRow({
+    return new SelectionRow({
       title: localizedElement('div', 'review.allPlaylists', this.pageLanguage),
       coverUrl: null,
       details: () => entryCounts(entries, this.pageLanguage),
     })
   }
 
-  private playlistChoice(owned: OwnedPlaylist): ChoiceRow {
-    return new ChoiceRow({
+  private newPlaylistRow(owned: OwnedPlaylist): SelectionRow {
+    return new SelectionRow({
       title: spotifyName(owned.playlist.name),
       coverUrl: owned.playlist.coverUrl,
       details: () =>
@@ -129,9 +124,9 @@ export class ChoiceList {
     })
   }
 
-  private categoryChoice(name: CategoryName, { categories }: SourceSnapshot): ChoiceRow {
+  private newCategoryRow(name: CategoryName, { categories }: SourceSnapshot): SelectionRow {
     const { status, entries } = categories[name]
-    const row = new ChoiceRow({
+    const row = new SelectionRow({
       title: localizedElement('div', `category.${name}`, this.pageLanguage),
       coverUrl: null,
       details: () =>

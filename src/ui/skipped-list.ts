@@ -2,7 +2,7 @@ import type { MigrationPlan, SkippedEntry } from '../engine/migration-plan.ts'
 import type { SnapshotPlaylist } from '../engine/snapshot-playlists.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { localizedElement } from './localized-element.ts'
-import { rowTexts, spotifyName } from './row-contents.ts'
+import { rowList, rowTexts, spotifyName } from './row-contents.ts'
 
 function skippedRow(title: string, details: readonly string[]): HTMLLIElement {
   const detail = document.createElement('div')
@@ -22,12 +22,10 @@ function skippedRow(title: string, details: readonly string[]): HTMLLIElement {
 export class SkippedList {
   readonly element = document.createElement('div')
   private readonly pageLanguage: PageLanguage
-  private readonly rowList = document.createElement('ul')
+  private readonly rowList = rowList([])
 
   constructor(pageLanguage: PageLanguage) {
     this.pageLanguage = pageLanguage
-    this.rowList.className = 'row-list'
-    this.rowList.role = 'list'
     this.element.append(localizedElement('h3', 'skipped.heading', pageLanguage), this.rowList)
   }
 

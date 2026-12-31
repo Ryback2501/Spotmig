@@ -21,3 +21,11 @@ export function coveredRow(coverUrl: string | null, texts: HTMLElement): HTMLLIE
   row.append(cover(coverUrl), texts)
   return row
 }
+
+export function rowList(rows: readonly HTMLElement[]): HTMLUListElement {
+  const list = document.createElement('ul')
+  list.className = 'row-list'
+  list.role = 'list'
+  list.append(...rows)
+  return list
+}

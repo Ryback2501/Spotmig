@@ -2,6 +2,7 @@ import type { SnapshotPart, SnapshotUpdate } from '../engine/progress-update.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { mainButton, textButton } from './buttons.ts'
 import { ProgressBar } from './progress-bar.ts'
+import { rowList } from './row-contents.ts'
 import { screenPanel } from './screen-panel.ts'
 import { snapshotRow } from './snapshot-row.ts'
 
@@ -20,7 +21,7 @@ export class SnapshotScreen {
   private readonly progressBar: ProgressBar
   private readonly statusLine = document.createElement('p')
   private readonly actions = document.createElement('div')
-  private readonly rowList = document.createElement('ul')
+  private readonly rowList = rowList([])
   private readonly shownPartKeys = new Set<string>()
   private isFinished = false
   private downloadFailure: string | null = null
@@ -37,8 +38,6 @@ export class SnapshotScreen {
         this.showDownload(download())
       }),
     )
-    this.rowList.className = 'row-list'
-    this.rowList.role = 'list'
     this.element = screenPanel('snapshot.heading', pageLanguage)
     this.element.append(this.statusLine, this.progressBar.element, this.actions, this.rowList)
     pageLanguage.follow(() => {

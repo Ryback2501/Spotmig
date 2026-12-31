@@ -10,7 +10,7 @@ import { ReviewScreen } from './ui/review-screen.ts'
 import { SnapshotScreen } from './ui/snapshot-screen.ts'
 import { migrationScreen } from './ui/text-screens.ts'
 
-interface DemoJob {
+interface DemoSettings {
   readonly jobDatabase: JobDatabase
   readonly problem: DemoProblem | null
 }
@@ -21,7 +21,7 @@ class Demo {
   private readonly demoEngine: DemoEngine
   private readonly snapshotScreen: SnapshotScreen
 
-  constructor(page: Page, pageLanguage: PageLanguage, { jobDatabase, problem }: DemoJob) {
+  constructor(page: Page, pageLanguage: PageLanguage, { jobDatabase, problem }: DemoSettings) {
     this.page = page
     this.pageLanguage = pageLanguage
     this.snapshotScreen = new SnapshotScreen(pageLanguage, {
