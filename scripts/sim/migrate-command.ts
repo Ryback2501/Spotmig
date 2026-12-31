@@ -1,9 +1,11 @@
 import { parseArgs } from 'node:util'
 
+import type { LikedOrder } from '../../src/engine/library-migration.ts'
 import { migrationPlan } from '../../src/engine/migration-plan.ts'
 import type { SourceSnapshot } from '../../src/engine/source-snapshot.ts'
 import type { FakeSpotify } from '../../src/fake/fake-spotify.ts'
 import { CHANGE_OPTIONS, type ChangeValues, destinationChanges } from './destination-changes.ts'
+import { LIBRARY_OPTIONS, likedOrderFrom, unsavedUrisFrom } from './library-options.ts'
 import { destinationLines, libraryLines, type MigrationJob } from './migrate-report.ts'
 import { runJobs } from './migration-jobs.ts'
 import { READING_OPTIONS, type ReadingOptions, readingOptions } from './reading-options.ts'
@@ -16,7 +18,9 @@ const SHOWN_LIBRARY = 'library'
 interface MigrateOptions {
   readonly readingOptions: ReadingOptions
   readonly selections: readonly string[]
+  readonly likedOrder: LikedOrder
   readonly changeValues: ChangeValues
+  readonly unsavedItems: string | undefined
   readonly shownName: string | undefined
 }
 
@@ -26,6 +30,7 @@ function migrateOptions(commandLine: readonly string[]): MigrateOptions {
     options: {
       ...READING_OPTIONS,
       ...CHANGE_OPTIONS,
+      ...LIBRARY_OPTIONS,
       select: { type: 'string', default: 'all' },
       'then-select': { type: 'string' },
       'show-destination': { type: 'string' },
@@ -35,7 +40,9 @@ function migrateOptions(commandLine: readonly string[]): MigrateOptions {
   return {
     readingOptions: readingOptions(values),
     selections: laterSelect === undefined ? [select] : [select, laterSelect],
+    likedOrder: likedOrderFrom(values['liked-order']),
     changeValues: values,
+    unsavedItems: values['not-in-destination'],
     shownName: values['show-destination'],
   }
 }
@@ -43,12 +50,16 @@ function migrateOptions(commandLine: readonly string[]): MigrateOptions {
 function prepareDestination(
   fakeSpotify: FakeSpotify,
   jobs: readonly MigrationJob[],
-  { changeValues }: MigrateOptions,
+  { changeValues, unsavedItems }: MigrateOptions,
 ): void {
   const playlists = jobs.flatMap((job) => job.playlists)
   const copiedPlaylists = playlists.filter((playlist) => playlist.kind === 'to-copy')
   for (const { playlistName, entriesChange } of destinationChanges(changeValues, copiedPlaylists)) {
     fakeSpotify.changeBeforeReadBack(playlistName, entriesChange)
+  }
+  if (unsavedItems !== undefined) {
+    const categories = jobs.flatMap((job) => job.categories)
+    fakeSpotify.leaveUnsaved(unsavedUrisFrom(unsavedItems, categories))
   }
 }
 
@@ -64,7 +75,7 @@ function shownLines(
 
 export async function migrateReport(commandLine: readonly string[]): Promise<string> {
   const options = migrateOptions(commandLine)
-  const { selections, shownName } = options
+  const { selections, likedOrder, shownName } = options
   const lines: string[] = []
   const print: Print = (line) => lines.push(line)
   const spotify = simulatedSpotify(options.readingOptions, print)
@@ -73,7 +84,7 @@ export async function migrateReport(commandLine: readonly string[]): Promise<str
     migrationPlan(snapshot, selectionFrom(text, snapshot.playlists)),
   )
   prepareDestination(spotify.fakeSpotify, jobs, options)
-  await runJobs({ jobs, likedOrder: 'fast' }, spotify, print)
+  await runJobs({ jobs, likedOrder }, spotify, print)
   if (shownName !== undefined) {
     lines.push(...shownLines(shownName, spotify.fakeSpotify, snapshot))
   }

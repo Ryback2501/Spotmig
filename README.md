@@ -52,6 +52,10 @@ it needs no account. Its commands:
   `--regional "<playlist>":<n>` turns its first tracks into other regional versions,
   `--corrupt-destination "<playlist>":<position>` replaces the entry copied from that position, and
   `--add-to-destination "<playlist>"` adds a track at the end.
+  `--liked-order exact` saves Liked Songs one by one, at least 1.1 s apart, so that each one gets its own date
+  and they keep their order; `fast`, the default, saves 40 at a time and keeps it only roughly.
+  `--not-in-destination <podcasts|episodes|audiobooks>:<n>` leaves the first items of that category unsaved,
+  as Spotify does with what is not available in the account's country.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
 
 The code has no comments: names, types and small functions explain it, and any other reasoning goes in
