@@ -46,6 +46,20 @@ describe('sim snapshot --expire-at', () => {
     expect(printedLines(lines)).toEqual(await linesOf('snapshot'))
   })
 
+  it('lets an injected error of the same request come first', async () => {
+    const lines = await linesOf(
+      'snapshot',
+      '--expire-at',
+      '3',
+      '--inject',
+      '503:3',
+      '--log-requests',
+    )
+
+    expect(outcomesOf(lines, 3)).toEqual(['503', '401', '200'])
+    expect(printedLines(lines)).toEqual(await linesOf('snapshot'))
+  })
+
   it('changes nothing when no request has that number', async () => {
     const lines = await linesOf('snapshot', '--expire-at', '99,add:1', '--log-requests')
 

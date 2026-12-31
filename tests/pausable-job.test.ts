@@ -111,6 +111,11 @@ describe('PausableJob runs', () => {
       { state: 'sign-in-needed', role: 'SOURCE' },
     ],
     [
+      'a second 401 for DESTINATION',
+      writeAnswered({ status: 401, body: {} }),
+      { state: 'sign-in-needed', role: 'DESTINATION' },
+    ],
+    [
       'an account that has to sign in again',
       () => Promise.reject(new SignInNeededError('DESTINATION')),
       { state: 'sign-in-needed', role: 'DESTINATION' },
