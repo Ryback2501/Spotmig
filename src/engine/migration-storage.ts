@@ -23,7 +23,7 @@ export interface MigrationStorage {
   ): Promise<void>
   processedPlaylistIds(): Promise<readonly string[]>
   markPlaylistProcessed(sourcePlaylistId: string): Promise<void>
-  forgetPlaylistCopy(sourcePlaylistId: string): Promise<void>
+  replacePlaylistCopy(sourcePlaylistId: string): Promise<void>
   replacedCopyCount(sourcePlaylistId: string): Promise<number>
   savingProgress(category: CategoryName): Promise<SavingProgress | null>
   saveSavingProgress(category: CategoryName, progress: SavingProgress): Promise<void>

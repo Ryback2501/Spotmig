@@ -179,7 +179,7 @@ describe('PlaylistCreation after an interruption', () => {
   it('looks for no lost playlist before it creates a fresh copy', async () => {
     const { creation, migrationStorage, httpClient } = preparedCreation()
     await creation.create(ROCK)
-    await migrationStorage.forgetPlaylistCopy('rock-in-source')
+    await migrationStorage.replacePlaylistCopy('rock-in-source')
 
     await creation.create(ROCK)
 
@@ -190,7 +190,7 @@ describe('PlaylistCreation after an interruption', () => {
     const { creation, migrationStorage } = preparedCreation(['never sent'], [emptyRock()])
     await migrationStorage.saveExistingPlaylistIds([])
     await migrationStorage.saveDestinationPlaylistId('rock-in-source', 'candidate')
-    await migrationStorage.forgetPlaylistCopy('rock-in-source')
+    await migrationStorage.replacePlaylistCopy('rock-in-source')
 
     expect(await creation.create(ROCK)).toBe('destination-2')
   })

@@ -430,7 +430,7 @@ describe('PlaylistMigration resuming a copy', () => {
     ])
     await migration.run(playlists.slice(1))
     const copyId = (await migrationStorage.destinationPlaylistId('Jazz')) ?? ''
-    await migrationStorage.forgetPlaylistCopy('Jazz')
+    await migrationStorage.replacePlaylistCopy('Jazz')
     await migrationStorage.saveDestinationPlaylistId('Jazz', copyId)
     await migrationStorage.saveAdditionProgress('Jazz', {
       ...NOTHING_ADDED,

@@ -58,6 +58,6 @@ export class EditedPlaylists {
   }
 
   copyAgain({ playlist }: PlaylistToCopy): Promise<void> {
-    return this.migrationStorage.forgetPlaylistCopy(playlist.id)
+    return this.migrationStorage.replacePlaylistCopy(playlist.id)
   }
 }

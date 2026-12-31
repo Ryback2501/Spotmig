@@ -56,11 +56,11 @@ export interface FinalReport {
   readonly canRetry: boolean
 }
 
-function skippedItem({ position, item, skipReason }: SnapshotEntry): readonly UnmigratedItem[] {
+function reportedSkips({ position, item, skipReason }: SnapshotEntry): readonly UnmigratedItem[] {
   return skipReason === null ? [] : [{ position, itemName: item?.name ?? null, reason: skipReason }]
 }
 
-function failedItem(entry: FailedEntry): UnmigratedItem {
+function reportedFailure(entry: FailedEntry): UnmigratedItem {
   const { position, reason } = entry
   const { name } = reason === 'differs-in-destination' ? entry.expectedItem : entry.item
   return { position, itemName: name, reason }
@@ -81,8 +81,8 @@ function reportedEntries(
       totalCount: entries.length,
     },
     unmigratedItems: inSourceOrder([
-      ...entries.flatMap(skippedItem),
-      ...failedEntries.map(failedItem),
+      ...entries.flatMap(reportedSkips),
+      ...failedEntries.map(reportedFailure),
     ]),
   }
 }

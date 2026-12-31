@@ -81,8 +81,8 @@ export class ObservedMigrationStorage implements MigrationStorage {
     await this.migrationProgress.playlistChanged(sourcePlaylistId)
   }
 
-  forgetPlaylistCopy(sourcePlaylistId: string): Promise<void> {
-    return this.migrationStorage.forgetPlaylistCopy(sourcePlaylistId)
+  replacePlaylistCopy(sourcePlaylistId: string): Promise<void> {
+    return this.migrationStorage.replacePlaylistCopy(sourcePlaylistId)
   }
 
   replacedCopyCount(sourcePlaylistId: string): Promise<number> {

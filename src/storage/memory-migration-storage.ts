@@ -89,7 +89,7 @@ export class MemoryMigrationStorage implements MigrationStorage {
     return Promise.resolve()
   }
 
-  forgetPlaylistCopy(sourcePlaylistId: string): Promise<void> {
+  replacePlaylistCopy(sourcePlaylistId: string): Promise<void> {
     const replacedCopyCount = this.replacedCopyCounts.get(sourcePlaylistId) ?? 0
     this.replacedCopyCounts.set(sourcePlaylistId, replacedCopyCount + 1)
     this.startedCreationIds.delete(sourcePlaylistId)

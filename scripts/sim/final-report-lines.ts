@@ -22,7 +22,7 @@ function itemLine({ position, itemName, reason }: UnmigratedItem): string {
   return `    #${position} ${itemName ?? '(unavailable item)'}: ${reason}`
 }
 
-function keptCopiesText(replacedCopyCount: number): string {
+function replacedCopiesText(replacedCopyCount: number): string {
   if (replacedCopyCount === 0) {
     return ''
   }
@@ -37,7 +37,7 @@ function editText(edit: ReportedEdit | null): string {
   }
   const { reason, choice, replacedCopyCount } = edit
   const choiceText = choice === 'skip' ? 'left as it is' : 'fresh copy'
-  return `, ${reason} (${choiceText}${keptCopiesText(replacedCopyCount)})`
+  return `, ${reason} (${choiceText}${replacedCopiesText(replacedCopyCount)})`
 }
 
 function playlistLines(playlist: ReportedPlaylist): readonly string[] {
