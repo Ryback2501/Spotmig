@@ -17,8 +17,16 @@ class MemoryFileCache {
 
 export class MemoryFileCaches {
   private readonly cacheByName = new Map<string, MemoryFileCache>()
+  private failure: Error | null = null
+
+  break(failure: Error): void {
+    this.failure = failure
+  }
 
   open(name: string): Promise<MemoryFileCache> {
+    if (this.failure !== null) {
+      return Promise.reject(this.failure)
+    }
     const fileCache = this.cacheByName.get(name) ?? new MemoryFileCache()
     this.cacheByName.set(name, fileCache)
     return Promise.resolve(fileCache)

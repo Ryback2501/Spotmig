@@ -71,6 +71,16 @@ it('asks the server when the saved file is gone', async () => {
   expect(await response?.text()).toBe(`fetched ${FOLDER}?demo`)
 })
 
+it('asks the server when the browser cannot read what it saved', async () => {
+  const fileCaches = new MemoryFileCaches()
+  const appFiles = newAppFiles(fileCaches)
+  fileCaches.break(new DOMException('the storage is damaged', 'UnknownError'))
+
+  const response = await appFiles.response(new Request(`${FOLDER}?demo`))
+
+  expect(await response?.text()).toBe(`fetched ${FOLDER}?demo`)
+})
+
 it('deletes its old builds, and nothing of another site', async () => {
   const fileCaches = new MemoryFileCaches()
   await fileCaches.open('other-site')

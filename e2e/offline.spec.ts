@@ -148,6 +148,29 @@ test('only the old files of this app are deleted', async ({ page }) => {
   expect(names).toHaveLength(2)
 })
 
+test('a page that is not of this build is not saved', async ({ page, context }) => {
+  await context.route('**/Spotmig/index.html', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<title>an older build</title>' }),
+  )
+  await page.goto('./')
+  const installation = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration()
+    const worker = registration?.installing ?? registration?.waiting ?? registration?.active
+    return new Promise((resolve) => {
+      const tellWhenOver = (): void => {
+        if (worker?.state === 'redundant' || worker?.state === 'activated') {
+          resolve(worker.state)
+        }
+      }
+      worker?.addEventListener('statechange', tellWhenOver)
+      tellWhenOver()
+    })
+  })
+
+  expect(installation).toBe('redundant')
+  expect(await savedAddresses(page)).toEqual([])
+})
+
 test('the development server registers no service worker', async ({ page }) => {
   await page.goto('http://127.0.0.1:5173/?demo')
   await expect(page.getByRole('heading', { name: 'Spotmig' })).toBeVisible()
