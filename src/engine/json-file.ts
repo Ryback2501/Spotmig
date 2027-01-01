@@ -1,4 +1,4 @@
-type FileContent = 'snapshot' | 'report'
+export type FileContent = 'snapshot' | 'report'
 
 export function jsonFileName(content: FileContent, date: Date): string {
   const year = String(date.getFullYear())

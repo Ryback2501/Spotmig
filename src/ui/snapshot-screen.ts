@@ -1,9 +1,10 @@
 import { percentageOf } from '../engine/progress-figures.ts'
 import type { SnapshotPart, SnapshotUpdate } from '../engine/progress-update.ts'
+import type { SourceSnapshot } from '../engine/source-snapshot.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
-import { mainButton, textButton } from './buttons.ts'
+import { mainButton } from './buttons.ts'
+import { DownloadButton } from './download-button.ts'
 import { JobStateArea } from './job-state-area.ts'
-import { liveRegion, showLiveText } from './live-text.ts'
 import type { JobActions } from './job-button.ts'
 import { ProgressBar } from './progress-bar.ts'
 import { rowList } from './row-contents.ts'
@@ -12,7 +13,7 @@ import { snapshotRow } from './snapshot-row.ts'
 
 interface SnapshotActions extends JobActions {
   openReview(): void
-  download(): Promise<void>
+  snapshot(): Promise<SourceSnapshot>
 }
 
 function partKey(part: SnapshotPart): string {
@@ -24,13 +25,11 @@ export class SnapshotScreen {
   private readonly pageLanguage: PageLanguage
   private readonly progressBar: ProgressBar
   private readonly jobStateArea: JobStateArea
-  private readonly downloadFailureLine = liveRegion('download-failure is-error')
   private readonly actions = document.createElement('div')
   private readonly rowList = rowList([])
   private readonly shownPartKeys = new Set<string>()
   private readCount = 0
   private totalCount: number | null = null
-  private downloadFailure: string | null = null
 
   constructor(pageLanguage: PageLanguage, snapshotActions: SnapshotActions) {
     this.pageLanguage = pageLanguage
@@ -40,23 +39,23 @@ export class SnapshotScreen {
       snapshotActions,
     )
     this.progressBar = new ProgressBar(pageLanguage)
+    const downloadButton = new DownloadButton('snapshot', pageLanguage, () =>
+      snapshotActions.snapshot(),
+    )
     this.actions.className = 'actions'
     this.actions.hidden = true
     this.actions.append(
       mainButton('snapshot.review', pageLanguage, () => {
         snapshotActions.openReview()
       }),
-      textButton('snapshot.download', pageLanguage, () => {
-        this.showDownload(snapshotActions.download())
-      }),
-      this.downloadFailureLine,
+      downloadButton.element,
+      downloadButton.failureLine,
     )
     this.element = screenPanel('snapshot.heading', pageLanguage)
     this.element.append(this.body())
     pageLanguage.follow(() => {
       this.rowList.ariaLabel = pageLanguage.text('snapshot.list.label')
       this.showProgress()
-      this.refreshDownloadFailure()
     })
   }
 
@@ -90,25 +89,5 @@ export class SnapshotScreen {
       counts: counts.map((count) => pageLanguage.numberText(count)).join(' / '),
       percentage: totalCount === null ? 0 : percentageOf(readCount, totalCount),
     })
-  }
-
-  private showDownload(download: Promise<void>): void {
-    this.showDownloadFailure(null)
-    download.catch((error: unknown) => {
-      this.showDownloadFailure(String(error))
-    })
-  }
-
-  private showDownloadFailure(downloadFailure: string | null): void {
-    this.downloadFailure = downloadFailure
-    this.refreshDownloadFailure()
-  }
-
-  private refreshDownloadFailure(): void {
-    const failureText =
-      this.downloadFailure === null
-        ? ''
-        : this.pageLanguage.text('snapshot.downloadFailed', { message: this.downloadFailure })
-    showLiveText(this.downloadFailureLine, failureText)
   }
 }

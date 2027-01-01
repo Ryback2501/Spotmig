@@ -1,5 +1,4 @@
 import { DemoEngine } from './demo-engine.ts'
-import { jsonFileName, jsonFileText } from './engine/json-file.ts'
 import type { LikedOrder } from './engine/library-migration.ts'
 import type { MigrationJob } from './engine/migration.ts'
 import type { JobOutcome } from './engine/pausable-job.ts'
@@ -7,7 +6,6 @@ import type { DemoOptions } from './fake/demo-spotify.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
 import { DEMO_DATABASE_NAME, JobDatabase } from './storage/job-database.ts'
 import { ConnectScreen } from './ui/connect-screen.ts'
-import { downloadJson } from './ui/file-download.ts'
 import type { JobActions } from './ui/job-button.ts'
 import { MigrationScreen } from './ui/migration-screen.ts'
 import type { Page } from './ui/page.ts'
@@ -46,7 +44,7 @@ class Demo {
       openReview: () => {
         this.reportFailure(this.openReview())
       },
-      download: () => this.downloadSnapshot(),
+      snapshot: () => this.demoEngine.snapshotJob.snapshot(),
     })
     this.demoEngine = new DemoEngine(jobDatabase, options, (update) => {
       this.snapshotScreen.showUpdate(update)
@@ -68,11 +66,6 @@ class Demo {
 
   private async runSnapshot(): Promise<void> {
     checkOutcome('snapshot', await this.demoEngine.snapshotJob.run())
-  }
-
-  private async downloadSnapshot(): Promise<void> {
-    const snapshot = await this.demoEngine.snapshotJob.snapshot()
-    downloadJson(jsonFileName('snapshot', new Date()), jsonFileText(snapshot))
   }
 
   private async openReview(): Promise<void> {

@@ -41,6 +41,8 @@ export const ENGLISH = {
   'snapshot.review': 'Continue to the review',
   'snapshot.download': 'Download the snapshot',
   'snapshot.downloadFailed': 'The snapshot could not be downloaded ({message}). Try again.',
+  'report.download': 'Download the report',
+  'report.downloadFailed': 'The report could not be downloaded ({message}). Try again.',
   'review.heading': 'Choose what to migrate',
   'review.choices': 'Your library',
   'review.allPlaylists': 'My playlists',
