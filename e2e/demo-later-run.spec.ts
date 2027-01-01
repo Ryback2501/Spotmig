@@ -67,7 +67,7 @@ test('after a small run, the review marks it as done and everything else is chos
   await expect(page.getByRole('heading', { name: REVIEW_HEADING })).toBeFocused()
   await expect(choice(page, 'Short list')).toBeDisabled()
   await expect(choice(page, 'Short list')).not.toBeChecked()
-  await expect(choice(page, 'Short list')).toHaveAccessibleName(/Done · 5 items/)
+  await expect(choice(page, 'Short list')).toHaveAccessibleName(/Done · 5 items$/)
   await expect(page.getByRole('checkbox')).toHaveCount(11)
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(10)
   await expect(choice(page, 'My playlists')).toHaveAccessibleName(/262 items/)
@@ -117,7 +117,7 @@ test('a category that is done cannot be chosen again', async ({ page }) => {
   await button(page, REST_BUTTON).click()
 
   await expect(choice(page, 'Albums')).toBeDisabled()
-  await expect(choice(page, 'Albums')).toHaveAccessibleName(/Done · 30 items/)
+  await expect(choice(page, 'Albums')).toHaveAccessibleName(/Done · 30 items$/)
   await expect(planTotal(page)).toContainText('463 items')
 })
 
@@ -232,5 +232,5 @@ test('the warnings and the done mark are translated', async ({ page }) => {
   expect(await overflowingElements(page)).toEqual([])
   await warningButton(page, 'Ir a la revisión').click()
 
-  await expect(choice(page, 'Road trip')).toHaveAccessibleName(/Hecho · 250 elementos/)
+  await expect(choice(page, 'Road trip')).toHaveAccessibleName(/Hecho · 250 elementos$/)
 })
