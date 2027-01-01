@@ -121,6 +121,11 @@ export class Page {
       installButton(this.pageLanguage, appInstallation, install),
       languageSelector(this.pageLanguage),
     )
+    if (appInstallation.isDoneByHand()) {
+      const instructions = localizedElement('p', 'install.instructions', this.pageLanguage)
+      instructions.className = 'install-instructions'
+      header.append(instructions)
+    }
     return header
   }
 }

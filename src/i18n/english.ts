@@ -57,6 +57,8 @@ export const ENGLISH = {
   'unlockedTabs.warning':
     'Use only one tab: this browser cannot stop two tabs from changing the same migration.',
   'install.button': 'Install',
+  'install.instructions':
+    'To install Spotmig, tap Share and then “Add to Home Screen”. Do it before you start a migration: the installed app does not see a job started in the browser.',
   'offline.notice':
     'There is no connection. You can see what is saved in this browser, but to continue you need a connection.',
   'persistenceWarning.explanation':

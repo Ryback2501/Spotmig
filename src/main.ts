@@ -20,7 +20,7 @@ const pageLanguage = new PageLanguage(firstLanguage, languageStorage)
 const page = new Page(
   pageLanguage,
   new NetworkStatus(navigator, window),
-  new AppInstallation(window),
+  new AppInstallation(navigator, window),
 )
 const address = demoAddress(new URLSearchParams(location.search))
 if (address.kind !== 'no-demo') {

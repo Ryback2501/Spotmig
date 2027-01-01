@@ -58,6 +58,8 @@ export const SPANISH: Dictionary = {
   'unlockedTabs.warning':
     'Usa solo una pestaña: este navegador no puede evitar que dos pestañas cambien la misma migración.',
   'install.button': 'Instalar',
+  'install.instructions':
+    'Para instalar Spotmig, toca Compartir y después «Añadir a pantalla de inicio». Hazlo antes de empezar una migración: la app instalada no ve un trabajo empezado en el navegador.',
   'offline.notice':
     'No hay conexión. Puedes ver lo que está guardado en este navegador, pero para continuar necesitas conexión.',
   'persistenceWarning.explanation':
