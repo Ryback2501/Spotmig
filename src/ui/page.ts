@@ -4,7 +4,7 @@ import { signInFailure } from '../spotify/sign-in-failure.ts'
 import { failureScreen } from './failure-screen.ts'
 import { languageSelector } from './language-selector.ts'
 import { localizedElement } from './localized-element.ts'
-import { signInFailureScreen } from './sign-in-failure-screen.ts'
+import { type SignInFailureActions, signInFailureScreen } from './sign-in-failure-screen.ts'
 import { type PageStep, StepList } from './step-list.ts'
 
 export class Page {
@@ -51,13 +51,13 @@ export class Page {
     })
   }
 
-  reportSignIn(work: Promise<void>, tryAgain: () => void): void {
+  reportSignInFailure(work: Promise<void>, actions: SignInFailureActions): void {
     const explainFailure = (error: unknown): void => {
       const failure = signInFailure(error)
       if (failure === null) {
         throw error
       }
-      this.show('connect', signInFailureScreen(failure, this.pageLanguage, tryAgain))
+      this.show('connect', signInFailureScreen(failure, this.pageLanguage, actions))
     }
     this.reportFailure(work.catch(explainFailure))
   }

@@ -60,20 +60,23 @@ export class JobFlow {
         this.page.reportFailure(this.runSnapshot())
       },
       changeClientId: settings.changeClientId,
-      reportSignIn: (work) => {
-        this.reportSignIn(work)
+      reportSignInFailure: (work) => {
+        this.reportSignInFailure(work)
       },
     })
   }
 
   start(): void {
     this.page.show('connect', this.connectScreen.element)
-    this.reportSignIn(this.connectScreen.restoreConnections())
+    this.reportSignInFailure(this.connectScreen.restoreConnections())
   }
 
-  private reportSignIn(work: Promise<void>): void {
-    this.page.reportSignIn(work, () => {
-      this.start()
+  private reportSignInFailure(work: Promise<void>): void {
+    this.page.reportSignInFailure(work, {
+      tryAgain: () => {
+        this.start()
+      },
+      changeClientId: this.settings.changeClientId,
     })
   }
 

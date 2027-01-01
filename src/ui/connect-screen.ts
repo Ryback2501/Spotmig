@@ -9,7 +9,7 @@ import { screenPanel } from './screen-panel.ts'
 interface ConnectActions {
   startSnapshot(): void
   changeClientId: (() => void) | null
-  reportSignIn(work: Promise<void>): void
+  reportSignInFailure(work: Promise<void>): void
 }
 
 export class ConnectScreen {
@@ -22,12 +22,12 @@ export class ConnectScreen {
   constructor(
     pageLanguage: PageLanguage,
     accountConnections: AccountConnections,
-    { startSnapshot, changeClientId, reportSignIn }: ConnectActions,
+    { startSnapshot, changeClientId, reportSignInFailure }: ConnectActions,
   ) {
     this.accountConnections = accountConnections
     const accountCard = (role: Role): AccountCard =>
       new AccountCard(role, pageLanguage, () => {
-        reportSignIn(this.connect(role))
+        reportSignInFailure(this.connect(role))
       })
     this.cardByRole = { SOURCE: accountCard('SOURCE'), DESTINATION: accountCard('DESTINATION') }
     this.startButton = mainButton('snapshot.start', pageLanguage, startSnapshot)

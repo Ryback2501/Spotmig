@@ -43,6 +43,9 @@ class App {
     'spotmig:sign-ins-client-id',
     sessionStorage,
   )
+  private readonly changeClientId = (): void => {
+    this.page.reportFailure(this.showSetup())
+  }
   private clientId = this.signInsClientIdStorage.value() ?? this.clientIdStorage.text()
   private pendingDatabase: Promise<JobDatabase> | null = null
 
@@ -58,17 +61,20 @@ class App {
   async start(spotifyReturn: SignInReturn | null): Promise<void> {
     if (spotifyReturn !== null) {
       this.page.show('connect', connectingScreen(this.pageLanguage))
-      this.page.reportSignIn(this.finishSignIn(spotifyReturn), () => {
-        this.page.reportFailure(this.continueSignIn())
+      this.page.reportSignInFailure(this.finishSignIn(spotifyReturn), {
+        tryAgain: () => {
+          this.page.reportFailure(this.showSetupOrConnectStep())
+        },
+        changeClientId: this.clientId === null ? null : this.changeClientId,
       })
     } else if (await this.hasSignIns()) {
-      await this.continueSignIn()
+      await this.showSetupOrConnectStep()
     } else {
       await this.showSetup()
     }
   }
 
-  private async continueSignIn(): Promise<void> {
+  private async showSetupOrConnectStep(): Promise<void> {
     if (this.clientId === null) {
       await this.showSetup()
     } else {
@@ -122,9 +128,7 @@ class App {
       jobDatabase: await this.pendingDatabase,
       spotifyAccess: this.spotifyAccess(clientId),
       screenWakeLock: new ScreenWakeLock('wakeLock' in navigator ? navigator.wakeLock : null),
-      changeClientId: () => {
-        this.page.reportFailure(this.showSetup())
-      },
+      changeClientId: this.changeClientId,
     })
     jobFlow.start()
   }
