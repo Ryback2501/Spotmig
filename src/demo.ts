@@ -1,3 +1,4 @@
+import { PageVisibility } from './browser/page-visibility.ts'
 import { ScreenWakeLock } from './browser/screen-wake-lock.ts'
 import { isJobStored } from './engine/job-stage.ts'
 import { DEMO_CLIENT_ID, type DemoOptions, DemoSpotify } from './fake/demo-spotify.ts'
@@ -35,6 +36,7 @@ async function demoSettings(
   jobDatabase: JobDatabase,
   options: DemoOptions,
 ): Promise<JobFlowSettings> {
+  const pageVisibility = new PageVisibility(document)
   const hasWakeLock = options.problem !== 'no-wake-lock' && 'wakeLock' in navigator
   const hasJob = await isJobStored(new IndexedDbJobStorage(jobDatabase))
   const demoStorage = new IndexedDbDemoStorage(jobDatabase)
@@ -58,7 +60,7 @@ async function demoSettings(
       },
       signIn: (role) => Promise.resolve(demoSpotify.signIn(role)),
     },
-    screenWakeLock: new ScreenWakeLock(hasWakeLock ? navigator.wakeLock : null),
+    screenWakeLock: new ScreenWakeLock(hasWakeLock ? navigator.wakeLock : null, pageVisibility),
     changeClientId: null,
     onResume: () => {
       demoSpotify.endProblem()

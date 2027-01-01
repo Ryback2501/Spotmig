@@ -1,5 +1,6 @@
 import { FetchFormClient } from './browser/fetch-form-client.ts'
 import { FetchHttpClient } from './browser/fetch-http-client.ts'
+import { PageVisibility } from './browser/page-visibility.ts'
 import { ScreenWakeLock } from './browser/screen-wake-lock.ts'
 import type { SpotifyAccess } from './browser-job.ts'
 import { isJobStored } from './engine/job-stage.ts'
@@ -45,6 +46,7 @@ class App {
     'spotmig:sign-ins-client-id',
     sessionStorage,
   )
+  private readonly pageVisibility = new PageVisibility(document)
   private readonly changeClientId = (): void => {
     this.page.reportFailure(this.showSetup())
   }
@@ -154,7 +156,10 @@ class App {
     return new JobFlow(this.page, this.pageLanguage, {
       jobDatabase: await this.databaseOpener.ownDatabase(),
       spotifyAccess: this.spotifyAccess(clientId),
-      screenWakeLock: new ScreenWakeLock('wakeLock' in navigator ? navigator.wakeLock : null),
+      screenWakeLock: new ScreenWakeLock(
+        'wakeLock' in navigator ? navigator.wakeLock : null,
+        this.pageVisibility,
+      ),
       changeClientId: this.changeClientId,
     })
   }
