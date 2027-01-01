@@ -1,6 +1,7 @@
 import type { MigrationJob } from './migration.ts'
 import type { Figures } from './progress-figures.ts'
 import { migratableCount, type SnapshotEntry } from './snapshot-entries.ts'
+import { inCopyOrder } from './snapshot-playlists.ts'
 import type { CategoryName } from './source-snapshot.ts'
 
 export type StepContainer =
@@ -35,7 +36,7 @@ export function isSameContainer(one: StepContainer, other: StepContainer): boole
 
 export function unprocessedSteps({ playlists, categories }: MigrationJob): readonly JobStep[] {
   return [
-    ...playlists.toReversed().flatMap((snapshotPlaylist) => {
+    ...inCopyOrder(playlists).flatMap((snapshotPlaylist) => {
       const { id, name } = snapshotPlaylist.playlist
       switch (snapshotPlaylist.kind) {
         case 'to-copy':

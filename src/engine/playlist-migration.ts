@@ -3,7 +3,7 @@ import type { MigrationStorage } from './migration-storage.ts'
 import type { PlaylistAddition } from './playlist-addition.ts'
 import type { PlaylistCreation } from './playlist-creation.ts'
 import { migratableEntries } from './snapshot-entries.ts'
-import type { PlaylistToCopy, SnapshotPlaylist } from './snapshot-playlists.ts'
+import { inCopyOrder, type PlaylistToCopy, type SnapshotPlaylist } from './snapshot-playlists.ts'
 
 export interface PlaylistWriters {
   readonly playlistCreation: PlaylistCreation
@@ -30,7 +30,7 @@ export class PlaylistMigration {
     const remainingPlaylists = playlists.filter(
       ({ playlist }) => !processedIds.includes(playlist.id),
     )
-    for (const snapshotPlaylist of remainingPlaylists.toReversed()) {
+    for (const snapshotPlaylist of inCopyOrder(remainingPlaylists)) {
       if (snapshotPlaylist.kind === 'to-copy') {
         await this.copy(snapshotPlaylist)
       }

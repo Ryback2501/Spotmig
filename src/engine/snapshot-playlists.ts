@@ -17,6 +17,12 @@ export type SnapshotPlaylist =
   | { readonly kind: 'to-follow'; readonly playlist: Playlist }
   | { readonly kind: 'skipped'; readonly playlist: Playlist; readonly reason: PlaylistSkipReason }
 
+export function inCopyOrder<Listed extends SnapshotPlaylist>(
+  playlists: readonly Listed[],
+): readonly Listed[] {
+  return playlists.toReversed()
+}
+
 export function isOwned(playlist: Playlist, accountIds: AccountIds): boolean {
   return playlist.owner.id === accountIds.userId
 }

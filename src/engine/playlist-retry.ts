@@ -3,7 +3,7 @@ import type { MigrationStorage } from './migration-storage.ts'
 import type { PlaylistInsertion } from './playlist-insertion.ts'
 import { hasRetryableEntry } from './playlist-verification.ts'
 import { migratableEntries } from './snapshot-entries.ts'
-import type { PlaylistToCopy, SnapshotPlaylist } from './snapshot-playlists.ts'
+import { inCopyOrder, type PlaylistToCopy, type SnapshotPlaylist } from './snapshot-playlists.ts'
 
 export class PlaylistRetry {
   private readonly migrationStorage: MigrationStorage
@@ -36,7 +36,7 @@ export class PlaylistRetry {
 
   async run(playlists: readonly SnapshotPlaylist[]): Promise<void> {
     const retryablePlaylists = await this.retryablePlaylists(playlists)
-    for (const playlist of retryablePlaylists.toReversed()) {
+    for (const playlist of inCopyOrder(retryablePlaylists)) {
       await this.retry(playlist)
     }
   }
