@@ -1,0 +1,124 @@
+import { expect, it } from 'vitest'
+
+import { StoragePersistence } from '../src/browser/storage-persistence.ts'
+import { PersistenceWarning } from '../src/persistence-warning.ts'
+import { JobDatabase } from '../src/storage/job-database.ts'
+import { PersistenceWarningStorage } from '../src/storage/persistence-warning-storage.ts'
+import { newIndexedDb } from './new-indexed-db.ts'
+
+interface Browser {
+  readonly isKept: boolean
+  readonly answer: Promise<boolean>
+}
+
+class FakePage {
+  closeWarning: (() => void) | null = null
+  closing: Promise<void> = Promise.resolve()
+
+  showPersistenceWarning(onClose: () => void): void {
+    this.closeWarning = onClose
+  }
+
+  reportFailure(work: Promise<void>): void {
+    this.closing = work
+  }
+}
+
+function warningOnPage(jobDatabase: JobDatabase, { isKept, answer }: Browser) {
+  const requests: string[] = []
+  const storagePersistence = new StoragePersistence({
+    persisted: () => Promise.resolve(isKept),
+    persist: () => {
+      requests.push('keep the data')
+      return answer
+    },
+  })
+  const page = new FakePage()
+  const warningStorage = new PersistenceWarningStorage(jobDatabase)
+  const persistenceWarning = new PersistenceWarning(page, storagePersistence, warningStorage)
+  return { page, persistenceWarning, requests }
+}
+
+const REFUSING: Browser = { isKept: false, answer: Promise.resolve(false) }
+const AGREEING: Browser = { isKept: false, answer: Promise.resolve(true) }
+const KEEPING: Browser = { isKept: true, answer: Promise.resolve(false) }
+const UNANSWERED: Browser = { isKept: false, answer: new Promise(() => undefined) }
+
+it('asks the browser once and warns when it refuses', async () => {
+  const jobDatabase = await JobDatabase.open(newIndexedDb())
+  const { page, persistenceWarning, requests } = warningOnPage(jobDatabase, REFUSING)
+
+  await persistenceWarning.showUnlessGranted()
+
+  expect(requests).toEqual(['keep the data'])
+  expect(page.closeWarning).not.toBeNull()
+})
+
+it('does not warn when the browser agrees, also after a reload', async () => {
+  const jobDatabase = await JobDatabase.open(newIndexedDb())
+  const { page, persistenceWarning } = warningOnPage(jobDatabase, AGREEING)
+
+  await persistenceWarning.showUnlessGranted()
+  await persistenceWarning.showIfOpen()
+
+  expect(page.closeWarning).toBeNull()
+})
+
+it('asks nothing when the browser already keeps the data', async () => {
+  const jobDatabase = await JobDatabase.open(newIndexedDb())
+  const { page, persistenceWarning, requests } = warningOnPage(jobDatabase, KEEPING)
+
+  await persistenceWarning.showUnlessGranted()
+
+  expect(requests).toEqual([])
+  expect(page.closeWarning).toBeNull()
+})
+
+it('shows an open warning again after a reload, without asking again', async () => {
+  const jobDatabase = await JobDatabase.open(newIndexedDb())
+  await warningOnPage(jobDatabase, REFUSING).persistenceWarning.showUnlessGranted()
+  const { page, persistenceWarning, requests } = warningOnPage(jobDatabase, REFUSING)
+
+  await persistenceWarning.showIfOpen()
+
+  expect(page.closeWarning).not.toBeNull()
+  expect(requests).toEqual([])
+})
+
+it('warns after a reload when the browser got no answer', async () => {
+  const jobDatabase = await JobDatabase.open(newIndexedDb())
+  const unanswered = warningOnPage(jobDatabase, UNANSWERED)
+  void unanswered.persistenceWarning.showUnlessGranted()
+  await expect.poll(() => unanswered.requests).toEqual(['keep the data'])
+  expect(unanswered.page.closeWarning).toBeNull()
+  const { page, persistenceWarning } = warningOnPage(jobDatabase, REFUSING)
+
+  await persistenceWarning.showIfOpen()
+
+  expect(page.closeWarning).not.toBeNull()
+})
+
+it('does not show a closed warning again', async () => {
+  const jobDatabase = await JobDatabase.open(newIndexedDb())
+  const closed = warningOnPage(jobDatabase, REFUSING)
+  await closed.persistenceWarning.showUnlessGranted()
+  closed.page.closeWarning?.()
+  await closed.page.closing
+  const { page, persistenceWarning } = warningOnPage(jobDatabase, REFUSING)
+
+  await persistenceWarning.showIfOpen()
+
+  expect(page.closeWarning).toBeNull()
+})
+
+it('forgets the warning when the job is discarded', async () => {
+  const jobDatabase = await JobDatabase.open(newIndexedDb())
+  const { page, persistenceWarning } = warningOnPage(jobDatabase, REFUSING)
+  await persistenceWarning.showUnlessGranted()
+  page.closeWarning = null
+
+  await jobDatabase.discardJob()
+  await persistenceWarning.showIfOpen()
+
+  expect(page.closeWarning).toBeNull()
+})

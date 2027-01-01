@@ -38,6 +38,7 @@ interface RecordValues {
   readonly wait: Wait
   readonly 'account-profile-by-role': AccountProfileByRole
   readonly pause: JobPause
+  readonly 'open-persistence-warning': true
   readonly 'snapshot-account-ids': AccountIds
   readonly 'playlist-reading': PlaylistReading
   readonly 'unavailable-category': true
