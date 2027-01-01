@@ -55,6 +55,7 @@ export function demoParts(options: Partial<DemoOptions> = {}) {
     updates,
     accountConnections,
     snapshotJob,
+    migrationStorage,
     migrationRun,
   }
 }

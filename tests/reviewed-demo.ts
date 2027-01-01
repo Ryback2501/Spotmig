@@ -29,6 +29,7 @@ export async function reviewedDemo(problem: DemoOptions['problem'] = null) {
     updates.filter((update) => update.phase === 'migration')
   return {
     ...parts,
+    snapshot,
     migrationUpdates,
     latestUpdate: () => migrationUpdates().at(-1),
     waits: () => migrationUpdates().filter(({ state }) => state.state === 'waiting-rate-limit'),
