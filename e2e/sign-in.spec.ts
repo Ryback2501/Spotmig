@@ -315,7 +315,7 @@ test('a return that this tab did not start is refused, without a request', async
 
   await page.goto('./?code=x&state=SOURCE.y')
 
-  await expect(page.getByText('this sign-in was not started in this tab')).toBeVisible()
+  await expect(page.getByText('This sign-in was not started in this tab')).toBeVisible()
   await expect(page).toHaveURL(PAGE_ADDRESS)
   expect(spotifyServer.forms).toEqual([])
   expect(spotifyServer.apiRequests).toEqual([])
@@ -333,7 +333,7 @@ test('a sign-in that is cancelled leaves the other account connected', async ({
   await button(page, DESTINATION_BUTTON).click()
 
   await chooseAccount(page, 'Cancel')
-  await expect(page.getByText('access_denied')).toBeVisible()
+  await expect(page.getByText('You did not give permission')).toBeVisible()
   await expect(page).toHaveURL(PAGE_ADDRESS)
   await page.reload()
 

@@ -140,4 +140,23 @@ describe('RedirectSignIn', () => {
 
     expect(formRequests).toHaveLength(1)
   })
+
+  it.each([
+    [400, { error: 'invalid_grant' }, 'code-refused'],
+    [400, { error: 'invalid_client' }, 'spotify-problem'],
+    [503, null, 'spotify-problem'],
+  ])('explains a code answered with status %i and %j', async (status, body, failure) => {
+    const { redirectSignIn, startedAttempt } = signInParts({ status, body })
+    const { state } = await startedAttempt('SOURCE')
+
+    await expect(redirectSignIn.finish({ code: 'abc', state })).rejects.toMatchObject({ failure })
+  })
+
+  it('explains a return that was not started in this tab', async () => {
+    const { redirectSignIn } = signInParts()
+
+    await expect(redirectSignIn.finish({ code: 'x', state: 'y' })).rejects.toMatchObject({
+      failure: 'not-started-here',
+    })
+  })
 })
