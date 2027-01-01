@@ -699,7 +699,13 @@ button[aria-disabled='true'] {
   }
 }
 
-@media (min-width: 640px) {
+@media (max-width: 19.9em) {
+  .long-list {
+    --row-height: 10.5rem;
+  }
+}
+
+@media (min-width: 40em) {
   .long-list {
     --row-height: 5.25rem;
   }
@@ -707,7 +713,9 @@ button[aria-disabled='true'] {
   .long-list .text-row .row-detail > :first-child:not(:last-child) {
     -webkit-line-clamp: 1;
   }
+}
 
+@media (min-width: 640px) {
   .entry-dialog {
     border-radius: 12px;
     background: var(--raised-surface);
