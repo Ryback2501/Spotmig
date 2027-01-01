@@ -49,6 +49,10 @@ Three others show in the result, and do not stop the migration. `problem=regiona
 were not available in the country of the destination account, also when they are retried. In the large library, the
 first two change "Everything", and the third changes nothing because it has no episodes.
 
+In the review, each playlist and category opens to show its entries. A list with thousands of rows keeps at most
+100 of them in the page, and all its rows have the same height, so a long title is cut short with "…". The demo's
+covers are drawings inside their own addresses, so showing them asks no server.
+
 `?demo&library=large` has another library, with one playlist of 5,000 entries and 3,000 liked songs, and responds in
 20 ms. An unknown problem or library is named on the page, and the demo does not start. The review shows the same
 figures as `npm run sim -- plan` for the same choices, and the migration the same as
