@@ -1,5 +1,5 @@
 import { field, listField, optionalField, textField } from '../spotify/json-fields.ts'
-import { coverUrl, episodeItem, trackItem } from './item-responses.ts'
+import { coverUrl, episodeItem, localFileItem, trackItem } from './item-responses.ts'
 import { ENTRIES_LIMIT, PLAYLISTS_LIMIT } from './playlist-requests.ts'
 import type { Page, Playlist, PlaylistEntry } from './snapshot-storage.ts'
 
@@ -29,8 +29,11 @@ function playlistEntry(body: unknown, position: number): PlaylistEntry {
   if (itemBody === null) {
     return { position, item: null, skipReason: 'unavailable' }
   }
+  if (field(body, 'is_local') === true) {
+    return { position, item: localFileItem(itemBody), skipReason: 'local-file' }
+  }
   const item = field(itemBody, 'type') === 'episode' ? episodeItem(itemBody) : trackItem(itemBody)
-  return { position, item, skipReason: field(body, 'is_local') === true ? 'local-file' : null }
+  return { position, item, skipReason: null }
 }
 
 export function hasNextPage(body: unknown): boolean {

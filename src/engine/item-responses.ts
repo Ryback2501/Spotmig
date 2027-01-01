@@ -26,15 +26,25 @@ function nameIn(body: unknown): string | null {
 }
 
 export function namesIn(body: unknown, listName: string): readonly string[] {
-  return listField(body, listName).flatMap((named) => nameIn(named) ?? [])
+  return listField(body, listName).map((named) => textField(named, 'name'))
 }
 
 export function trackItem(body: unknown): PlaylistItem {
   return {
     uri: textField(body, 'uri'),
     type: 'track',
-    name: nameIn(body),
+    name: textField(body, 'name'),
     artists: namesIn(body, 'artists'),
+    coverUrl: coverUrl(field(field(body, 'album'), 'images')),
+  }
+}
+
+export function localFileItem(body: unknown): PlaylistItem {
+  return {
+    uri: textField(body, 'uri'),
+    type: 'track',
+    name: nameIn(body),
+    artists: listField(body, 'artists').flatMap((artist) => nameIn(artist) ?? []),
     coverUrl: coverUrl(field(field(body, 'album'), 'images')),
   }
 }
