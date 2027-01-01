@@ -38,6 +38,18 @@ async function waitForCountdown(page: Page): Promise<void> {
   await changeTimeSpeed(page, 1)
 }
 
+async function startSnapshot(page: Page): Promise<void> {
+  await speedUpTime(page)
+  await page.goto('./?demo')
+  await connectBothAccounts(page)
+  await changeTimeSpeed(page, 3)
+  await button(page, SNAPSHOT_BUTTON).click()
+}
+
+function readRows(page: Page): Locator {
+  return page.getByRole('list', { name: 'Already read' }).getByRole('listitem')
+}
+
 async function expectCompleteMigration(page: Page): Promise<void> {
   await waitForEnd(page)
   await expect(page.getByText(FINAL_COUNTS)).toBeVisible()
@@ -50,6 +62,7 @@ test('a paused migration stands still, and goes on to the end when it is resumed
   page,
 }) => {
   await startMigration(page)
+  await changeTimeSpeed(page, 3)
   await expect(jobBar(page)).not.toHaveAttribute('aria-valuenow', '0', FINISH_TIMEOUT)
 
   await button(page, PAUSE_BUTTON).click()
@@ -61,6 +74,7 @@ test('a paused migration stands still, and goes on to the end when it is resumed
   await expect(jobBar(page)).toHaveAttribute('aria-valuetext', pausedCounts ?? '')
   await expect(migrationState(page)).toHaveText('Paused')
 
+  await changeTimeSpeed(page, 20)
   await button(page, RESUME_BUTTON).click()
 
   await expectCompleteMigration(page)
@@ -69,23 +83,20 @@ test('a paused migration stands still, and goes on to the end when it is resumed
 })
 
 test('a paused snapshot goes on to the end when it is resumed', async ({ page }) => {
-  await speedUpTime(page)
-  await page.goto('./?demo')
-  await connectBothAccounts(page)
-  await button(page, SNAPSHOT_BUTTON).click()
-  await expect(page.getByText('2 / 9')).toBeVisible(SNAPSHOT_TIMEOUT)
+  await startSnapshot(page)
+  await expect(readRows(page)).toHaveCount(2, SNAPSHOT_TIMEOUT)
 
   await button(page, PAUSE_BUTTON).click()
 
   await expect(page.locator('.job-state')).toHaveText('Paused')
   await expect(page.getByText('9 / 9')).toBeHidden()
 
+  await changeTimeSpeed(page, 20)
   await button(page, RESUME_BUTTON).click()
 
   await expect(page.getByText('9 / 9')).toBeVisible(SNAPSHOT_TIMEOUT)
-  const readRows = page.getByRole('list', { name: 'Already read' }).getByRole('listitem')
-  await expect(readRows).toHaveCount(9)
-  await expect(readRows).toContainText(READ_NAMES)
+  await expect(readRows(page)).toHaveCount(9)
+  await expect(readRows(page)).toContainText(READ_NAMES)
   await expect(button(page, PAUSE_BUTTON)).toBeHidden()
   await expect(button(page, RESUME_BUTTON)).toBeHidden()
 })
@@ -185,14 +196,11 @@ test('the Pause button stays in reach on a phone, in the migration', async ({ pa
 
 test('the Pause button stays in reach on a phone, in the snapshot', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 480 })
-  await speedUpTime(page)
-  await page.goto('./?demo')
-  await connectBothAccounts(page)
-  await button(page, SNAPSHOT_BUTTON).click()
-  await expect(page.getByText('7 / 9')).toBeVisible(SNAPSHOT_TIMEOUT)
+  await startSnapshot(page)
+  await expect(readRows(page).nth(5)).toBeAttached(SNAPSHOT_TIMEOUT)
   await button(page, PAUSE_BUTTON).click()
   await expect(page.locator('.job-state')).toHaveText('Paused')
-  const lastRow = page.getByRole('list', { name: 'Already read' }).getByRole('listitem').last()
+  const lastRow = readRows(page).last()
 
   await lastRow.scrollIntoViewIfNeeded()
 
