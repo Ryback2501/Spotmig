@@ -107,7 +107,7 @@ test('a refused item is listed, and after the retry a new summary has no failed 
   await expect(unmigratedRows(page).nth(0)).toContainText('Spotify refused it')
   expect(await overflowingElements(page)).toEqual([])
 
-  await changeTimeSpeed(page, 2)
+  await changeTimeSpeed(page, 1)
   await pressWithKeyboard(page, RETRY_BUTTON)
 
   await expect(currentStep(page)).toHaveText(['Migrate'])
@@ -117,6 +117,7 @@ test('a refused item is listed, and after the retry a new summary has no failed 
     'aria-valuetext',
     '494 migrated, 3 skipped, 1 failed of 498',
   )
+  await expect(page.getByRole('progressbar')).toHaveCount(1)
   expect(await overflowingElements(page)).toEqual([])
   const percentageLineCount = await page
     .getByText('100%', { exact: true })
