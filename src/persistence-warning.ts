@@ -45,7 +45,10 @@ export class PersistenceWarning {
   }
 
   async showIfOpen(): Promise<void> {
-    if (await this.warningStorage.hasOpenWarning()) {
+    if (
+      (await this.warningStorage.hasOpenWarning()) &&
+      !(await this.storagePersistence.isGranted())
+    ) {
       this.show()
     }
   }
