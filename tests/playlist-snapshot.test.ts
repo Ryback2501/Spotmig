@@ -81,6 +81,19 @@ describe('PlaylistSnapshot', () => {
     ])
   })
 
+  it('does not leave out an artist with no name when the track is not a local file', async () => {
+    const track = {
+      type: 'track',
+      uri: 'spotify:track:duet',
+      name: 'Duet',
+      artists: [{ name: 'Ana' }, { name: null }],
+      album: { images: [] },
+    } as const
+    const source = sourceWith(playlistOf({ entries: [{ is_local: false, item: track }] }))
+
+    await expect(playlistsOf(source)).rejects.toThrow('no text in "name"')
+  })
+
   it('stores tracks, episodes, local files and unavailable items with their position', async () => {
     const episode = {
       type: 'episode',
