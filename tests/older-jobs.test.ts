@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { storedRecords } from '../scripts/sim/raw-records.ts'
 import { resumedJobText, uninterruptedContent } from '../scripts/sim/resume-older-jobs-command.ts'
 import { interruptedJob } from '../scripts/sim/save-interrupted-job-command.ts'
 import { type SavedJob, savedJob } from '../scripts/sim/saved-job.ts'
+import { SimulatedDatabase } from '../scripts/sim/simulated-database.ts'
+import { JobDatabase } from '../src/storage/job-database.ts'
 import { linesOf } from './printed-lines.ts'
 
 const ROAD_TRIP_POSITION = 'spotmig:addition-progress:road-trip'
@@ -19,6 +22,10 @@ function withConfirmedCount(
   return { typeByRecordName, records: changedRecords }
 }
 
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
 describe('sim resume-older-jobs', () => {
   it('finishes the saved job of each version as an uninterrupted run does', async () => {
     expect(await linesOf('resume-older-jobs')).toEqual(['Version 1: equals the uninterrupted run'])
@@ -26,6 +33,20 @@ describe('sim resume-older-jobs', () => {
 
   it('refuses an option', async () => {
     await expect(linesOf('resume-older-jobs', '--store', 'memory')).rejects.toThrow('--store')
+  })
+
+  it('opens the database again once the older records are in it', async () => {
+    const open = JobDatabase.open.bind(JobDatabase)
+    const recordCounts: number[] = []
+    vi.spyOn(JobDatabase, 'open').mockImplementation(async (environment, databaseName) => {
+      const jobDatabase = await open(environment, databaseName)
+      recordCounts.push((await storedRecords(environment)).length)
+      return jobDatabase
+    })
+
+    await SimulatedDatabase.openWith((await savedJob(1)).records)
+
+    expect(recordCounts).toEqual([0, 48])
   })
 
   it('shows the first difference when a saved position is wrong', async () => {

@@ -21,9 +21,8 @@ export async function resumedJobText(
   { records }: SavedJob,
   expectedContent: DestinationContent,
 ): Promise<string> {
-  const simulatedDatabase = await SimulatedDatabase.open()
-  await simulatedDatabase.saveRecords(records)
-  const demoJob = await DemoJob.open(simulatedDatabase.jobDatabase)
+  const { jobDatabase } = await SimulatedDatabase.openWith(records)
+  const demoJob = await DemoJob.open(jobDatabase)
   const outcome = await demoJob.resume()
   const difference = destinationDifference(expectedContent, await demoJob.destinationContent())
   const problems = [...(difference === null ? [] : [difference]), ...outcomeLines(outcome)]
