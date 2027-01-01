@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import { demoAccount } from '../src/fake/demo-account.ts'
 import {
@@ -10,6 +10,7 @@ import {
 } from './demo-parts.ts'
 import {
   blankFrameCount,
+  hiddenReasonCount,
   openButton,
   openList,
   rowAt,
@@ -19,11 +20,14 @@ import {
 } from './list-parts.ts'
 import { waitForEnd } from './migration-parts.ts'
 import { isGreen, languageButton, shownColours } from './page-parts.ts'
-import { choice, openReview, planTotal, START_BUTTON } from './review-parts.ts'
+import { choice, likedOrder, openReview, planTotal, START_BUTTON } from './review-parts.ts'
 import { speedUpTime } from './time-parts.ts'
 
 const LARGE_LIBRARY = './?demo&library=large'
 const PHONE = { width: 320, height: 640 }
+const WIDE_SCREEN = { width: 1280, height: 800 }
+const LONG_NAME =
+  'Songs for a very long drive along the coast, with friends, in the last days of summer'
 
 test.setTimeout(60_000)
 
@@ -56,6 +60,19 @@ async function makeEverySecondEntryLocal(page: Page): Promise<void> {
     })
     database.close()
   })
+}
+
+async function openReviewOfLocalEntries(page: Page): Promise<Locator> {
+  await speedUpTime(page)
+  await page.goto(LARGE_LIBRARY)
+  await connectBothAccounts(page)
+  await button(page, SNAPSHOT_BUTTON).click()
+  await expect(button(page, REVIEW_BUTTON)).toBeVisible(SNAPSHOT_TIMEOUT)
+  await makeEverySecondEntryLocal(page)
+  await button(page, REVIEW_BUTTON).click()
+  await expect(page.getByRole('heading', { name: 'Choose what to migrate' })).toBeVisible()
+  await expect(planTotal(page)).toContainText('2,500 skipped')
+  return page.getByRole('group', { name: 'What will be skipped' })
 }
 
 test('a playlist opens with every entry in order, and the skipped ones say why', async ({
@@ -214,17 +231,7 @@ test('thousands of skipped entries are long lists, in the review and in the resu
   page,
 }) => {
   await page.setViewportSize(PHONE)
-  await speedUpTime(page)
-  await page.goto(LARGE_LIBRARY)
-  await connectBothAccounts(page)
-  await button(page, SNAPSHOT_BUTTON).click()
-  await expect(button(page, REVIEW_BUTTON)).toBeVisible(SNAPSHOT_TIMEOUT)
-  await makeEverySecondEntryLocal(page)
-  await button(page, REVIEW_BUTTON).click()
-  await expect(page.getByRole('heading', { name: 'Choose what to migrate' })).toBeVisible()
-  await expect(planTotal(page)).toContainText('2,500 skipped')
-
-  const skippedList = page.getByRole('group', { name: 'What will be skipped' })
+  const skippedList = await openReviewOfLocalEntries(page)
   await expect(rowAt(skippedList, 1)).toHaveAttribute('aria-setsize', '2500')
   await skippedList.focus()
   await page.keyboard.press('End')
@@ -240,6 +247,70 @@ test('thousands of skipped entries are long lists, in the review and in the resu
   await unmigratedList.press('End')
   await expect(rowAt(unmigratedList, 2500)).toContainText('Everything · position 5,000')
   expect(await page.locator('li').count()).toBeLessThanOrEqual(100)
+})
+
+test('a long playlist name does not hide why an entry is skipped', async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  const skippedList = await openReviewOfLocalEntries(page)
+  await expect(rowAt(skippedList, 1)).toBeAttached()
+
+  expect(await hiddenReasonCount(skippedList, LONG_NAME)).toBe(0)
+  await page.setViewportSize({ width: 640, height: 800 })
+  expect(await hiddenReasonCount(skippedList, LONG_NAME)).toBe(0)
+})
+
+test('the skipped entries stay in view after a choice, a new language and a new width', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE)
+  const skippedList = await openReviewOfLocalEntries(page)
+  await scrollToShare(skippedList, 0.9)
+  const [firstPosition] = await visiblePositions(skippedList)
+  expect(firstPosition).toBeGreaterThan(2000)
+
+  await likedOrder(page, 'Exact order').check()
+  await expect.poll(async () => (await visiblePositions(skippedList))[0]).toBe(firstPosition)
+  await page.setViewportSize(WIDE_SCREEN)
+  await expect.poll(async () => (await visiblePositions(skippedList))[0]).toBe(firstPosition)
+  await page.setViewportSize(PHONE)
+  await expect.poll(async () => (await visiblePositions(skippedList))[0]).toBe(firstPosition)
+  await languageButton(page, 'Español').click()
+  const spanishList = page.getByRole('group', { name: 'Lo que se omitirá' })
+  await expect.poll(async () => (await visiblePositions(spanishList))[0]).toBe(firstPosition)
+})
+
+test('a long name leaves the close button whole', async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  await openReview(page)
+  await openList(page, 'Road trip')
+  const closeButton = page.getByRole('dialog').getByRole('button', { name: 'Close' })
+  const shortNameBox = await closeButton.boundingBox()
+
+  await page
+    .getByRole('dialog')
+    .getByRole('heading')
+    .evaluate((heading, name) => {
+      heading.textContent = name
+    }, LONG_NAME)
+
+  const longNameBox = await closeButton.boundingBox()
+  expect(longNameBox?.width).toBe(shortNameBox?.width)
+  expect(longNameBox?.height).toBe(shortNameBox?.height)
+})
+
+test('the review does not scroll behind an opened list', async ({ page }) => {
+  await page.setViewportSize(WIDE_SCREEN)
+  await openReview(page)
+  await openList(page, 'Followed playlists')
+  const scrollTop = await page.evaluate(() => window.scrollY)
+
+  await page.mouse.move(640, 70)
+  await page.mouse.wheel(0, 300)
+  await page.mouse.move(100, 400)
+  await page.mouse.wheel(0, 300)
+  await page.waitForTimeout(300)
+
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollTop)
 })
 
 test('an opened list is in the chosen language, and the names are not translated', async ({

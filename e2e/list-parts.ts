@@ -17,6 +17,24 @@ export function rowAt(list: Locator, position: number): Locator {
   return list.locator(`[aria-posinset="${position}"]`)
 }
 
+export function hiddenReasonCount(list: Locator, placeName: string): Promise<number> {
+  return list.evaluate((element, longName) => {
+    const rows = [...element.querySelectorAll('li')]
+    for (const row of rows) {
+      const placeLine = row.querySelector('.row-detail > div')
+      if (placeLine !== null) {
+        placeLine.textContent = `${longName} · position 5,000`
+      }
+    }
+    return rows.filter((row) => {
+      const reasonBox = row.querySelector('.row-detail > div:last-child')?.getBoundingClientRect()
+      const detailBox = row.querySelector('.row-detail')?.getBoundingClientRect()
+      const lowestVisible = Math.min(detailBox?.bottom ?? 0, row.getBoundingClientRect().bottom)
+      return reasonBox === undefined || reasonBox.bottom > lowestVisible + 1
+    }).length
+  }, placeName)
+}
+
 export async function scrollToShare(list: Locator, share: number): Promise<void> {
   await list.evaluate((element, scrollShare) => {
     element.scrollTop = (element.scrollHeight - element.clientHeight) * scrollShare
