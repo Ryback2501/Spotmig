@@ -59,11 +59,9 @@ test('a problem that does not exist is named, and the demo does not start', asyn
   await expect(page.getByRole('main').getByRole('button')).toHaveCount(0)
 })
 
-test('a reload starts the demo from nothing', async ({ page }) => {
+test('a reload before the snapshot starts the demo from nothing', async ({ page }) => {
   await page.goto('./?demo')
   await connectBothAccounts(page)
-  await button(page, SNAPSHOT_BUTTON).click()
-  await expect(page.getByRole('list').getByText('Road trip')).toBeVisible()
 
   await page.reload()
 

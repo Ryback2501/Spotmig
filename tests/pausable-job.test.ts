@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { SimulatedClock } from '../scripts/sim/simulated-clock.ts'
 import { ChoiceNeededError } from '../src/engine/edited-playlists.ts'
 import { PausableJob } from '../src/engine/pausable-job.ts'
+import { StorageError } from '../src/engine/storage-error.ts'
 import { DestinationClient } from '../src/spotify/destination-client.ts'
 import { type HttpResponse, NetworkError } from '../src/spotify/http-client.ts'
 import type { RequestOutcome } from '../src/spotify/request-retries.ts'
@@ -246,6 +247,42 @@ describe('PausableJob resumes', () => {
     await jobStorage.savePause(pause)
 
     expect(await job.run(() => Promise.resolve())).toEqual({ status: 'finished' })
+  })
+})
+
+describe('PausableJob when the browser cannot keep data', () => {
+  const STORAGE_ERROR = new StorageError(new Error('the disk is full'))
+
+  it('pauses, and does not try to store the pause', async () => {
+    const { jobStorage, job } = preparedJob()
+
+    expect(await job.run(() => Promise.reject(STORAGE_ERROR))).toEqual({
+      status: 'paused',
+      pause: { state: 'paused-storage' },
+    })
+
+    expect(await jobStorage.pause()).toBeNull()
+  })
+
+  it('says so when it cannot store another pause', async () => {
+    const { jobStorage, job } = preparedJob()
+    vi.spyOn(jobStorage, 'savePause').mockRejectedValue(STORAGE_ERROR)
+
+    expect(await job.run(() => Promise.reject(new PausedByUserError()))).toEqual({
+      status: 'paused',
+      pause: { state: 'paused-storage' },
+    })
+  })
+
+  it('pauses again when it still cannot on Resume', async () => {
+    const { jobStorage, job } = preparedJob()
+    vi.spyOn(jobStorage, 'isSavedByNewerVersion').mockRejectedValueOnce(STORAGE_ERROR)
+    const work = vi.fn(() => Promise.resolve())
+
+    expect(await job.run(work)).toEqual({ status: 'paused', pause: { state: 'paused-storage' } })
+
+    expect(work).not.toHaveBeenCalled()
+    expect(await job.run(work)).toEqual({ status: 'finished' })
   })
 })
 

@@ -1,3 +1,4 @@
+import { StorageError } from '../engine/storage-error.ts'
 import { requestResult, SCHEMA_VERSION, StoredRecords } from './stored-records.ts'
 
 export const DATABASE_NAME = 'spotmig'
@@ -7,7 +8,7 @@ export const OBJECT_STORE_NAME = 'records'
 const VERSION_INDEX_NAME = 'schemaVersion'
 
 export interface IndexedDbEnvironment {
-  readonly indexedDB: IDBFactory
+  readonly indexedDB: Pick<IDBFactory, 'open'>
   readonly IDBKeyRange: typeof IDBKeyRange
 }
 
@@ -17,13 +18,36 @@ export class SavedByNewerVersionError extends Error {
 
 type RecordsWork<Result> = (records: StoredRecords) => Promise<Result>
 
+async function withStorageError<Result>(use: () => Promise<Result>): Promise<Result> {
+  try {
+    return await use()
+  } catch (error) {
+    throw error instanceof DOMException ? new StorageError(error) : error
+  }
+}
+
+async function openedDatabase(
+  environment: IndexedDbEnvironment,
+  databaseName: string,
+): Promise<IDBDatabase> {
+  const request = environment.indexedDB.open(databaseName)
+  request.addEventListener('upgradeneeded', () => {
+    const objectStore = request.result.createObjectStore(OBJECT_STORE_NAME)
+    objectStore.createIndex(VERSION_INDEX_NAME, VERSION_INDEX_NAME)
+  })
+  return requestResult(request)
+}
+
 function transactionEnd(transaction: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     transaction.addEventListener('complete', () => {
       resolve()
     })
     transaction.addEventListener('abort', () => {
-      reject(transaction.error ?? new Error('a change of the stored job was undone'))
+      reject(
+        transaction.error ??
+          new DOMException('a change of the stored job was undone', 'AbortError'),
+      )
     })
   })
 }
@@ -38,37 +62,43 @@ export class JobDatabase {
   }
 
   static async open(
-    { indexedDB, IDBKeyRange }: IndexedDbEnvironment,
+    environment: IndexedDbEnvironment,
     databaseName = DATABASE_NAME,
   ): Promise<JobDatabase> {
-    const request = indexedDB.open(databaseName)
-    request.addEventListener('upgradeneeded', () => {
-      const objectStore = request.result.createObjectStore(OBJECT_STORE_NAME)
-      objectStore.createIndex(VERSION_INDEX_NAME, VERSION_INDEX_NAME)
-    })
-    return new JobDatabase(await requestResult(request), IDBKeyRange)
+    try {
+      const database = await openedDatabase(environment, databaseName)
+      return new JobDatabase(database, environment.IDBKeyRange)
+    } catch (error) {
+      throw new StorageError(error)
+    }
   }
 
   read<Result>(work: RecordsWork<Result>): Promise<Result> {
-    const objectStore = this.database
-      .transaction(OBJECT_STORE_NAME, 'readonly')
-      .objectStore(OBJECT_STORE_NAME)
-    return work(this.storedRecords(objectStore))
+    return withStorageError(() => {
+      const transaction = this.database.transaction(OBJECT_STORE_NAME, 'readonly')
+      return work(this.storedRecords(transaction.objectStore(OBJECT_STORE_NAME)))
+    })
   }
 
-  async change(work: RecordsWork<void>): Promise<void> {
-    const transaction = this.changeTransaction()
-    await Promise.all([this.runOrUndo(work, transaction), transactionEnd(transaction)])
+  change(work: RecordsWork<void>): Promise<void> {
+    return withStorageError(async () => {
+      const transaction = this.changeTransaction()
+      await Promise.all([this.runOrUndo(work, transaction), transactionEnd(transaction)])
+    })
   }
 
   isSavedByNewerVersion(): Promise<boolean> {
-    return this.hasNewerRecord(this.database.transaction(OBJECT_STORE_NAME, 'readonly'))
+    return withStorageError(() =>
+      this.hasNewerRecord(this.database.transaction(OBJECT_STORE_NAME, 'readonly')),
+    )
   }
 
-  async discardJob(): Promise<void> {
-    const transaction = this.changeTransaction()
-    transaction.objectStore(OBJECT_STORE_NAME).clear()
-    await transactionEnd(transaction)
+  discardJob(): Promise<void> {
+    return withStorageError(async () => {
+      const transaction = this.changeTransaction()
+      transaction.objectStore(OBJECT_STORE_NAME).clear()
+      await transactionEnd(transaction)
+    })
   }
 
   close(): void {

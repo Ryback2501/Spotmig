@@ -31,6 +31,12 @@ export function connectingScreen(pageLanguage: PageLanguage): HTMLElement {
   return screen
 }
 
+export function newerJobScreen(pageLanguage: PageLanguage): HTMLElement {
+  const screen = screenPanel('newerJob.heading', pageLanguage)
+  screen.append(localizedElement('p', 'newerJob.explanation', pageLanguage))
+  return screen
+}
+
 export function unknownNameScreen(
   explanationKey: TextKey,
   name: string,

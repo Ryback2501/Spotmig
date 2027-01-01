@@ -1,9 +1,10 @@
-import { type JobState, resumeTime } from '../engine/job-state.ts'
+import { isPause, type JobState, resumeTime } from '../engine/job-state.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { countdownText } from './countdown.ts'
-import { type JobActions, JobButton } from './job-button.ts'
+import { JobButton, type DiscardableJobActions } from './job-button.ts'
 import { jobStateText, type OwnTextKeys } from './job-state-text.ts'
 import { liveRegion, showLiveText } from './live-text.ts'
+import { discardElements } from './warning-dialog.ts'
 
 const MILLISECONDS_PER_SECOND = 1000
 const LIMIT_STATES: readonly JobState['state'][] = [
@@ -13,6 +14,7 @@ const LIMIT_STATES: readonly JobState['state'][] = [
 ]
 const FAILURE_STATES: readonly JobState['state'][] = [
   'paused-connection',
+  'paused-storage',
   'paused-forbidden',
   'paused-error',
   'sign-in-needed',
@@ -29,19 +31,42 @@ export class JobStateArea {
   private readonly stateLine = liveRegion('job-state')
   private readonly countdown = document.createElement('p')
   private readonly jobButton: JobButton
+  private readonly discardButton: HTMLButtonElement
   private jobState: JobState = { state: 'running' }
   private countdownTimer: ReturnType<typeof setTimeout> | undefined
 
-  constructor(pageLanguage: PageLanguage, ownTextKeys: OwnTextKeys, jobActions: JobActions) {
+  constructor(
+    pageLanguage: PageLanguage,
+    ownTextKeys: OwnTextKeys,
+    jobActions: DiscardableJobActions,
+  ) {
     this.pageLanguage = pageLanguage
     this.ownTextKeys = ownTextKeys
-    this.jobButton = new JobButton(pageLanguage, jobActions)
+    this.jobButton = new JobButton(pageLanguage, {
+      ...jobActions,
+      resume: () => {
+        this.discardButton.hidden = true
+        jobActions.resume()
+      },
+      signIn: (role) => {
+        this.discardButton.hidden = true
+        jobActions.signIn(role)
+      },
+    })
     this.countdown.className = 'job-countdown'
     this.countdown.role = 'timer'
     this.element.className = 'job-state-area'
     const texts = document.createElement('div')
     texts.append(this.stateLine, this.countdown)
-    this.element.append(texts, this.jobButton.element)
+    const [button, warning] = discardElements(pageLanguage, () => {
+      jobActions.discard()
+    })
+    this.discardButton = button
+    this.discardButton.hidden = true
+    const actions = document.createElement('div')
+    actions.className = 'actions'
+    actions.append(this.jobButton.element, this.discardButton, warning)
+    this.element.append(texts, actions)
     pageLanguage.follow(() => {
       this.refresh()
     })
@@ -50,6 +75,8 @@ export class JobStateArea {
   show(jobState: JobState): void {
     this.jobState = jobState
     this.jobButton.show(jobState)
+    this.discardButton.hidden = !isPause(jobState)
+    this.element.classList.toggle('is-paused', isPause(jobState))
     this.refresh()
   }
 

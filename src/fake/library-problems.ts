@@ -18,7 +18,8 @@ function longestPlaylist({ playlists }: FakeAccount): FakePlaylist {
   )
 }
 
-function refuseOneEntry(fakeSpotify: FakeSpotify, { name, entries }: FakePlaylist): void {
+export function refuseOneEntry(fakeSpotify: FakeSpotify, source: FakeAccount): void {
+  const { name, entries } = longestPlaylist(source)
   const refusedItem = entries[REFUSED_POSITION]?.item ?? null
   if (refusedItem === null) {
     throw new Error(`"${name}" has no item that can be refused at position ${REFUSED_POSITION}`)
@@ -42,9 +43,6 @@ export function causeLibraryProblem(
       fakeSpotify.changeBeforeReadBack(longestPlaylist(source).name, (entries) =>
         entriesWithRegionalTracks(entries, REGIONAL_TRACK_COUNT),
       )
-    },
-    'refused-item': () => {
-      refuseOneEntry(fakeSpotify, longestPlaylist(source))
     },
     'not-available': () => {
       const episodes = source.library.episodes.slice(0, UNAVAILABLE_EPISODE_COUNT)

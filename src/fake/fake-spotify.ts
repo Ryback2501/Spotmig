@@ -1,4 +1,9 @@
-import type { HttpClient, HttpRequest, HttpResponse } from '../spotify/http-client.ts'
+import type {
+  AccountRequest,
+  HttpClient,
+  HttpRequest,
+  HttpResponse,
+} from '../spotify/http-client.ts'
 import { demoDestination } from './demo-destination.ts'
 import { demoOtherAccount } from './demo-other-account.ts'
 import type { EntriesChange } from './entry-changes.ts'
@@ -82,6 +87,15 @@ export class FakeSpotify implements HttpClient {
 
   refuseReads(path: string, status: number): void {
     this.refusedReads.set(path, status)
+  }
+
+  repeatWrites(writes: readonly AccountRequest[]): void {
+    for (const write of writes) {
+      const { status } = this.response({ ...write, accessToken: this.destinationAccessToken })
+      if (status >= 300) {
+        throw new Error(`repeating ${write.method} ${write.url} failed with status ${status}`)
+      }
+    }
   }
 
   send(request: HttpRequest): Promise<HttpResponse> {

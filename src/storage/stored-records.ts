@@ -3,6 +3,7 @@ import type { CategoryResult } from '../engine/category-result.ts'
 import type { JobPause } from '../engine/job-pause.ts'
 import type { AccountIdByRole } from '../engine/job-storage.ts'
 import type { JobStep } from '../engine/job-step.ts'
+import type { LatestRun } from '../engine/latest-run.ts'
 import type { PlaylistVerification } from '../engine/playlist-verification.ts'
 import type { SavingProgress } from '../engine/saving-progress.ts'
 import type {
@@ -12,7 +13,9 @@ import type {
   PlaylistEntry,
   PlaylistReading,
 } from '../engine/snapshot-storage.ts'
+import type { DemoProblem } from '../fake/demo-problems.ts'
 import type { AccountIds } from '../spotify/account-ids.ts'
+import type { AccountRequest } from '../spotify/http-client.ts'
 import type { Wait } from '../spotify/stored-wait.ts'
 
 export const SCHEMA_VERSION = 1
@@ -28,6 +31,7 @@ interface PageValues {
   readonly 'playlist-page': Page<Playlist>
   readonly 'entry-page': Page<PlaylistEntry>
   readonly 'category-page': CategoryPage
+  readonly 'demo-write': AccountRequest
 }
 
 interface RecordValues {
@@ -48,6 +52,8 @@ interface RecordValues {
   readonly 'saving-progress': SavingProgress
   readonly 'category-result': CategoryResult
   readonly 'job-steps': readonly JobStep[]
+  readonly 'latest-run': LatestRun
+  readonly 'struck-demo-problems': readonly DemoProblem[]
 }
 
 export function requestResult<Result>(request: IDBRequest<Result>): Promise<Result> {

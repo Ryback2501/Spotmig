@@ -1,8 +1,8 @@
 import type { FinalReport } from '../engine/final-report.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
-import { mainButton, textButton } from './buttons.ts'
+import { mainButton } from './buttons.ts'
 import { DownloadButton } from './download-button.ts'
-import { warningDialog } from './warning-dialog.ts'
+import { buttonWithWarning } from './warning-dialog.ts'
 
 export interface ResultActions {
   readonly reviewUnprocessed: (() => void) | null
@@ -23,30 +23,11 @@ function unprocessedElements(
   if (!report.canRetry) {
     return [mainButton('result.rest', pageLanguage, reviewUnprocessed)]
   }
-  const warning = warningDialog(pageLanguage, {
+  return buttonWithWarning('result.rest', pageLanguage, {
     name: 'retryWarning',
     extraElements: reportDownload(report, pageLanguage),
     confirm: reviewUnprocessed,
   })
-  const unprocessedButton = textButton('result.rest', pageLanguage, () => {
-    warning.showModal()
-  })
-  return [unprocessedButton, warning]
-}
-
-function newJobElements(
-  pageLanguage: PageLanguage,
-  startNewJob: () => void,
-): readonly HTMLElement[] {
-  const warning = warningDialog(pageLanguage, {
-    name: 'newJobWarning',
-    extraElements: [],
-    confirm: startNewJob,
-  })
-  const newJobButton = textButton('result.newJob', pageLanguage, () => {
-    warning.showModal()
-  })
-  return [newJobButton, warning]
 }
 
 export function resultActionArea(
@@ -62,7 +43,11 @@ export function resultActionArea(
       ? []
       : unprocessedElements(report, pageLanguage, reviewUnprocessed)),
     ...reportDownload(report, pageLanguage),
-    ...newJobElements(pageLanguage, startNewJob),
+    ...buttonWithWarning('result.newJob', pageLanguage, {
+      name: 'newJobWarning',
+      extraElements: [],
+      confirm: startNewJob,
+    }),
   )
   return actionArea
 }

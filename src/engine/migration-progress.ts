@@ -20,6 +20,7 @@ function hasSameProgress(one: JobStep, other: JobStep): boolean {
 export class MigrationProgress implements JobProgress {
   private readonly migrationStorage: MigrationStorage
   private readonly progressListener: ProgressListener<MigrationUpdate>
+  private latestSteps: readonly JobStep[] = []
 
   constructor(
     migrationStorage: MigrationStorage,
@@ -30,21 +31,33 @@ export class MigrationProgress implements JobProgress {
   }
 
   async start(job: MigrationJob): Promise<void> {
-    const steps = await Promise.all(
-      unprocessedSteps(job).map((step) => storedStep(step, this.migrationStorage)),
-    )
-    await this.migrationStorage.saveJobSteps(steps.filter(({ isProcessed }) => !isProcessed))
+    await this.migrationStorage.saveJobSteps(await this.firstSteps(job))
   }
 
   async startRetry(retryableJob: MigrationJob): Promise<void> {
+    await this.migrationStorage.saveJobSteps(await this.retrySteps(retryableJob))
+  }
+
+  async firstSteps(job: MigrationJob): Promise<readonly JobStep[]> {
+    const steps = await Promise.all(
+      unprocessedSteps(job).map((step) => storedStep(step, this.migrationStorage)),
+    )
+    return steps.filter(({ isProcessed }) => !isProcessed)
+  }
+
+  async retrySteps(retryableJob: MigrationJob): Promise<readonly JobStep[]> {
     const steps = await this.migrationStorage.jobSteps()
     const earlierJobSteps = unprocessedSteps(retryableJob).filter(
       ({ container }) => !steps.some((step) => isSameContainer(step.container, container)),
     )
-    await this.migrationStorage.saveJobSteps([...steps, ...earlierJobSteps])
+    return [...steps, ...earlierJobSteps]
   }
 
   async report(state: JobState): Promise<void> {
+    if (state.state === 'paused-storage') {
+      this.publish(state, this.latestSteps, null)
+      return
+    }
     const storedSteps = await this.migrationStorage.jobSteps()
     const steps = await Promise.all(storedSteps.map((step) => this.currentStep(step)))
     await this.migrationStorage.saveJobSteps(steps)
@@ -86,6 +99,7 @@ export class MigrationProgress implements JobProgress {
   }
 
   private publish(state: JobState, steps: readonly JobStep[], step: JobStep | null): void {
+    this.latestSteps = steps
     const jobFigures = totalFigures(steps.map(({ figures }) => figures))
     this.progressListener({ phase: 'migration', state, jobFigures, steps, step })
   }

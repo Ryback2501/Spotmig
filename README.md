@@ -32,8 +32,13 @@ The connect step opens Spotify's own page for each account, with PKCE. The sourc
 read. The tokens are kept in `sessionStorage`, under `spotmig:tokens:SOURCE` and `spotmig:tokens:DESTINATION`, so a reload
 keeps both sign-ins and closing the tab forgets them. The Client ID they use stays next to them, so changing it in
 another tab does not touch them. A different Client ID forgets them too. Without a complete answer in
-30 seconds, a request counts as a network error. The job is kept in the IndexedDB database `spotmig`, which for now is
-emptied each time the connect step opens in a newly loaded page.
+30 seconds, a request counts as a network error.
+
+The job is kept in the IndexedDB database `spotmig`. When the page is loaded again, the job opens where it was: a
+snapshot or a migration under way is paused and waits for _Resume_, and a finished one shows its result. _Discard_
+forgets the job and keeps both sign-ins. What was already copied stays in the destination account. The Client ID
+cannot be changed while there is a job. The page says so when a newer version of the app saved the job, which is then
+left as it is, and when the browser cannot keep data.
 
 When a sign-in fails, the page explains why and offers to try again. It never shows the text of an error that comes in
 its address.
@@ -44,7 +49,9 @@ and `src/i18n/spanish.ts`, and `npm run lint` fails when the Spanish one lacks a
 
 `http://127.0.0.1:5173/?demo` opens the page in demo mode, with two demo accounts on a fake Spotify held in memory
 that takes 600 ms to respond. It needs no account and sends nothing to Spotify. It keeps its job in its own IndexedDB
-database, `spotmig:demo`, which is emptied each time the demo opens. `?demo&problem=same-account` signs the same
+database, `spotmig:demo`, with what was copied to the destination account, so the demo also goes on after a reload.
+Its accounts are then connected again by themselves. Discarding the job empties the destination account. The large
+library has its own job, in `spotmig:demo:large`. `?demo&problem=same-account` signs the same
 account in on both sides, `problem=changing` changes the playlist "Focus" ("Everything" in the large library) every
 time it is read, and `problem=unavailable` makes Spotify refuse to read the podcasts.
 
@@ -71,6 +78,10 @@ A job runs in one tab only. A second tab of the demo says that it is open elsewh
 is closed. The screen stays on while the snapshot or the migration runs. `problem=no-locks` makes the demo behave
 like a browser that cannot keep a job in one tab, and warns to use only one. `problem=no-wake-lock` makes it behave
 like a browser that cannot keep the screen on.
+
+`problem=newer-job` shows what the page says about a job that a newer version saved, and `problem=no-storage` makes
+the demo behave like a browser that cannot keep data. A problem that strikes at one moment does not strike the same
+job again after a reload.
 
 `?demo&library=large` has another library, with one playlist of 5,000 entries and 3,000 liked songs, and responds in
 20 ms. An unknown problem or library is named on the page, and the demo does not start. The review shows the same

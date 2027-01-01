@@ -163,6 +163,8 @@ export const ENGLISH = {
   'jobState.quota': 'Paused: the quota of requests to Spotify is used up.',
   'jobState.connection':
     'Paused: there is no connection to Spotify, or Spotify is not working. Check your connection, or resume later.',
+  'jobState.storage':
+    'Paused: the browser cannot keep data. The disk may be full. Free some space, and then resume.',
   'jobState.forbidden':
     'Paused: Spotify refused {account}. It is probably missing from “User Management”, in your app on Spotify for Developers. Add it there, and then resume.',
   'jobState.signInNeeded': 'Paused: {account} has to sign in again.',
@@ -195,6 +197,17 @@ export const ENGLISH = {
   'retryWarning.explanation':
     'You can retry the failed items only before the next migration starts, and the review has no way back to this page. If you want to retry them, cancel and do it first. The report keeps the list of them.',
   'retryWarning.confirm': 'Go to the review',
+  'discard.button': 'Discard',
+  'discardWarning.heading': 'Discard this job?',
+  'discardWarning.explanation':
+    'This app will forget the job, with its snapshot and its progress. What was already copied stays in the destination account, so copying it again would make duplicates.',
+  'discardWarning.confirm': 'Discard the job',
+  'newerJob.heading': 'The app must be updated',
+  'newerJob.explanation':
+    'A newer version of Spotmig saved the job in this browser. This version cannot continue it, and leaves it as it is. Close every tab of Spotmig, and then open it again to update it.',
+  'storageFailure.heading': 'This browser cannot keep data',
+  'storageFailure.explanation':
+    'Spotmig keeps the job in the browser, so it cannot work without that. Check that this is not a private window, that the browser lets this page keep data, and that the disk is not full. Then reload the page.',
   'newJobWarning.heading': 'Forget this migration?',
   'newJobWarning.explanation':
     'This app will forget this migration and its snapshot. What was copied stays in the destination account, so copying it again would make duplicates.',

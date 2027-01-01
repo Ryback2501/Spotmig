@@ -1,4 +1,5 @@
 import { APP_NAME } from '../app-name.ts'
+import { StorageError } from '../engine/storage-error.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { signInFailure } from '../spotify/sign-in-failure.ts'
 import { failureScreen } from './failure-screen.ts'
@@ -47,7 +48,8 @@ export class Page {
 
   reportFailure(work: Promise<void>): void {
     work.catch((error: unknown) => {
-      this.replaceScreen(failureScreen(String(error), this.pageLanguage))
+      const kind = error instanceof StorageError ? 'storageFailure' : 'failure'
+      this.replaceScreen(failureScreen(kind, String(error), this.pageLanguage))
     })
   }
 

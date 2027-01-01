@@ -1,6 +1,7 @@
 import type { AdditionProgress } from './addition-progress.ts'
 import type { CategoryResult } from './category-result.ts'
 import type { JobStep } from './job-step.ts'
+import type { LatestRun } from './latest-run.ts'
 import type { PlaylistVerification } from './playlist-verification.ts'
 import type { SavingProgress } from './saving-progress.ts'
 import type { CategoryName } from './source-snapshot.ts'
@@ -31,4 +32,7 @@ export interface MigrationStorage {
   saveCategoryResult(category: CategoryName, result: CategoryResult): Promise<void>
   jobSteps(): Promise<readonly JobStep[]>
   saveJobSteps(steps: readonly JobStep[]): Promise<void>
+  latestRun(): Promise<LatestRun | null>
+  startRun(run: LatestRun, steps: readonly JobStep[]): Promise<void>
+  endRun(): Promise<void>
 }

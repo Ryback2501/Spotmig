@@ -8,8 +8,12 @@ import { PlanSummary } from './plan-summary.ts'
 import { playlistSuggestion } from './playlist-suggestion.ts'
 import { screenPanel } from './screen-panel.ts'
 import { SkippedList } from './skipped-list.ts'
+import { discardElements } from './warning-dialog.ts'
 
-type MigrationStart = (plan: MigrationPlan, likedOrder: LikedOrder) => void
+interface ReviewActions {
+  startMigration(plan: MigrationPlan, likedOrder: LikedOrder): void
+  discard(): void
+}
 
 export class ReviewScreen {
   readonly element: HTMLElement
@@ -20,7 +24,7 @@ export class ReviewScreen {
   private readonly planSummary: PlanSummary
   private readonly skippedList: SkippedList
 
-  constructor(jobLibrary: JobLibrary, pageLanguage: PageLanguage, startMigration: MigrationStart) {
+  constructor(jobLibrary: JobLibrary, pageLanguage: PageLanguage, reviewActions: ReviewActions) {
     this.jobLibrary = jobLibrary
     this.pageLanguage = pageLanguage
     const showPlan = (): void => {
@@ -29,9 +33,16 @@ export class ReviewScreen {
     this.selectionList = new SelectionList(jobLibrary, pageLanguage, showPlan)
     this.likedOrderOptions = new LikedOrderOptions(pageLanguage, showPlan)
     this.planSummary = new PlanSummary(pageLanguage, () => {
-      startMigration(this.plan(), this.likedOrderOptions.likedOrder())
+      reviewActions.startMigration(this.plan(), this.likedOrderOptions.likedOrder())
     })
     this.skippedList = new SkippedList(pageLanguage)
+    const actions = document.createElement('div')
+    actions.className = 'actions'
+    actions.append(
+      ...discardElements(pageLanguage, () => {
+        reviewActions.discard()
+      }),
+    )
     this.element = screenPanel('review.heading', pageLanguage)
     this.element.append(
       ...this.suggestions(),
@@ -39,6 +50,7 @@ export class ReviewScreen {
       this.likedOrderOptions.element,
       this.planSummary.element,
       this.skippedList.element,
+      actions,
     )
     pageLanguage.follow(() => {
       this.selectionList.showDetails()

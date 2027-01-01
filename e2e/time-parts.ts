@@ -4,9 +4,12 @@ export async function speedUpTime(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const originalSetTimeout = window.setTimeout.bind(window)
     let timeSpeed = 20
-    let shownTime = Date.now()
+    let shownTime = Number(sessionStorage.getItem('shown-time') ?? Date.now())
     let realTime = performance.now()
     Date.now = () => Math.floor(shownTime + (performance.now() - realTime) * timeSpeed)
+    addEventListener('pagehide', () => {
+      sessionStorage.setItem('shown-time', String(Date.now()))
+    })
     Object.assign(window, {
       setTimeout: (handler: () => void, milliseconds = 0) =>
         originalSetTimeout(handler, milliseconds / timeSpeed),

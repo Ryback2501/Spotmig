@@ -22,6 +22,8 @@ function stateKey({ state }: JobState, ownTextKeys: OwnTextKeys): TextKey {
       return 'jobState.quota'
     case 'paused-connection':
       return 'jobState.connection'
+    case 'paused-storage':
+      return 'jobState.storage'
     case 'paused-forbidden':
       return 'jobState.forbidden'
     case 'sign-in-needed':

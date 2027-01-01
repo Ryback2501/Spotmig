@@ -1,6 +1,7 @@
 import type { AdditionProgress } from '../engine/addition-progress.ts'
 import type { CategoryResult } from '../engine/category-result.ts'
 import type { JobStep } from '../engine/job-step.ts'
+import type { LatestRun } from '../engine/latest-run.ts'
 import type { MigrationStorage } from '../engine/migration-storage.ts'
 import type { PlaylistVerification } from '../engine/playlist-verification.ts'
 import type { SavingProgress } from '../engine/saving-progress.ts'
@@ -153,5 +154,25 @@ export class IndexedDbMigrationStorage implements MigrationStorage {
 
   saveJobSteps(steps: readonly JobStep[]): Promise<void> {
     return this.database.change((records) => records.save('job-steps', steps))
+  }
+
+  latestRun(): Promise<LatestRun | null> {
+    return this.database.read((records) => records.value('latest-run'))
+  }
+
+  startRun(run: LatestRun, steps: readonly JobStep[]): Promise<void> {
+    return this.database.change(async (records) => {
+      await records.save('latest-run', run)
+      await records.save('job-steps', steps)
+    })
+  }
+
+  endRun(): Promise<void> {
+    return this.database.change(async (records) => {
+      const latestRun = await records.value('latest-run')
+      if (latestRun !== null) {
+        await records.save('latest-run', { ...latestRun, hasEnded: true })
+      }
+    })
   }
 }

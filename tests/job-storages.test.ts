@@ -63,6 +63,13 @@ const STEP: JobStep = {
   figures: { migratedCount: 0, skippedCount: 0, failedCount: 0, totalCount: 1 },
   isProcessed: false,
 }
+const LATEST_RUN = {
+  kind: 'retry',
+  playlistIds: ['rock'],
+  categoryNames: ['albums'],
+  likedOrder: 'exact',
+  hasEnded: false,
+} as const
 
 describe.each([
   ['in memory', memoryStorages],
@@ -84,6 +91,18 @@ describe.each([
     expect(await migrationStorage.processedPlaylistIds()).toEqual([])
     expect(await migrationStorage.replacedCopyCount('rock')).toBe(0)
     expect(await migrationStorage.jobSteps()).toEqual([])
+    expect(await migrationStorage.latestRun()).toBeNull()
+  })
+
+  it('keeps how a run was started, with its steps, and that it has ended', async () => {
+    const { migrationStorage } = await openStorages()
+
+    await migrationStorage.startRun(LATEST_RUN, [STEP])
+
+    expect(await migrationStorage.latestRun()).toEqual(LATEST_RUN)
+    expect(await migrationStorage.jobSteps()).toEqual([STEP])
+    await migrationStorage.endRun()
+    expect(await migrationStorage.latestRun()).toEqual({ ...LATEST_RUN, hasEnded: true })
   })
 
   it('keeps the wait, the accounts and the pause of a job', async () => {

@@ -5,7 +5,7 @@ import type { DemoOptions } from '../src/fake/demo-spotify.ts'
 import { demoParts } from './demo-parts.ts'
 import { selectionOf } from './small-snapshot.ts'
 
-const EVERYTHING = selectionOf(['road-trip', 'short-list', 'focus'], CATEGORY_NAMES)
+export const EVERYTHING = selectionOf(['road-trip', 'short-list', 'focus'], CATEGORY_NAMES)
 export const FINAL_FIGURES = {
   migratedCount: 495,
   skippedCount: 3,
