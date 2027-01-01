@@ -20,7 +20,7 @@ function demoAlbum(number: number): FakeAlbum {
     uri: `spotify:album:demo${number}`,
     name: demoTitle(number),
     artists: [{ name: demoArtistName(number) }],
-    images: demoImages(`album-${number}`),
+    images: demoImages(number),
   }
 }
 
@@ -30,7 +30,7 @@ function demoArtist(number: number): FakeArtist {
     id: `demo-artist-${number}`,
     uri: `spotify:artist:demo${number}`,
     name: `The ${demoTitle(number)} Band`,
-    images: demoImages(`artist-${number}`),
+    images: demoImages(number),
   }
 }
 
@@ -41,7 +41,7 @@ function demoAudiobook(number: number): FakeAudiobook {
     name: `${demoTitle(number)}, a Novel`,
     authors: [{ name: 'Iris Calloway' }],
     narrators: [{ name: 'Tomas Reed' }],
-    images: demoImages(`audiobook-${number}`),
+    images: demoImages(number),
   }
 }
 
@@ -63,7 +63,7 @@ export function demoLibrary(): FakeLibrary {
         uri: `spotify:show:demo${number}`,
         name: `${demoTitle(number)} Radio Hour`,
         publisher: 'Demo Radio',
-        images: demoImages(`show-${number}`),
+        images: demoImages(number),
       },
     })),
     episodes: numbersTo(10).map((number) => ({
@@ -72,7 +72,7 @@ export function demoLibrary(): FakeLibrary {
         type: 'episode',
         uri: `spotify:episode:demo${number + 2}`,
         name: `Episode ${number + 1}: ${demoTitle(number)}`,
-        images: demoImages(`episode-${number}`),
+        images: demoImages(number),
       },
     })),
     audiobooks: numbersTo(4).map(demoAudiobook),
