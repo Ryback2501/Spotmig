@@ -22,7 +22,8 @@ export function coverUrl(images: unknown): string | null {
 }
 
 function nameIn(body: unknown): string | null {
-  return field(body, 'name') === null ? null : textField(body, 'name')
+  const name = field(body, 'name') === null ? '' : textField(body, 'name')
+  return name.trim() === '' ? null : name
 }
 
 export function namesIn(body: unknown, listName: string): readonly string[] {
