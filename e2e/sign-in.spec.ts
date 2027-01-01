@@ -352,5 +352,6 @@ test('the connect step works in Spanish, at 320 px and only with the keyboard', 
   }
   await page.keyboard.press('Enter')
   await expect(page.getByRole('textbox')).toHaveAccessibleDescription(/otro Client ID/)
+  await page.getByRole('textbox').fill('')
   expect(await overflowingElements(page)).toEqual([])
 })
