@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { JobPause } from '../src/engine/job-pause.ts'
 import { StoppedJob } from '../src/engine/stopped-job.ts'
-import { NetworkError } from '../src/spotify/http-client.ts'
+import { type HttpResponse, NetworkError } from '../src/spotify/http-client.ts'
 import type { AccountTokens } from '../src/spotify/token-storage.ts'
 import { connectedDemo } from './reviewed-demo.ts'
 
@@ -175,14 +175,33 @@ describe('StoppedJob after a sign-in that did not work', () => {
     })
   })
 
-  it('does not go on when Spotify cannot be asked who signed in', async () => {
-    const { accountConnections, demoSpotify, stoppedJob } = await stoppedDemo(DESTINATION_NEEDED)
+  it.each<[string, () => Promise<HttpResponse>]>([
+    ['a network error', () => Promise.reject(new NetworkError('offline'))],
+    ['a rate limit', () => Promise.resolve({ status: 429, body: {}, retryAfter: '3600' })],
+  ])('asks only once after %s, and leaves the comparison to the job', async (_name, answer) => {
+    const { accountConnections, demoSpotify, stoppedJob, tokenStorageByRole } =
+      await stoppedDemo(DESTINATION_NEEDED)
     await accountConnections.signInAgain('DESTINATION')
-    vi.spyOn(demoSpotify.httpClient, 'send').mockRejectedValue(new NetworkError('offline'))
+    const send = vi.spyOn(demoSpotify.httpClient, 'send').mockImplementation(answer)
 
     expect(await stoppedJob.checkAndStore('signed-in')).toEqual({
       pause: { state: 'paused' },
-      notices: [{ reason: 'no-connection' }],
+      notices: [],
+      goesOn: true,
+    })
+
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(await tokenStorageByRole.DESTINATION.tokens()).not.toBeNull()
+  })
+
+  it('says that the app of the user does not allow the account', async () => {
+    const { accountConnections, demoSpotify, stoppedJob } = await stoppedDemo(DESTINATION_NEEDED)
+    await accountConnections.signInAgain('DESTINATION')
+    vi.spyOn(demoSpotify.httpClient, 'send').mockResolvedValue({ status: 403, body: {} })
+
+    expect(await stoppedJob.checkAndStore('signed-in')).toEqual({
+      pause: DESTINATION_NEEDED,
+      notices: [{ reason: 'account-not-allowed' }],
       goesOn: false,
     })
   })

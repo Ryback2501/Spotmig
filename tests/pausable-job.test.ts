@@ -304,6 +304,15 @@ describe('PausableJob when a sign-in is missing', () => {
     expect(await jobStorage.pause()).toEqual({ state: 'paused' })
   })
 
+  it('signs out an account that Spotify refuses, and keeps the other sign-in', async () => {
+    const { job, tokenStorageByRole } = preparedJob()
+
+    await job.run(writeAnswered({ status: 401, body: {} }))
+
+    expect(await tokenStorageByRole.DESTINATION.tokens()).toBeNull()
+    expect(await tokenStorageByRole.SOURCE.tokens()).not.toBeNull()
+  })
+
   it('stores both accounts when the other one is missing too in the middle of the work', async () => {
     const { job, jobStorage, tokenStorageByRole } = preparedJob()
     const pause = { state: 'sign-in-needed', roles: ['SOURCE', 'DESTINATION'] }

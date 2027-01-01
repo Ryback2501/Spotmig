@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { MigrationUpdate } from '../src/engine/progress-update.ts'
 import { connectedDemo, FINAL_FIGURES, reviewedDemo } from './reviewed-demo.ts'
@@ -74,6 +74,23 @@ describe('a pause by the user', () => {
     })
 
     expect(await run()).toEqual({ status: 'paused', pause: { state: 'paused' } })
+  })
+
+  it('is kept when Spotify refuses a sign-in while the job checks its accounts', async () => {
+    const { demoSpotify, migrationRun, run, storedDemo, tokenStorageByRole } = await reviewedDemo()
+    await tokenStorageByRole.DESTINATION.saveTokens(demoSpotify.signIn('DESTINATION'))
+    vi.spyOn(demoSpotify.httpClient, 'send').mockImplementationOnce(() => {
+      migrationRun.pause()
+      return Promise.resolve({ status: 401, body: {} })
+    })
+    vi.spyOn(demoSpotify.formClient, 'post').mockResolvedValueOnce({
+      status: 400,
+      body: { error: 'invalid_grant' },
+    })
+
+    expect(await run()).toEqual({ status: 'paused', pause: { state: 'paused' } })
+
+    expect(await storedDemo.jobStorage.pause()).toEqual({ state: 'paused' })
   })
 
   it('does not stop a later run when it came too late for this one', async () => {
