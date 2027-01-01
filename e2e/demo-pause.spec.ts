@@ -120,6 +120,18 @@ test('a rate limit counts down from 30 seconds, and then the migration goes on b
   expect(seconds.length).toBeGreaterThan(5)
 })
 
+test('the bar of the step shows the playlist that waits, not the one before', async ({ page }) => {
+  await startMigration(page, './?demo&problem=rate-limit')
+  await waitForCountdown(page)
+
+  await expect(runningRow(page)).toContainText('Short list')
+  await expect(jobBar(page, 'Short list')).toHaveAttribute('aria-valuenow', '0')
+  await button(page, PAUSE_BUTTON).click()
+
+  await expect(migrationState(page)).toHaveText('Paused')
+  await expect(jobBar(page, 'Short list')).toHaveAttribute('aria-valuenow', '0')
+})
+
 test('a pause during the countdown stops it at once', async ({ page }) => {
   await startMigration(page, './?demo&problem=rate-limit')
   await waitForCountdown(page)
