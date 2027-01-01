@@ -78,6 +78,7 @@ export class MigrationScreen {
   private showFigures({ jobFigures }: MigrationUpdate): void {
     this.bars.hidden = false
     this.jobBar.show(this.pageLanguage.text('migration.whole'), jobFigures)
+    this.stepBar.element.hidden = this.shownStep === null
     if (this.shownStep !== null) {
       const { container, figures } = this.shownStep
       this.stepBar.show(stepName(container, this.pageLanguage), figures)
