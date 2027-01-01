@@ -32,6 +32,10 @@ export class AccountConnections {
     }
     return { status: 'connected', accountProfile }
   }
+
+  async signInAgain(role: Role): Promise<void> {
+    await this.tokenStorageByRole[role].saveTokens(await this.signIn(role))
+  }
 }
 
 function otherRole(role: Role): Role {
