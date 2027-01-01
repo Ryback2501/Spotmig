@@ -172,9 +172,21 @@ it needs no account. Its commands:
   request, either before Spotify applies it or before its response arrives, continues with a fresh engine, and
   compares DESTINATION with an uninterrupted run. It prints every run that differs. `--store indexeddb` works
   here too.
+- `resume-older-jobs` resumes the saved job of each version of the stored data with today's code, and compares
+  DESTINATION with an uninterrupted run. It prints one line for each version, with the first difference if
+  there is one.
+- `save-interrupted-job` writes the saved job of today's version again. The next part says when to use it.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
 - `refresh-race` asks twice at the same moment for an expired access token, and shows that only one refresh
   is sent.
+
+A new version of the app must finish a job that an older one started. `scripts/sim/saved-jobs` therefore keeps one
+file for each version of the stored data (`SCHEMA_VERSION`): the type of every stored record, and the records of a
+demo job that stopped halfway through "Road trip", with the writes its DESTINATION had received. When the type of a
+stored record changes, `npm run test:unit` fails and names the record. Before the first release,
+`save-interrupted-job` may then replace the file of version 1. After it, the files of earlier versions never change:
+the change needs a new `SCHEMA_VERSION`, code that upgrades the older records, and a new file from
+`save-interrupted-job`.
 
 `snapshot`, `plan` and `migrate` can also be told that a request fails. `<selector>` is the number of the
 request in the log, or `create:<n>`, `add:<n>` or `save:<n>` for the n-th playlist creation, add or library
