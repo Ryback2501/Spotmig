@@ -120,7 +120,7 @@ export class SelectionList {
       details: () =>
         owned.kind === 'to-copy'
           ? entryCounts(owned.entries, this.pageLanguage)
-          : [this.pageLanguage.text(`skipped.${owned.reason}`)],
+          : [this.pageLanguage.text(`reason.${owned.reason}`)],
     })
   }
 
