@@ -1,7 +1,6 @@
 import { type HttpResponse, NetworkError } from '../spotify/http-client.ts'
-import type { AnswerDeadline } from './answer-deadline.ts'
 
-const ANSWER_TIMEOUT_MILLISECONDS = 30_000
+export const ANSWER_TIMEOUT_MILLISECONDS = 30_000
 
 function jsonOrText(text: string): unknown {
   try {
@@ -12,6 +11,20 @@ function jsonOrText(text: string): unknown {
     }
     throw error
   }
+}
+
+function timeoutOr(cancellation: AbortSignal | undefined): AbortSignal {
+  const timeout = AbortSignal.timeout(ANSWER_TIMEOUT_MILLISECONDS)
+  if (cancellation === undefined) {
+    return timeout
+  }
+  const abortController = new AbortController()
+  for (const signal of [timeout, cancellation]) {
+    signal.addEventListener('abort', () => {
+      abortController.abort(signal.reason)
+    })
+  }
+  return abortController.signal
 }
 
 async function receiveResponse(url: string, request: RequestInit): Promise<HttpResponse> {
@@ -25,13 +38,10 @@ async function receiveResponse(url: string, request: RequestInit): Promise<HttpR
 export async function sendRequest(
   url: string,
   request: RequestInit,
-  answerDeadline: AnswerDeadline,
+  cancellation?: AbortSignal,
 ): Promise<HttpResponse> {
-  const timeout = AbortSignal.timeout(ANSWER_TIMEOUT_MILLISECONDS)
   try {
-    return await answerDeadline.answerOf((cancellation) =>
-      receiveResponse(url, { ...request, signal: AbortSignal.any([timeout, cancellation]) }),
-    )
+    return await receiveResponse(url, { ...request, signal: timeoutOr(cancellation) })
   } catch (error) {
     if (error instanceof TypeError || error instanceof DOMException) {
       throw new NetworkError(`no answer from ${new URL(url).host}: ${error.message}`, {

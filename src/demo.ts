@@ -1,3 +1,4 @@
+import type { SpotifyAccess } from './browser-job.ts'
 import { AnswerDeadline } from './browser/answer-deadline.ts'
 import { PageVisibility } from './browser/page-visibility.ts'
 import { ScreenWakeLock } from './browser/screen-wake-lock.ts'
@@ -20,6 +21,7 @@ import { MemoryTokenStorage } from './storage/memory-token-storage.ts'
 import type { Page } from './ui/page.ts'
 import { newerJobScreen } from './ui/text-screens.ts'
 
+const DEMO_ANSWER_MILLISECONDS = 5000
 const NO_INDEXED_DB: IndexedDbEnvironment = {
   indexedDB: {
     open: () => {
@@ -33,12 +35,28 @@ function demoDatabaseName({ libraryName }: DemoOptions): string {
   return libraryName === null ? DEMO_DATABASE_NAME : `${DEMO_DATABASE_NAME}:${libraryName}`
 }
 
+function demoAccess(
+  demoSpotify: DemoSpotify,
+  pageVisibility: PageVisibility,
+): Omit<SpotifyAccess, 'tokenStorageByRole'> {
+  const { formClient, httpClient, requestGapMilliseconds } = demoSpotify
+  const answerDeadline = new AnswerDeadline(pageVisibility, DEMO_ANSWER_MILLISECONDS)
+  return {
+    httpClient: {
+      send: (request) => answerDeadline.answerFrom(request.url, () => httpClient.send(request)),
+    },
+    formClient,
+    clientId: DEMO_CLIENT_ID,
+    requestGapMilliseconds,
+    signIn: (role) => Promise.resolve(demoSpotify.signIn(role)),
+  }
+}
+
 async function demoSettings(
   jobDatabase: JobDatabase,
   options: DemoOptions,
 ): Promise<JobFlowSettings> {
   const pageVisibility = new PageVisibility(document)
-  const answerDeadline = new AnswerDeadline(pageVisibility)
   const hasWakeLock = options.problem !== 'no-wake-lock' && 'wakeLock' in navigator
   const hasJob = await isJobStored(new IndexedDbJobStorage(jobDatabase))
   const demoStorage = new IndexedDbDemoStorage(jobDatabase)
@@ -52,17 +70,11 @@ async function demoSettings(
   return {
     jobDatabase,
     spotifyAccess: {
-      httpClient: {
-        send: (request) => answerDeadline.answerOf(() => demoSpotify.httpClient.send(request)),
-      },
-      formClient: demoSpotify.formClient,
-      clientId: DEMO_CLIENT_ID,
-      requestGapMilliseconds: demoSpotify.requestGapMilliseconds,
+      ...demoAccess(demoSpotify, pageVisibility),
       tokenStorageByRole: {
         SOURCE: new MemoryTokenStorage('SOURCE', firstTokens('SOURCE')),
         DESTINATION: new MemoryTokenStorage('DESTINATION', firstTokens('DESTINATION')),
       },
-      signIn: (role) => Promise.resolve(demoSpotify.signIn(role)),
     },
     screenWakeLock: new ScreenWakeLock(hasWakeLock ? navigator.wakeLock : null, pageVisibility),
     changeClientId: null,

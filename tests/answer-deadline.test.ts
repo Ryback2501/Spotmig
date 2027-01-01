@@ -7,12 +7,12 @@ import { HideablePage } from './hideable-page.ts'
 
 function pendingRequest() {
   const page = new HideablePage()
-  const answerDeadline = new AnswerDeadline(new PageVisibility(page))
+  const answerDeadline = new AnswerDeadline(new PageVisibility(page), 30_000)
   const outcomes: unknown[] = []
   const cancellations: AbortSignal[] = []
   let answer: (text: string) => void = () => undefined
   const settled = answerDeadline
-    .answerOf((cancellation) => {
+    .answerFrom('https://api.spotify.com/v1/me', (cancellation) => {
       cancellations.push(cancellation)
       return new Promise<string>((resolve) => {
         answer = resolve

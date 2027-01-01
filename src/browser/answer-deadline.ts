@@ -1,19 +1,23 @@
 import { NetworkError } from '../spotify/http-client.ts'
 import type { PageVisibility } from './page-visibility.ts'
 
-const MILLISECONDS_AFTER_SHOWN = 3000
-const MILLISECONDS_AFTER_SENT = 10_000
+const SHORTEST_DELAY_MILLISECONDS = 3000
 
 export class AnswerDeadline {
   private readonly pageVisibility: PageVisibility
+  private readonly answerMilliseconds: number
 
-  constructor(pageVisibility: PageVisibility) {
+  constructor(pageVisibility: PageVisibility, answerMilliseconds: number) {
     this.pageVisibility = pageVisibility
+    this.answerMilliseconds = answerMilliseconds
   }
 
-  async answerOf<Answer>(send: (cancellation: AbortSignal) => Promise<Answer>): Promise<Answer> {
+  async answerFrom<Answer>(
+    url: string,
+    send: (cancellation: AbortSignal) => Promise<Answer>,
+  ): Promise<Answer> {
     const abortController = new AbortController()
-    const earliestDeadline = Date.now() + MILLISECONDS_AFTER_SENT
+    const deadline = Date.now() + this.answerMilliseconds
     let timer: ReturnType<typeof setTimeout> | undefined
     const stopFollowing = this.pageVisibility.follow({
       pageHidden: () => {
@@ -21,15 +25,17 @@ export class AnswerDeadline {
       },
       pageShown: () => {
         clearTimeout(timer)
-        const delay = Math.max(MILLISECONDS_AFTER_SHOWN, earliestDeadline - Date.now())
-        timer = setTimeout(() => {
-          abortController.abort()
-        }, delay)
+        timer = setTimeout(
+          () => {
+            abortController.abort()
+          },
+          Math.max(SHORTEST_DELAY_MILLISECONDS, deadline - Date.now()),
+        )
       },
     })
     try {
       const { signal } = abortController
-      return await Promise.race([send(signal), failureAfter(signal)])
+      return await Promise.race([send(signal), failureAfter(signal, url)])
     } finally {
       clearTimeout(timer)
       stopFollowing()
@@ -37,10 +43,11 @@ export class AnswerDeadline {
   }
 }
 
-function failureAfter(cancellation: AbortSignal): Promise<never> {
+function failureAfter(cancellation: AbortSignal, url: string): Promise<never> {
   return new Promise((_resolve, reject) => {
     cancellation.addEventListener('abort', () => {
-      reject(new NetworkError('no answer came after the page was shown again'))
+      const { host } = new URL(url)
+      reject(new NetworkError(`no answer from ${host} after the page was shown again`))
     })
   })
 }

@@ -18,7 +18,7 @@ interface ReceivedRequest {
   readonly body: string
 }
 
-const answerDeadline = new AnswerDeadline(new PageVisibility(new HideablePage()))
+const answerDeadline = new AnswerDeadline(new PageVisibility(new HideablePage()), 30_000)
 const servers: Server[] = []
 
 async function serverAddress(listener: RequestListener): Promise<string> {
@@ -183,7 +183,9 @@ describe('FetchHttpClient', () => {
 describe('FetchHttpClient when the page is shown again', () => {
   it('closes the connection of a request that has no answer, and has a network error', async () => {
     const page = new HideablePage()
-    const fetchHttpClient = new FetchHttpClient(new AnswerDeadline(new PageVisibility(page)))
+    const fetchHttpClient = new FetchHttpClient(
+      new AnswerDeadline(new PageVisibility(page), 30_000),
+    )
     const connectionClosed = vi.fn()
     let noteArrival: () => void = () => undefined
     const arrival = new Promise<void>((resolve) => {
@@ -215,7 +217,7 @@ describe('FetchFormClient', () => {
   it('sends the form without an access token', async () => {
     const { address, requests } = await recordingServer('{"access_token":"access-1"}')
 
-    const response = await new FetchFormClient(answerDeadline).post({
+    const response = await new FetchFormClient().post({
       url: `${address}/api/token`,
       form: { grant_type: 'refresh_token', refresh_token: 'a+b&c' },
     })
