@@ -1,6 +1,5 @@
 import { startApp } from './app.ts'
 import { NetworkStatus } from './browser/network-status.ts'
-import { registerServiceWorker } from './browser/service-worker-registration.ts'
 import { startDemo } from './demo.ts'
 import { demoAddress } from './demo-address.ts'
 import { preferredLanguage } from './i18n/language.ts'
@@ -10,7 +9,9 @@ import { Page } from './ui/page.ts'
 import { unknownNameScreen } from './ui/text-screens.ts'
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  void registerServiceWorker(navigator.serviceWorker)
+  navigator.serviceWorker.register('./service-worker.js').catch((error: unknown) => {
+    console.warn('The app will not open without a connection:', error)
+  })
 }
 const languageStorage = new LanguageStorage(() => localStorage)
 const firstLanguage = languageStorage.language() ?? preferredLanguage(navigator.languages)
