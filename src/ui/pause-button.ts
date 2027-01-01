@@ -18,8 +18,15 @@ export class PauseButton {
     this.pageLanguage = pageLanguage
     this.jobActions = jobActions
     this.element.type = 'button'
-    this.element.addEventListener('click', () => {
-      this.act()
+    this.element.addEventListener('click', ({ detail: clickCount }) => {
+      if (clickCount <= 1) {
+        this.act()
+      }
+    })
+    this.element.addEventListener('keydown', (event) => {
+      if (event.repeat) {
+        event.preventDefault()
+      }
     })
   }
 
