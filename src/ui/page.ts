@@ -25,7 +25,8 @@ export class Page {
     })
   }
 
-  showDemoLabel(): void {
+  markAsDemo(): void {
+    this.stepList.removeSetup()
     const demoLabel = localizedElement('p', 'demo.label', this.pageLanguage)
     demoLabel.className = 'demo-label'
     this.appName.append(demoLabel)

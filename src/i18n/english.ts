@@ -15,6 +15,30 @@ export const ENGLISH = {
     'Your own playlists keep their exact order. The playlists you follow, Liked Songs, albums, artists, podcasts, episodes and audiobooks are copied too.',
   'introduction.safety':
     'Everything happens in this browser, with no server in between. The account you copy from is never changed.',
+  'instructions.heading': 'Create your own Spotify app',
+  'instructions.purpose':
+    'Spotify lets this page work only through an app of your own. Its owner needs Spotify Premium. Spotmig is not an official Spotify app.',
+  'instructions.create':
+    'Open Spotify’s developer dashboard and create an app. Any name and description will do.',
+  'instructions.dashboard': 'Open the dashboard',
+  'instructions.redirectUri': 'Add this address to the app as a Redirect URI, exactly as it is:',
+  'instructions.webApi': 'If it asks which APIs you will use, choose Web API.',
+  'instructions.accounts':
+    'Under User Management, add both accounts, each with its name and email. The one that owns the app is always allowed, so you can leave it out.',
+  'instructions.clientId':
+    'Copy the app’s Client ID and paste it below. Spotmig never asks for the Client Secret: do not share it.',
+  'copy.redirectUri': 'Copy the Redirect URI',
+  'copy.copied': 'Copied',
+  'copy.failed': 'It could not be copied. Select the address and copy it by hand.',
+  'clientId.label': 'Client ID of your Spotify app',
+  'clientId.continue': 'Continue',
+  'clientId.empty': 'Enter the Client ID of your Spotify app.',
+  'clientId.invalid':
+    'This is not a Client ID. It has exactly 32 characters: digits from 0 to 9 and small letters from a to f.',
+  'clientId.change': 'Change the Client ID',
+  'localhost.heading': 'Open this page at another address',
+  'localhost.explanation':
+    'Spotify does not accept “localhost” as the address of an app. The same page is here:',
   'failure.heading': 'Something went wrong',
   'failure.explanation': 'The page has stopped. Reload it to start again.',
   'failure.detail': 'Detail: {message}',
@@ -31,6 +55,8 @@ export const ENGLISH = {
   'unlockedTabs.warning':
     'Use only one tab: this browser cannot stop two tabs from changing the same migration.',
   'connect.heading': 'Connect your two accounts',
+  'connect.signInMissing':
+    'The Client ID has the right form. Signing in to your accounts is not ready yet.',
   'connect.source.heading': 'Source account',
   'connect.source.purpose': 'Your library is copied from here. It is only read, never changed.',
   'connect.source.button': 'Connect the source account',

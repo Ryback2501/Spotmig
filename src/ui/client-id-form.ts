@@ -1,0 +1,69 @@
+import type { PageLanguage } from '../i18n/page-language.ts'
+import { clientIdEntry } from '../spotify/client-id.ts'
+import { localizedElement } from './localized-element.ts'
+
+const FIELD_ID = 'client-id'
+const REFUSAL_ID = 'client-id-refusal'
+
+export class ClientIdForm {
+  readonly element = document.createElement('form')
+  private readonly pageLanguage: PageLanguage
+  private readonly acceptClientId: (clientId: string) => void
+  private readonly field = document.createElement('input')
+  private readonly refusalLine = document.createElement('p')
+  private refusal: 'empty' | 'invalid' | null = null
+
+  constructor(
+    pageLanguage: PageLanguage,
+    firstClientId: string,
+    acceptClientId: (clientId: string) => void,
+  ) {
+    this.pageLanguage = pageLanguage
+    this.acceptClientId = acceptClientId
+    this.prepareField(firstClientId)
+    this.refusalLine.id = REFUSAL_ID
+    this.refusalLine.className = 'is-error'
+    this.refusalLine.role = 'alert'
+    const label = localizedElement('label', 'clientId.label', pageLanguage)
+    label.htmlFor = FIELD_ID
+    const continueButton = localizedElement('button', 'clientId.continue', pageLanguage)
+    continueButton.className = 'main-button'
+    this.element.className = 'client-id-form'
+    this.element.append(label, this.field, this.refusalLine, continueButton)
+    this.element.addEventListener('submit', (event) => {
+      event.preventDefault()
+      this.submit()
+    })
+    pageLanguage.follow(() => {
+      this.showRefusal(this.refusal)
+    })
+  }
+
+  private prepareField(firstClientId: string): void {
+    this.field.id = FIELD_ID
+    this.field.value = firstClientId
+    this.field.autocomplete = 'off'
+    this.field.autocapitalize = 'none'
+    this.field.spellcheck = false
+    this.field.setAttribute('aria-describedby', REFUSAL_ID)
+  }
+
+  private submit(): void {
+    const entry = clientIdEntry(this.field.value)
+    if (entry.status === 'valid') {
+      this.showRefusal(null)
+      this.field.value = entry.clientId
+      this.acceptClientId(entry.clientId)
+    } else {
+      this.showRefusal(entry.status)
+      this.field.focus()
+    }
+  }
+
+  private showRefusal(refusal: typeof this.refusal): void {
+    this.refusal = refusal
+    this.field.ariaInvalid = refusal === null ? null : 'true'
+    this.refusalLine.textContent =
+      refusal === null ? '' : this.pageLanguage.text(`clientId.${refusal}`)
+  }
+}
