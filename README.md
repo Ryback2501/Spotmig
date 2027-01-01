@@ -53,6 +53,11 @@ In the review, each playlist and category opens to show its entries. A list with
 100 of them in the page, and all its rows have the same height, so a long title is cut short with "…". The demo's
 covers are drawings inside their own addresses, so showing them asks no server.
 
+A job runs in one tab only. A second tab of the demo says that it is open elsewhere, and can be used once the first
+is closed. The screen stays on while the snapshot or the migration runs. `problem=no-locks` makes the demo behave
+like a browser that cannot keep a job in one tab, and warns to use only one. `problem=no-wake-lock` makes it behave
+like a browser that cannot keep the screen on.
+
 `?demo&library=large` has another library, with one playlist of 5,000 entries and 3,000 liked songs, and responds in
 20 ms. An unknown problem or library is named on the page, and the demo does not start. The review shows the same
 figures as `npm run sim -- plan` for the same choices, and the migration the same as

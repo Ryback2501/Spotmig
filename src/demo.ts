@@ -1,3 +1,5 @@
+import { JobLock } from './browser/job-lock.ts'
+import { ScreenWakeLock } from './browser/screen-wake-lock.ts'
 import { DemoEngine } from './demo-engine.ts'
 import type { FinalReport } from './engine/final-report.ts'
 import { hasUnprocessedItems } from './engine/job-library.ts'
@@ -15,10 +17,12 @@ import type { Page } from './ui/page.ts'
 import { ResultScreen } from './ui/result-screen.ts'
 import { ReviewScreen } from './ui/review-screen.ts'
 import { SnapshotScreen } from './ui/snapshot-screen.ts'
+import { busyTabScreen, freeTabScreen } from './ui/tab-screens.ts'
 
 interface DemoSettings {
   readonly jobDatabase: JobDatabase
   readonly options: DemoOptions
+  readonly screenWakeLock: ScreenWakeLock
 }
 
 interface ChosenMigration {
@@ -38,12 +42,18 @@ class Demo {
   private readonly page: Page
   private readonly pageLanguage: PageLanguage
   private readonly demoEngine: DemoEngine
+  private readonly screenWakeLock: ScreenWakeLock
   private readonly connectScreen: ConnectScreen
   private snapshotScreen: SnapshotScreen
 
-  constructor(page: Page, pageLanguage: PageLanguage, { jobDatabase, options }: DemoSettings) {
+  constructor(
+    page: Page,
+    pageLanguage: PageLanguage,
+    { jobDatabase, options, screenWakeLock }: DemoSettings,
+  ) {
     this.page = page
     this.pageLanguage = pageLanguage
+    this.screenWakeLock = screenWakeLock
     this.snapshotScreen = this.newSnapshotScreen()
     this.demoEngine = new DemoEngine(jobDatabase, options, (update) => {
       this.snapshotScreen.showUpdate(update)
@@ -85,7 +95,8 @@ class Demo {
   }
 
   private async runSnapshot(): Promise<void> {
-    checkOutcome('snapshot', await this.demoEngine.snapshotJob.run())
+    const pendingOutcome = this.demoEngine.snapshotJob.run()
+    checkOutcome('snapshot', await this.screenWakeLock.keepDuring(pendingOutcome))
   }
 
   private async openReview(): Promise<void> {
@@ -127,14 +138,14 @@ class Demo {
     }
     const resume = async (): Promise<void> => {
       this.demoEngine.endProblem()
-      await showEnd(await migrationRun.resume(job, likedOrder))
+      await showEnd(await this.screenWakeLock.keepDuring(migrationRun.resume(job, likedOrder)))
     }
     const pause = (): void => {
       migrationRun.pause()
     }
     const migrationScreen = new MigrationScreen(this.pageLanguage, this.jobActions(pause, resume))
     this.page.show('migrate', migrationScreen.element)
-    await showEnd(await start(migrationRun))
+    await showEnd(await this.screenWakeLock.keepDuring(start(migrationRun)))
   }
 
   private async showResult(report: FinalReport, chosenMigration: ChosenMigration): Promise<void> {
@@ -174,12 +185,39 @@ class Demo {
   }
 }
 
+async function openDemo(
+  page: Page,
+  pageLanguage: PageLanguage,
+  options: DemoOptions,
+): Promise<void> {
+  const hasWakeLock = options.problem !== 'no-wake-lock' && 'wakeLock' in navigator
+  const screenWakeLock = new ScreenWakeLock(hasWakeLock ? navigator.wakeLock : null)
+  const jobDatabase = await JobDatabase.open(window, DEMO_DATABASE_NAME)
+  await jobDatabase.discardJob()
+  new Demo(page, pageLanguage, { jobDatabase, options, screenWakeLock }).start()
+}
+
 export async function startDemo(
   page: Page,
   pageLanguage: PageLanguage,
   options: DemoOptions,
 ): Promise<void> {
-  const jobDatabase = await JobDatabase.open(window, DEMO_DATABASE_NAME)
-  await jobDatabase.discardJob()
-  new Demo(page, pageLanguage, { jobDatabase, options }).start()
+  const hasLocks = options.problem !== 'no-locks' && 'locks' in navigator
+  if (!hasLocks) {
+    page.showUnlockedTabsWarning()
+  }
+  const useJob = (): void => {
+    openDemo(page, pageLanguage, options).catch((error: unknown) => {
+      page.showFailure(error)
+    })
+  }
+  await new JobLock(hasLocks ? navigator.locks : null, DEMO_DATABASE_NAME).take({
+    useJob,
+    showBusy: () => {
+      page.show('connect', busyTabScreen(pageLanguage))
+    },
+    offerJob: () => {
+      page.show('connect', freeTabScreen(pageLanguage, useJob))
+    },
+  })
 }
