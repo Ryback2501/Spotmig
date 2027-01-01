@@ -9,7 +9,7 @@ import { screenPanel } from './screen-panel.ts'
 interface ConnectActions {
   startSnapshot(): void
   changeClientId: (() => void) | null
-  reportFailure(work: Promise<void>): void
+  reportSignInFailure(work: Promise<void>): void
 }
 
 export class ConnectScreen {
@@ -22,12 +22,12 @@ export class ConnectScreen {
   constructor(
     pageLanguage: PageLanguage,
     accountConnections: AccountConnections,
-    { startSnapshot, changeClientId, reportFailure }: ConnectActions,
+    { startSnapshot, changeClientId, reportSignInFailure }: ConnectActions,
   ) {
     this.accountConnections = accountConnections
     const accountCard = (role: Role): AccountCard =>
       new AccountCard(role, pageLanguage, () => {
-        reportFailure(this.connect(role))
+        reportSignInFailure(this.connect(role))
       })
     this.cardByRole = { SOURCE: accountCard('SOURCE'), DESTINATION: accountCard('DESTINATION') }
     this.startButton = mainButton('snapshot.start', pageLanguage, startSnapshot)
@@ -39,7 +39,10 @@ export class ConnectScreen {
     actions.append(this.startButton)
     this.element = screenPanel('connect.heading', pageLanguage)
     if (changeClientId !== null) {
-      this.element.append(localizedElement('p', 'connect.accountChoice', pageLanguage))
+      this.element.append(
+        localizedElement('p', 'connect.accountChoice', pageLanguage),
+        localizedElement('p', 'connect.invalidClient', pageLanguage),
+      )
       this.changeClientIdButton = textButton('clientId.change', pageLanguage, changeClientId)
       actions.append(this.changeClientIdButton)
     }

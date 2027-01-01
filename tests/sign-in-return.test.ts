@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest'
 
-import { addressWithoutSignIn, signInReturn } from '../src/spotify/sign-in-return.ts'
+import {
+  addressWithoutSignIn,
+  refusedSignInError,
+  signInReturn,
+} from '../src/spotify/sign-in-return.ts'
 
 const PAGE = 'http://127.0.0.1:5173/'
 
@@ -10,6 +14,14 @@ it.each([
   ['?error=access_denied&state=SOURCE.1', { status: 'refused', error: 'access_denied' }],
 ])('reads how Spotify came back in %s', (query, expectedReturn) => {
   expect(signInReturn(`${PAGE}${query}`)).toEqual(expectedReturn)
+})
+
+it.each([
+  ['access_denied', 'permission-refused'],
+  ['server_error', 'spotify-problem'],
+  ['<b>anything</b>', 'spotify-problem'],
+])('explains a return with the error %s', (error, expectedFailure) => {
+  expect(refusedSignInError(error).failure).toBe(expectedFailure)
 })
 
 it.each(['', '?x=1', '?state=SOURCE.1', '#code=abc'])(

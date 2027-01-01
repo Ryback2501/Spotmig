@@ -71,6 +71,24 @@ export const SPANISH: Dictionary = {
   'connect.connecting': 'Conectando…',
   'connect.connected': 'Conectada: {name} ({id})',
   'connect.sameAccount': 'Las dos son la misma cuenta: {name} ({id}). Conecta otra distinta.',
+  'connect.invalidClient':
+    'Si la página de Spotify dice INVALID_CLIENT, vuelve y comprueba dos cosas: que el Client ID es correcto y que tu app de Spotify tiene la Redirect URI del paso de preparación, tal cual.',
+  'signInFailure.heading': 'El inicio de sesión no ha funcionado',
+  'signInFailure.permission-refused':
+    'No has dado permiso en la página de Spotify. Sin él, Spotmig no puede usar esta cuenta.',
+  'signInFailure.code-refused':
+    'Spotify ya no acepta este inicio de sesión. Ha tardado demasiado o ya se había usado.',
+  'signInFailure.not-started-here':
+    'Este inicio de sesión no se empezó en esta pestaña. Puede pasar si usas la app instalada y también el navegador. Vuelve a donde empezaste o inténtalo de nuevo aquí.',
+  'signInFailure.account-not-allowed':
+    'Spotify no deja que tu app use esta cuenta. Lo más probable es que falte en ella: abre tu app en el panel para desarrolladores de Spotify, entra en User Management y añade la cuenta con su nombre y su correo.',
+  'signInFailure.no-connection':
+    'No hay conexión con Spotify. Comprueba que tienes internet y que nada la bloquea.',
+  'signInFailure.quota-exhausted':
+    'Tu app de Spotify ha agotado su cuota de peticiones. Spotify no dice cuándo habrá más, así que inténtalo más tarde.',
+  'signInFailure.spotify-problem':
+    'El inicio de sesión ha fallado por un problema de Spotify. Espera un momento antes de intentarlo de nuevo.',
+  'signInFailure.tryAgain': 'Intentarlo de nuevo',
   'snapshot.heading': 'Lectura de tu biblioteca',
   'snapshot.start': 'Leer la biblioteca',
   'snapshot.reading': 'Leyendo tu biblioteca. No se modifica nada en la cuenta de origen.',

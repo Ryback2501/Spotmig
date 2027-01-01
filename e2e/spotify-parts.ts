@@ -65,6 +65,7 @@ class SpotifyServer {
   readonly forms: URLSearchParams[] = []
   readonly apiRequests: SentRequest[] = []
   private passedMilliseconds = 0
+  private refusal: HttpResponse | null = null
   private apiAnswer = Promise.resolve()
   private readonly codes = new Map<string, GivenCode>()
   private readonly accounts = [demoAccount(), demoDestination(), demoOtherAccount()]
@@ -99,6 +100,14 @@ class SpotifyServer {
       letGo = resolve
     })
     return letGo
+  }
+
+  refuseRequests(status: number, body: unknown = null): void {
+    this.refusal = { status, body }
+  }
+
+  acceptRequests(): void {
+    this.refusal = null
   }
 
   accessTokens(role: Role): readonly string[] {
@@ -168,6 +177,10 @@ class SpotifyServer {
     this.apiRequests.push({ method, accessToken })
     const body: unknown = request.postDataJSON()
     await this.apiAnswer
+    if (this.refusal !== null) {
+      await respond(route, this.refusal)
+      return
+    }
     await respond(
       route,
       await this.httpClient.send({ method, url: request.url(), accessToken, body }),

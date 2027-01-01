@@ -70,6 +70,24 @@ export const ENGLISH = {
   'connect.connecting': 'Connecting…',
   'connect.connected': 'Connected: {name} ({id})',
   'connect.sameAccount': 'Both are the same account: {name} ({id}). Connect a different one.',
+  'connect.invalidClient':
+    'If Spotify’s page says INVALID_CLIENT, come back and check two things: that the Client ID is right, and that your Spotify app has the Redirect URI of the setup step, exactly as it is.',
+  'signInFailure.heading': 'The sign-in did not work',
+  'signInFailure.permission-refused':
+    'You did not give permission on Spotify’s page. Without it, Spotmig cannot use this account.',
+  'signInFailure.code-refused':
+    'Spotify no longer accepts this sign-in. It took too long, or it was already used.',
+  'signInFailure.not-started-here':
+    'This sign-in was not started in this tab. That can happen when you use both the installed app and the browser. Go back to the one where you started, or try again here.',
+  'signInFailure.account-not-allowed':
+    'Spotify does not let your app use this account. The account is probably missing from it: open your app in Spotify’s developer dashboard, go to User Management, and add the account with its name and email.',
+  'signInFailure.no-connection':
+    'There is no connection with Spotify. Check that you are online and that nothing blocks it.',
+  'signInFailure.quota-exhausted':
+    'Your Spotify app has used up its quota of requests. Spotify does not say when there will be more, so try again later.',
+  'signInFailure.spotify-problem':
+    'The sign-in failed because of a problem at Spotify. Wait a moment before you try again.',
+  'signInFailure.tryAgain': 'Try again',
   'snapshot.heading': 'Snapshot of your library',
   'snapshot.start': 'Take the snapshot',
   'snapshot.reading': 'Reading your library. Nothing is changed in the source account.',
