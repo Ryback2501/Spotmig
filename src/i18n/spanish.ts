@@ -170,6 +170,8 @@ export const SPANISH: Dictionary = {
   'jobState.forbidden':
     'En pausa: Spotify ha rechazado {account}. Es probable que falte en «User Management», en tu app de Spotify for Developers. Añádela allí y después reanuda.',
   'jobState.signInNeeded': 'En pausa: {account} tiene que volver a iniciar sesión.',
+  'jobState.signInsNeeded':
+    'En pausa: {account} y {otherAccount} tienen que volver a iniciar sesión.',
   'jobState.error':
     'En pausa: Spotify ha respondido con el error {status}. Puedes intentar reanudar.',
   'account.source': 'la cuenta de origen',
@@ -182,7 +184,7 @@ export const SPANISH: Dictionary = {
   'resume.from': 'Puedes reanudar a partir del {time}.',
   'resume.now': 'Ya puedes reanudar.',
   'resume.unknown': 'Spotify no dice hasta cuándo. Puedes intentar reanudar.',
-  'signIn.button': 'Iniciar sesión',
+  'signIn.button': 'Iniciar sesión en {account}',
   'signIn.signingIn': 'Iniciando sesión…',
   'jobStep.processed': 'Hecho',
   'jobStep.running': 'En marcha',

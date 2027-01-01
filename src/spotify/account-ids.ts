@@ -31,6 +31,10 @@ export class AccountIdsReader {
     this.tokenStorage = tokenStorage
   }
 
+  async isSignedIn(): Promise<boolean> {
+    return (await this.tokenStorage.tokens()) !== null
+  }
+
   async accountIds(): Promise<AccountIds> {
     const tokens = await this.tokenStorage.tokens()
     return tokens?.accountIds ?? (await this.accountProfile()).accountIds

@@ -71,7 +71,8 @@ export class BrowserJob {
     const { clock, jobStorage, tokenStorageByRole } = this.jobEngineDependencies
     const pause = await storedPause(jobStorage, clock.now())
     const hasSignedInAgain =
-      pause.state === 'sign-in-needed' && (await tokenStorageByRole[pause.role].tokens()) !== null
+      pause.state === 'sign-in-needed' &&
+      (await tokenStorageByRole[pause.roles[0] ?? 'SOURCE'].tokens()) !== null
     return hasSignedInAgain ? { state: 'paused' } : pause
   }
 

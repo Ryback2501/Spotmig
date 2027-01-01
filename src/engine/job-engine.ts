@@ -22,6 +22,7 @@ import { DestinationWrites } from './destination-writes.ts'
 import { JobAccounts } from './job-accounts.ts'
 import type { JobStorage } from './job-storage.ts'
 import type { MigrationEngine } from './migration-parts.ts'
+import { jobPause } from './job-pause.ts'
 import { type JobOutcome, type JobWork, PausableJob } from './pausable-job.ts'
 import { type JobProgress, rateLimitListener, ReportedJob } from './reported-job.ts'
 
@@ -77,9 +78,22 @@ export class JobEngine implements MigrationEngine {
 
   async run(work: JobWork): Promise<JobOutcome> {
     try {
-      return await this.reportedJob.run(work)
+      return await this.reportedJob.run(async (accountIdsByRole) => {
+        try {
+          await work(accountIdsByRole)
+        } catch (error) {
+          this.keepUserPause(error)
+          throw error
+        }
+      })
     } finally {
       this.userPause.withdraw()
+    }
+  }
+
+  private keepUserPause(error: unknown): void {
+    if (jobPause(error, this.clock.now())?.state === 'sign-in-needed') {
+      this.userPause.stopIfRequested()
     }
   }
 }

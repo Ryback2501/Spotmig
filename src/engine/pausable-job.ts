@@ -1,6 +1,6 @@
 import type { Clock } from '../spotify/clock.ts'
 import type { AccountIdsByRole, AccountRefusal, JobAccounts } from './job-accounts.ts'
-import { type JobPause, jobPause } from './job-pause.ts'
+import { allRoles, type JobPause, jobPause } from './job-pause.ts'
 import { resumeTime } from './job-state.ts'
 import type { JobStorage } from './job-storage.ts'
 
@@ -33,10 +33,7 @@ export class PausableJob {
   }
 
   private async savePauseFor(error: unknown): Promise<JobOutcome> {
-    const pause = jobPause(error, this.clock.now())
-    if (pause === null) {
-      throw error
-    }
+    const pause = await this.pauseFor(error)
     if (pause.state !== 'paused-storage') {
       try {
         await this.jobStorage.savePause(pause)
@@ -45,6 +42,16 @@ export class PausableJob {
       }
     }
     return { status: 'paused', pause }
+  }
+
+  private async pauseFor(error: unknown): Promise<JobPause> {
+    const pause = jobPause(error, this.clock.now())
+    if (pause === null) {
+      throw error
+    }
+    return pause.state === 'sign-in-needed'
+      ? { ...pause, roles: allRoles(pause.roles, await this.jobAccounts.missingRoles()) }
+      : pause
   }
 
   private async runIfAllowed(work: JobWork): Promise<JobOutcome> {
@@ -61,6 +68,10 @@ export class PausableJob {
 
   private async runWithAccounts(work: JobWork): Promise<JobOutcome> {
     const accountCheck = await this.jobAccounts.checkAndStore()
+    if (accountCheck.status === 'sign-in-needed') {
+      const { missingRoles } = accountCheck
+      return { status: 'paused', pause: { state: 'sign-in-needed', roles: missingRoles } }
+    }
     if (accountCheck.status === 'refused') {
       return { status: 'accounts-refused', refusal: accountCheck.refusal }
     }

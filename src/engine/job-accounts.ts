@@ -1,5 +1,5 @@
 import type { AccountIds, AccountIdsReader } from '../spotify/account-ids.ts'
-import type { Role } from '../spotify/spotify-request.ts'
+import { type Role, ROLES } from '../spotify/spotify-request.ts'
 import type { AccountProfileByRole, JobStorage } from './job-storage.ts'
 
 export type AccountRefusal =
@@ -16,6 +16,7 @@ export type AccountIdsByRole = Readonly<Record<Role, AccountIds>>
 export type AccountCheck =
   | { readonly status: 'accepted'; readonly accountIdsByRole: AccountIdsByRole }
   | { readonly status: 'refused'; readonly refusal: AccountRefusal }
+  | { readonly status: 'sign-in-needed'; readonly missingRoles: readonly Role[] }
 
 function differentAccount(role: Role, accountId: string, storedAccountId: string): AccountCheck {
   return {
@@ -36,7 +37,18 @@ export class JobAccounts {
     this.jobStorage = jobStorage
   }
 
+  async missingRoles(): Promise<readonly Role[]> {
+    const areSignedIn = await Promise.all(
+      ROLES.map((role) => this.accountIdsReaderByRole[role].isSignedIn()),
+    )
+    return ROLES.filter((_role, index) => areSignedIn[index] === false)
+  }
+
   async checkAndStore(): Promise<AccountCheck> {
+    const missingRoles = await this.missingRoles()
+    if (missingRoles.length > 0) {
+      return { status: 'sign-in-needed', missingRoles }
+    }
     const jobAccountByRole = await this.jobStorage.accountProfileByRole()
     return jobAccountByRole === null
       ? this.startWithAccounts()
