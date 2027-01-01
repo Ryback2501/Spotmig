@@ -1,42 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { migrationPlan } from '../src/engine/migration-plan.ts'
 import type { MigrationUpdate } from '../src/engine/progress-update.ts'
-import { CATEGORY_NAMES } from '../src/engine/source-snapshot.ts'
-import type { DemoOptions } from '../src/fake/demo-spotify.ts'
-import { demoParts } from './demo-parts.ts'
+import { connectedDemo, FINAL_FIGURES, reviewedDemo } from './reviewed-demo.ts'
 import { selectionOf } from './small-snapshot.ts'
 
-const EVERYTHING = selectionOf(['road-trip', 'short-list', 'focus'], CATEGORY_NAMES)
 const SHORT_LIST = selectionOf(['short-list'], [])
 const FIRST_ADDITION_COUNT = 12
-const FINAL_FIGURES = { migratedCount: 495, skippedCount: 3, failedCount: 0, totalCount: 498 }
-
-async function connectedDemo(problem: DemoOptions['problem'] = null) {
-  const parts = demoParts({ problem })
-  await parts.accountConnections.connect('SOURCE')
-  await parts.accountConnections.connect('DESTINATION')
-  return parts
-}
-
-async function reviewedDemo(problem: DemoOptions['problem'] = null) {
-  const parts = await connectedDemo(problem)
-  const { clock, demoSpotify, migrationRun, snapshotJob, updates } = parts
-  await snapshotJob.run()
-  const snapshot = await snapshotJob.snapshot()
-  const migrationUpdates = (): readonly MigrationUpdate[] =>
-    updates.filter((update) => update.phase === 'migration')
-  return {
-    clock,
-    demoSpotify,
-    migrationRun,
-    migrationUpdates,
-    latestUpdate: () => migrationUpdates().at(-1),
-    waits: () => migrationUpdates().filter(({ state }) => state.state === 'waiting-rate-limit'),
-    run: (selection = EVERYTHING) => migrationRun.run(migrationPlan(snapshot, selection), 'fast'),
-    resume: () => migrationRun.resume(migrationPlan(snapshot, EVERYTHING), 'fast'),
-  }
-}
 
 function firstWaitStart([firstWait]: readonly MigrationUpdate[]): number {
   return firstWait?.state.state === 'waiting-rate-limit' ? firstWait.state.until - 2000 : NaN
@@ -163,7 +132,7 @@ describe('the demo problem "rate-limit-repeated"', () => {
     expect(await resume()).toEqual({ status: 'refused', notBefore: pause.notBefore })
 
     await clock.sleep(2000)
-    demoSpotify.endLimit()
+    demoSpotify.endProblem()
 
     expect(await resume()).toEqual({ status: 'finished' })
     expect(waits()).toHaveLength(4)
@@ -188,7 +157,7 @@ describe('an exhausted quota in the demo', () => {
     expect(await resume()).toEqual({ status: 'refused', notBefore: pause.notBefore })
 
     await clock.sleep(1)
-    demoSpotify.endLimit()
+    demoSpotify.endProblem()
 
     expect(await resume()).toEqual({ status: 'finished' })
     expect(latestUpdate()?.jobFigures).toEqual(FINAL_FIGURES)
@@ -202,7 +171,7 @@ describe('an exhausted quota in the demo', () => {
       pause: { state: 'quota-exhausted', notBefore: null },
     })
 
-    demoSpotify.endLimit()
+    demoSpotify.endProblem()
 
     expect(await resume()).toEqual({ status: 'finished' })
     expect(latestUpdate()?.jobFigures).toEqual(FINAL_FIGURES)
