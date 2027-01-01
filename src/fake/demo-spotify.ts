@@ -6,14 +6,13 @@ import type { AccountTokens } from '../spotify/token-storage.ts'
 import { DelayedHttpClient } from './delayed-http-client.ts'
 import { demoAccount } from './demo-account.ts'
 import { demoDestination } from './demo-destination.ts'
-import { type DemoProblem, requestProblem } from './demo-problems.ts'
+import type { DemoProblem } from './demo-problems.ts'
+import { DemoServer, type DemoServerSettings } from './demo-server.ts'
+import { type DemoHistory, type DemoStorage, NO_HISTORY } from './demo-storage.ts'
 import { largeDemoAccount } from './large-demo-account.ts'
 import type { FakeAccount } from './fake-account.ts'
-import { FakeSpotify } from './fake-spotify.ts'
 import { FakeTokenEndpoint } from './fake-token-endpoint.ts'
 import { FakeTokens } from './fake-tokens.ts'
-import { causeLibraryProblem } from './library-problems.ts'
-import { ProblemCausingHttpClient } from './problem-causing-http-client.ts'
 import { TokenCheckingHttpClient } from './token-checking-http-client.ts'
 
 export const DEMO_CLIENT_ID = 'demo-client-id'
@@ -24,6 +23,11 @@ type DemoLibraryName = (typeof DEMO_LIBRARY_NAMES)[number]
 export interface DemoOptions {
   readonly problem: DemoProblem | null
   readonly libraryName: DemoLibraryName | null
+}
+
+interface KeptDemo {
+  readonly demoStorage: DemoStorage
+  readonly history: DemoHistory
 }
 
 interface DemoSource {
@@ -50,12 +54,16 @@ export class DemoSpotify {
   readonly httpClient: HttpClient
   readonly formClient: FormClient
   readonly requestGapMilliseconds: number
-  private readonly fakeSpotify: FakeSpotify
   private readonly fakeTokens: FakeTokens
-  private readonly problemCausingHttpClient: ProblemCausingHttpClient
+  private readonly serverSettings: DemoServerSettings
+  private demoServer: DemoServer
   private readonly accountTokenByRole: Readonly<Record<Role, string>>
 
-  constructor(clock: Clock, { problem, libraryName }: DemoOptions) {
+  constructor(
+    clock: Clock,
+    { problem, libraryName }: DemoOptions,
+    { demoStorage, history }: KeptDemo,
+  ) {
     const demoSource = libraryName === 'large' ? LARGE_SOURCE : USUAL_SOURCE
     const source = demoSource.account()
     const destination = problem === 'same-account' ? source : demoDestination()
@@ -66,15 +74,13 @@ export class DemoSpotify {
     this.requestGapMilliseconds = demoSource.requestGapMilliseconds
     this.fakeTokens = new FakeTokens(clock, 'rotated')
     this.formClient = new FakeTokenEndpoint(this.fakeTokens)
-    this.fakeSpotify = new FakeSpotify(source)
     const { changingPlaylistName } = demoSource
-    causeLibraryProblem(this.fakeSpotify, problem, { source, changingPlaylistName })
-    this.problemCausingHttpClient = new ProblemCausingHttpClient(
-      this.fakeSpotify,
-      requestProblem(problem, this.fakeTokens),
-    )
+    const { fakeTokens } = this
+    this.serverSettings = { source, changingPlaylistName, problem, fakeTokens, demoStorage }
+    this.demoServer = new DemoServer(this.serverSettings, history)
+    const currentServer: HttpClient = { send: (request) => this.demoServer.send(request) }
     this.httpClient = new DelayedHttpClient(
-      new TokenCheckingHttpClient(this.problemCausingHttpClient, this.fakeTokens),
+      new TokenCheckingHttpClient(currentServer, this.fakeTokens),
       clock,
       demoSource.responseMilliseconds,
     )
@@ -84,11 +90,15 @@ export class DemoSpotify {
     return this.fakeTokens.signIn(role, this.accountTokenByRole[role])
   }
 
+  startAfresh(): void {
+    this.demoServer = new DemoServer(this.serverSettings, NO_HISTORY)
+  }
+
   acceptRefusedItems(): void {
-    this.fakeSpotify.acceptRefusedItems()
+    this.demoServer.acceptRefusedItems()
   }
 
   endProblem(): void {
-    this.problemCausingHttpClient.endProblem()
+    this.demoServer.endProblem()
   }
 }

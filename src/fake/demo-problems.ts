@@ -20,6 +20,8 @@ export const DEMO_PROBLEMS = [
   'not-available',
   'no-locks',
   'no-wake-lock',
+  'newer-job',
+  'no-storage',
 ] as const
 
 export type DemoProblem = (typeof DEMO_PROBLEMS)[number]

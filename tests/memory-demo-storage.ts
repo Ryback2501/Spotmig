@@ -1,8 +1,9 @@
 import type { DemoProblem } from '../src/fake/demo-problems.ts'
-import type { DemoHistory, DemoStorage, DestinationWrite } from '../src/fake/demo-storage.ts'
+import type { DemoHistory, DemoStorage } from '../src/fake/demo-storage.ts'
+import type { AccountRequest } from '../src/spotify/http-client.ts'
 
 export class MemoryDemoStorage implements DemoStorage {
-  private readonly writes: DestinationWrite[] = []
+  private readonly writes: AccountRequest[] = []
   private readonly struckProblems = new Set<DemoProblem>()
 
   history(): Promise<DemoHistory> {
@@ -11,7 +12,7 @@ export class MemoryDemoStorage implements DemoStorage {
     )
   }
 
-  saveWrite(write: DestinationWrite): Promise<void> {
+  saveWrite(write: AccountRequest): Promise<void> {
     this.writes.push(structuredClone(write))
     return Promise.resolve()
   }

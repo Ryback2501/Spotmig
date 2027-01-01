@@ -6,13 +6,21 @@ export interface RequestProblem {
   readonly endsByItself: boolean
 }
 
+type StrikeListener = () => Promise<void>
+
 export class ProblemCausingHttpClient implements HttpClient {
   private readonly httpClient: HttpClient
   private requestProblem: RequestProblem | null
+  private readonly problemStruck: StrikeListener
   private hasLetOneThrough = false
 
-  constructor(httpClient: HttpClient, requestProblem: RequestProblem | null) {
+  constructor(
+    httpClient: HttpClient,
+    requestProblem: RequestProblem | null,
+    problemStruck: StrikeListener,
+  ) {
     this.httpClient = httpClient
+    this.problemStruck = problemStruck
     this.requestProblem = requestProblem
   }
 
@@ -20,7 +28,7 @@ export class ProblemCausingHttpClient implements HttpClient {
     this.requestProblem = null
   }
 
-  send(request: HttpRequest): Promise<HttpResponse> {
+  async send(request: HttpRequest): Promise<HttpResponse> {
     const { requestProblem } = this
     if (requestProblem === null || !requestProblem.isAffected(request)) {
       return this.httpClient.send(request)
@@ -32,6 +40,7 @@ export class ProblemCausingHttpClient implements HttpClient {
     if (requestProblem.endsByItself) {
       this.endProblem()
     }
+    await this.problemStruck()
     return requestProblem.respond()
   }
 }
