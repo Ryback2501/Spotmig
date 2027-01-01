@@ -168,8 +168,8 @@ test('a page that is not of this build is not saved', async ({ page, context }) 
   )
   await page.goto('./')
   const installation = await page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.getRegistration()
-    const worker = registration?.installing ?? registration?.waiting ?? registration?.active
+    const registration = await navigator.serviceWorker.register('./service-worker.js')
+    const worker = registration.installing ?? registration.active
     return new Promise((resolve) => {
       const tellWhenOver = (): void => {
         if (worker?.state === 'redundant' || worker?.state === 'activated') {
