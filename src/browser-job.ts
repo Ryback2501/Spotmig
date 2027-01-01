@@ -67,9 +67,12 @@ export class BrowserJob {
     return jobStage({ jobStorage, snapshotStorage, migrationStorage })
   }
 
-  storedPause(): Promise<JobPause> {
-    const { clock, jobStorage } = this.jobEngineDependencies
-    return storedPause(jobStorage, clock.now())
+  async storedPause(): Promise<JobPause> {
+    const { clock, jobStorage, tokenStorageByRole } = this.jobEngineDependencies
+    const pause = await storedPause(jobStorage, clock.now())
+    const hasSignedInAgain =
+      pause.state === 'sign-in-needed' && (await tokenStorageByRole[pause.role].tokens()) !== null
+    return hasSignedInAgain ? { state: 'paused' } : pause
   }
 
   async reportStoppedSnapshot(): Promise<void> {
