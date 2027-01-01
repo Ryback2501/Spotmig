@@ -47,6 +47,7 @@ const ARTIST_NAMES = [
 ]
 
 const IMAGE_WIDTHS = [640, 300, 64]
+const COVER_COLOURS = ['#2a5d9f', '#7a3fa0', '#b0413e', '#b36b1e', '#4b5fc4', '#8a4b6b']
 
 function elementAt(values: readonly string[], index: number): string {
   const element = values[index % values.length]
@@ -65,8 +66,15 @@ export function demoArtistName(number: number): string {
   return elementAt(ARTIST_NAMES, number)
 }
 
-export function demoImages(name: string): readonly FakeImage[] {
-  return IMAGE_WIDTHS.map((width) => ({ url: `https://covers.example/${name}-${width}`, width }))
+function coverAddress(number: number, width: number): string {
+  const colour = elementAt(COVER_COLOURS, number)
+  const radius = 1 + (number % 3)
+  const drawing = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width}" viewBox="0 0 8 8"><path fill="${colour}" d="M0 0h8v8H0z"/><circle cx="4" cy="4" r="${radius}" fill="#fff" fill-opacity=".4"/></svg>`
+  return `data:image/svg+xml,${encodeURIComponent(drawing)}`
+}
+
+export function demoImages(number: number): readonly FakeImage[] {
+  return IMAGE_WIDTHS.map((width) => ({ url: coverAddress(number, width), width }))
 }
 
 export function demoTrack(number: number): FakeTrack {
@@ -75,6 +83,6 @@ export function demoTrack(number: number): FakeTrack {
     uri: `spotify:track:demo${number}`,
     name: demoTitle(number),
     artists: [{ name: demoArtistName(number) }],
-    album: { images: demoImages(`track-${number}`) },
+    album: { images: demoImages(number) },
   }
 }

@@ -46,3 +46,24 @@ test('an image that does not load becomes the placeholder', async ({ page }) => 
   await expect(page.locator('.cover svg')).toHaveCount(1)
   await expect(page.locator('.cover img')).toHaveCount(0)
 })
+
+test('an image is asked for only when it is near the visible part', async ({ page }) => {
+  const requestedUrls: string[] = []
+  await page.route(COVER_ADDRESS, (route) => {
+    requestedUrls.push(route.request().url())
+    return route.fulfill({ contentType: 'image/svg+xml', body: COVER_IMAGE })
+  })
+  await page.evaluate(() => {
+    const spacer = document.createElement('div')
+    spacer.style.height = '20000px'
+    document.body.append(spacer)
+  })
+
+  await showCover(page, COVER_ADDRESS)
+  await page.waitForTimeout(500)
+  expect(requestedUrls).toEqual([])
+  await page.locator('.cover').scrollIntoViewIfNeeded()
+
+  await expect(page.locator('.cover img')).toHaveJSProperty('naturalWidth', 64)
+  expect(requestedUrls).toEqual([COVER_ADDRESS])
+})

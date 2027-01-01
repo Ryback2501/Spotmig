@@ -37,6 +37,15 @@ export function textRow(title: string, details: readonly string[]): HTMLLIElemen
   return row
 }
 
+export function plainList(
+  name: string,
+  rowBuilders: readonly (() => HTMLLIElement)[],
+): HTMLUListElement {
+  const list = rowList(rowBuilders.map((buildRow) => buildRow()))
+  list.ariaLabel = name
+  return list
+}
+
 export function rowList(rows: readonly HTMLElement[]): HTMLUListElement {
   const list = document.createElement('ul')
   list.className = 'row-list'
