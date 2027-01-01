@@ -1,3 +1,4 @@
+import { StorageError } from '../engine/storage-error.ts'
 import { requestResult, SCHEMA_VERSION, StoredRecords } from './stored-records.ts'
 
 export const DATABASE_NAME = 'spotmig'
@@ -16,6 +17,14 @@ export class SavedByNewerVersionError extends Error {
 }
 
 type RecordsWork<Result> = (records: StoredRecords) => Promise<Result>
+
+async function withStorageError<Result>(use: () => Promise<Result>): Promise<Result> {
+  try {
+    return await use()
+  } catch (error) {
+    throw error instanceof SavedByNewerVersionError ? error : new StorageError(error)
+  }
+}
 
 function transactionEnd(transaction: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -37,38 +46,47 @@ export class JobDatabase {
     this.keyRange = keyRange
   }
 
-  static async open(
-    { indexedDB, IDBKeyRange }: IndexedDbEnvironment,
+  static open(
+    environment: IndexedDbEnvironment,
     databaseName = DATABASE_NAME,
   ): Promise<JobDatabase> {
-    const request = indexedDB.open(databaseName)
-    request.addEventListener('upgradeneeded', () => {
-      const objectStore = request.result.createObjectStore(OBJECT_STORE_NAME)
-      objectStore.createIndex(VERSION_INDEX_NAME, VERSION_INDEX_NAME)
+    return withStorageError(async () => {
+      const { indexedDB, IDBKeyRange } = environment
+      const request = indexedDB.open(databaseName)
+      request.addEventListener('upgradeneeded', () => {
+        const objectStore = request.result.createObjectStore(OBJECT_STORE_NAME)
+        objectStore.createIndex(VERSION_INDEX_NAME, VERSION_INDEX_NAME)
+      })
+      return new JobDatabase(await requestResult(request), IDBKeyRange)
     })
-    return new JobDatabase(await requestResult(request), IDBKeyRange)
   }
 
   read<Result>(work: RecordsWork<Result>): Promise<Result> {
-    const objectStore = this.database
-      .transaction(OBJECT_STORE_NAME, 'readonly')
-      .objectStore(OBJECT_STORE_NAME)
-    return work(this.storedRecords(objectStore))
+    return withStorageError(() => {
+      const transaction = this.database.transaction(OBJECT_STORE_NAME, 'readonly')
+      return work(this.storedRecords(transaction.objectStore(OBJECT_STORE_NAME)))
+    })
   }
 
-  async change(work: RecordsWork<void>): Promise<void> {
-    const transaction = this.changeTransaction()
-    await Promise.all([this.runOrUndo(work, transaction), transactionEnd(transaction)])
+  change(work: RecordsWork<void>): Promise<void> {
+    return withStorageError(async () => {
+      const transaction = this.changeTransaction()
+      await Promise.all([this.runOrUndo(work, transaction), transactionEnd(transaction)])
+    })
   }
 
   isSavedByNewerVersion(): Promise<boolean> {
-    return this.hasNewerRecord(this.database.transaction(OBJECT_STORE_NAME, 'readonly'))
+    return withStorageError(() =>
+      this.hasNewerRecord(this.database.transaction(OBJECT_STORE_NAME, 'readonly')),
+    )
   }
 
-  async discardJob(): Promise<void> {
-    const transaction = this.changeTransaction()
-    transaction.objectStore(OBJECT_STORE_NAME).clear()
-    await transactionEnd(transaction)
+  discardJob(): Promise<void> {
+    return withStorageError(async () => {
+      const transaction = this.changeTransaction()
+      transaction.objectStore(OBJECT_STORE_NAME).clear()
+      await transactionEnd(transaction)
+    })
   }
 
   close(): void {

@@ -25,6 +25,29 @@ export class PausableJob {
   }
 
   async run(work: JobWork): Promise<JobOutcome> {
+    try {
+      return await this.runIfAllowed(work)
+    } catch (error) {
+      return this.pausedBy(error)
+    }
+  }
+
+  private async pausedBy(error: unknown): Promise<JobOutcome> {
+    const pause = jobPause(error, this.clock.now())
+    if (pause === null) {
+      throw error
+    }
+    if (pause.state !== 'paused-storage') {
+      try {
+        await this.jobStorage.savePause(pause)
+      } catch (storageError) {
+        return this.pausedBy(storageError)
+      }
+    }
+    return { status: 'paused', pause }
+  }
+
+  private async runIfAllowed(work: JobWork): Promise<JobOutcome> {
     if (await this.jobStorage.isSavedByNewerVersion()) {
       return { status: 'version-refused' }
     }
@@ -33,20 +56,7 @@ export class PausableJob {
     if (notBefore !== null && this.clock.now() < notBefore) {
       return { status: 'refused', notBefore }
     }
-    return this.runAndSavePause(work)
-  }
-
-  private async runAndSavePause(work: JobWork): Promise<JobOutcome> {
-    try {
-      return await this.runWithAccounts(work)
-    } catch (error) {
-      const pause = jobPause(error, this.clock.now())
-      if (pause === null) {
-        throw error
-      }
-      await this.jobStorage.savePause(pause)
-      return { status: 'paused', pause }
-    }
+    return this.runWithAccounts(work)
   }
 
   private async runWithAccounts(work: JobWork): Promise<JobOutcome> {

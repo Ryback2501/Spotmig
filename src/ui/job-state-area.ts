@@ -13,6 +13,7 @@ const LIMIT_STATES: readonly JobState['state'][] = [
 ]
 const FAILURE_STATES: readonly JobState['state'][] = [
   'paused-connection',
+  'paused-storage',
   'paused-forbidden',
   'paused-error',
   'sign-in-needed',

@@ -163,6 +163,8 @@ export const ENGLISH = {
   'jobState.quota': 'Paused: the quota of requests to Spotify is used up.',
   'jobState.connection':
     'Paused: there is no connection to Spotify, or Spotify is not working. Check your connection, or resume later.',
+  'jobState.storage':
+    'Paused: the browser cannot keep data. The disk may be full. Free some space, and then resume.',
   'jobState.forbidden':
     'Paused: Spotify refused {account}. It is probably missing from “User Management”, in your app on Spotify for Developers. Add it there, and then resume.',
   'jobState.signInNeeded': 'Paused: {account} has to sign in again.',

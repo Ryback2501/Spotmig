@@ -15,6 +15,7 @@ function stateDetails(jobState: JobState): string {
     case 'finished':
     case 'paused':
     case 'paused-connection':
+    case 'paused-storage':
       return ''
     case 'paused-forbidden':
     case 'sign-in-needed':

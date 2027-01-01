@@ -264,6 +264,16 @@ describe('PausableJob when the browser cannot keep data', () => {
     expect(await jobStorage.pause()).toBeNull()
   })
 
+  it('says so when it cannot store another pause', async () => {
+    const { jobStorage, job } = preparedJob()
+    vi.spyOn(jobStorage, 'savePause').mockRejectedValue(STORAGE_ERROR)
+
+    expect(await job.run(() => Promise.reject(new PausedByUserError()))).toEqual({
+      status: 'paused',
+      pause: { state: 'paused-storage' },
+    })
+  })
+
   it('pauses again when it still cannot on Resume', async () => {
     const { jobStorage, job } = preparedJob()
     vi.spyOn(jobStorage, 'isSavedByNewerVersion').mockRejectedValueOnce(STORAGE_ERROR)

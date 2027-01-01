@@ -165,6 +165,8 @@ export const SPANISH: Dictionary = {
   'jobState.quota': 'En pausa: se ha agotado la cuota de peticiones a Spotify.',
   'jobState.connection':
     'En pausa: no hay conexión con Spotify, o Spotify no funciona. Comprueba tu conexión o reanuda más tarde.',
+  'jobState.storage':
+    'En pausa: el navegador no puede guardar datos. Puede que el disco esté lleno. Libera espacio y luego reanuda.',
   'jobState.forbidden':
     'En pausa: Spotify ha rechazado {account}. Es probable que falte en «User Management», en tu app de Spotify for Developers. Añádela allí y después reanuda.',
   'jobState.signInNeeded': 'En pausa: {account} tiene que volver a iniciar sesión.',
