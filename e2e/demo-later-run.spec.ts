@@ -72,6 +72,7 @@ test('after a small run, the review marks it as done and everything else is chos
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(10)
   await expect(choice(page, 'My playlists')).toHaveAccessibleName(/262 items/)
   await expect(planTotal(page)).toContainText('493 items: 490 to migrate, 3 skipped')
+  await expect(planTotal(page)).toContainText('23 requests')
   await expect(skippedRows(page)).toHaveCount(3)
   expect(await overflowingElements(page)).toEqual([])
 })
@@ -132,7 +133,7 @@ test('my playlists are marked as done together when none is left', async ({ page
 
   await expect(choice(page, 'My playlists')).toBeDisabled()
   await expect(choice(page, 'My playlists')).not.toBeChecked()
-  await expect(choice(page, 'My playlists')).toHaveAccessibleName(/Done/)
+  await expect(choice(page, 'My playlists')).toHaveAccessibleName(/Done · 267 items$/)
   await expect(planTotal(page)).toContainText('231 items')
 })
 
@@ -143,6 +144,7 @@ test('with failed items, a warning comes before the review, and cancelling keeps
   await button(page, REST_BUTTON).focus()
   await page.keyboard.press('Enter')
   await expect(warning(page, RETRY_WARNING)).toContainText('only before the next migration starts')
+  await expect(warning(page, RETRY_WARNING)).toContainText('no way back')
   await expect(warningButton(page, 'Cancel')).toBeFocused()
   expect(await overflowingElements(page)).toEqual([])
   expect((await shownColours(page)).filter(isGreen)).toEqual([])
