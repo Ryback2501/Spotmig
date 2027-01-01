@@ -25,9 +25,3 @@ export function unknownNameScreen(
   screen.append(explanation)
   return screen
 }
-
-export function migrationScreen(pageLanguage: PageLanguage): HTMLElement {
-  const screen = screenPanel('migration.heading', pageLanguage)
-  screen.append(localizedElement('p', 'migration.explanation', pageLanguage))
-  return screen
-}

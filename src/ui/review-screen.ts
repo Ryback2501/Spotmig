@@ -1,4 +1,5 @@
-import { migrationPlan } from '../engine/migration-plan.ts'
+import type { LikedOrder } from '../engine/library-migration.ts'
+import { type MigrationPlan, migrationPlan } from '../engine/migration-plan.ts'
 import type { SourceSnapshot } from '../engine/source-snapshot.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { SelectionList } from './selection-list.ts'
@@ -7,6 +8,8 @@ import { PlanSummary } from './plan-summary.ts'
 import { playlistSuggestion } from './playlist-suggestion.ts'
 import { screenPanel } from './screen-panel.ts'
 import { SkippedList } from './skipped-list.ts'
+
+type MigrationStart = (plan: MigrationPlan, likedOrder: LikedOrder) => void
 
 export class ReviewScreen {
   readonly element: HTMLElement
@@ -17,7 +20,11 @@ export class ReviewScreen {
   private readonly planSummary: PlanSummary
   private readonly skippedList: SkippedList
 
-  constructor(snapshot: SourceSnapshot, pageLanguage: PageLanguage, startMigration: () => void) {
+  constructor(
+    snapshot: SourceSnapshot,
+    pageLanguage: PageLanguage,
+    startMigration: MigrationStart,
+  ) {
     this.snapshot = snapshot
     this.pageLanguage = pageLanguage
     const showPlan = (): void => {
@@ -25,7 +32,9 @@ export class ReviewScreen {
     }
     this.selectionList = new SelectionList(snapshot, pageLanguage, showPlan)
     this.likedOrderOptions = new LikedOrderOptions(pageLanguage, showPlan)
-    this.planSummary = new PlanSummary(pageLanguage, startMigration)
+    this.planSummary = new PlanSummary(pageLanguage, () => {
+      startMigration(this.plan(), this.likedOrderOptions.likedOrder())
+    })
     this.skippedList = new SkippedList(pageLanguage)
     this.element = screenPanel('review.heading', pageLanguage)
     this.element.append(
@@ -42,7 +51,7 @@ export class ReviewScreen {
   }
 
   private suggestions(): readonly HTMLElement[] {
-    const { suggestedPlaylist } = migrationPlan(this.snapshot, this.selectionList.selection())
+    const { suggestedPlaylist } = this.plan()
     if (suggestedPlaylist === null) {
       return []
     }
@@ -53,8 +62,12 @@ export class ReviewScreen {
     return [playlistSuggestion(suggestedPlaylist, this.pageLanguage, selectSuggestion)]
   }
 
+  private plan(): MigrationPlan {
+    return migrationPlan(this.snapshot, this.selectionList.selection())
+  }
+
   private showPlan(): void {
-    const plan = migrationPlan(this.snapshot, this.selectionList.selection())
+    const plan = this.plan()
     this.likedOrderOptions.show(plan)
     this.planSummary.show(plan, this.likedOrderOptions.likedOrder())
     this.skippedList.show(plan)

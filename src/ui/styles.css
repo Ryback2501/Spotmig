@@ -187,14 +187,19 @@ button[aria-disabled='true'] {
   gap: 12px;
 }
 
-.actions[hidden] {
+:is(.actions, .migration-bars)[hidden] {
   display: none;
 }
 
 .progress-figures {
   display: flex;
+  gap: 12px;
   justify-content: space-between;
   font-variant-numeric: tabular-nums;
+}
+
+.progress-percentage {
+  white-space: nowrap;
 }
 
 .progress-track {
@@ -208,6 +213,38 @@ button[aria-disabled='true'] {
   height: 100%;
   border-radius: inherit;
   background: var(--accent);
+}
+
+.migration-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.migration-progress {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  gap: 12px;
+  padding: max(8px, env(safe-area-inset-top)) 0 12px;
+  background: var(--panel);
+}
+
+.migration-bars {
+  display: grid;
+  gap: 16px;
+}
+
+.panel .migration-state {
+  color: var(--primary-text);
+  font-weight: 700;
+}
+
+.migration-announcement {
+  position: absolute;
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 
 .row-list {
@@ -238,6 +275,50 @@ button[aria-disabled='true'] {
 .row-detail {
   color: var(--secondary-text);
   font-size: 0.875rem;
+}
+
+.job-step-row {
+  grid-template-columns: 24px minmax(0, 1fr);
+}
+
+.step-mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--secondary-text);
+  border-radius: 50%;
+  color: var(--page-background);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.is-running .step-mark {
+  border-color: var(--accent);
+}
+
+.is-running .step-mark::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  content: '';
+}
+
+.is-done .step-mark {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.is-done .step-mark::before {
+  content: '✓' / '';
+}
+
+.is-skipped .step-mark::before {
+  width: 10px;
+  height: 2px;
+  background: var(--secondary-text);
+  content: '';
 }
 
 .selectable-row {
@@ -380,6 +461,15 @@ button[aria-disabled='true'] {
 .step-list li[aria-current='step']::before {
   background: var(--accent);
   color: var(--page-background);
+}
+
+@media (min-width: 800px) {
+  .migration-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 32px;
+  }
 }
 
 @media (min-width: 640px) {

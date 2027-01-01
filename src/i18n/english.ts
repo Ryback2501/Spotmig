@@ -77,7 +77,6 @@ export const ENGLISH = {
   'count.requests.one': '{count} request',
   'count.requests.other': '{count} requests',
   'migration.heading': 'Migration',
-  'migration.explanation': 'Your library will be copied here. This part is not ready yet.',
   'migration.running': 'Running',
   'migration.finished': 'Finished',
   'migration.keepOpen': 'Keep this page open until the migration ends.',

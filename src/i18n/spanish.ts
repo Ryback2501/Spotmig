@@ -80,7 +80,6 @@ export const SPANISH: Dictionary = {
   'count.requests.one': '{count} petición',
   'count.requests.other': '{count} peticiones',
   'migration.heading': 'Migración',
-  'migration.explanation': 'Aquí se copiará tu biblioteca. Esta parte todavía no está lista.',
   'migration.running': 'En marcha',
   'migration.finished': 'Terminada',
   'migration.keepOpen': 'No cierres esta página hasta que termine la migración.',
