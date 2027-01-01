@@ -34,7 +34,7 @@ test.setTimeout(60_000)
 async function makeEverySecondEntryLocal(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const database = await new Promise<IDBDatabase>((resolve) => {
-      const request = indexedDB.open('spotmig:demo')
+      const request = indexedDB.open('spotmig:demo:large')
       request.onsuccess = () => {
         resolve(request.result)
       }
@@ -43,7 +43,12 @@ async function makeEverySecondEntryLocal(page: Page): Promise<void> {
       const transaction = database.transaction('records', 'readwrite')
       const pages = transaction
         .objectStore('records')
-        .openCursor(IDBKeyRange.bound('spotmig:demo:entry-page:', 'spotmig:demo:entry-page:\uffff'))
+        .openCursor(
+          IDBKeyRange.bound(
+            'spotmig:demo:large:entry-page:',
+            'spotmig:demo:large:entry-page:\uffff',
+          ),
+        )
       pages.onsuccess = () => {
         const cursor = pages.result
         if (cursor !== null) {

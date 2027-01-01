@@ -5,13 +5,13 @@ import type { PageLanguage } from '../i18n/page-language.ts'
 import { mainButton } from './buttons.ts'
 import { DownloadButton } from './download-button.ts'
 import { JobStateArea } from './job-state-area.ts'
-import type { JobActions } from './job-button.ts'
+import type { StoppableJobActions } from './job-button.ts'
 import { ProgressBar } from './progress-bar.ts'
 import { rowList } from './row-contents.ts'
 import { screenPanel } from './screen-panel.ts'
 import { snapshotRow } from './snapshot-row.ts'
 
-interface SnapshotActions extends JobActions {
+interface SnapshotActions extends StoppableJobActions {
   openReview(): void
   snapshot(): Promise<SourceSnapshot>
 }

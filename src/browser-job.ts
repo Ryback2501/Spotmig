@@ -1,12 +1,18 @@
 import { AccountConnections } from './engine/account-connections.ts'
+import { type FinalReport, finalReport } from './engine/final-report.ts'
 import { JobEngine, type JobEngineDependencies } from './engine/job-engine.ts'
 import { type JobLibrary, jobLibrary } from './engine/job-library.ts'
+import type { JobPause } from './engine/job-pause.ts'
+import { type JobStage, jobStage, storedPause } from './engine/job-stage.ts'
+import { type ChosenMigration, latestMigration } from './engine/latest-run.ts'
 import { MigrationProgress } from './engine/migration-progress.ts'
 import { MigrationRun } from './engine/migration-run.ts'
 import type { MigrationStorage } from './engine/migration-storage.ts'
+import type { MigrationJob } from './engine/migration.ts'
 import type { MigrationUpdate, ProgressListener, SnapshotUpdate } from './engine/progress-update.ts'
 import { SnapshotJob } from './engine/snapshot-job.ts'
 import { SnapshotProgress } from './engine/snapshot-progress.ts'
+import type { SnapshotStorage } from './engine/snapshot-storage.ts'
 import type { Role } from './spotify/spotify-request.ts'
 import { SystemClock } from './spotify/system-clock.ts'
 import type { AccountTokens } from './spotify/token-storage.ts'
@@ -28,6 +34,8 @@ export class BrowserJob {
   private readonly jobDatabase: JobDatabase
   private readonly jobEngineDependencies: JobEngineDependencies
   private readonly migrationStorage: MigrationStorage
+  private readonly snapshotStorage: SnapshotStorage
+  private readonly snapshotProgress: SnapshotProgress
 
   constructor(
     jobDatabase: JobDatabase,
@@ -42,15 +50,45 @@ export class BrowserJob {
       jobStorage: new IndexedDbJobStorage(jobDatabase),
     }
     this.migrationStorage = new IndexedDbMigrationStorage(jobDatabase)
-    const snapshotStorage = new IndexedDbSnapshotStorage(jobDatabase)
-    const snapshotProgress = new SnapshotProgress(snapshotStorage, snapshotListener)
-    const jobEngine = new JobEngine(this.jobEngineDependencies, snapshotProgress)
-    this.snapshotJob = new SnapshotJob(jobEngine, snapshotStorage, snapshotProgress)
+    this.snapshotStorage = new IndexedDbSnapshotStorage(jobDatabase)
+    this.snapshotProgress = new SnapshotProgress(this.snapshotStorage, snapshotListener)
+    const jobEngine = new JobEngine(this.jobEngineDependencies, this.snapshotProgress)
+    this.snapshotJob = new SnapshotJob(jobEngine, this.snapshotStorage, this.snapshotProgress)
     this.accountConnections = new AccountConnections(
       (role) => spotifyAccess.signIn(role),
       spotifyAccess.tokenStorageByRole,
       jobEngine.accountIdsReaderByRole,
     )
+  }
+
+  stage(): Promise<JobStage> {
+    const { migrationStorage, snapshotStorage } = this
+    const { jobStorage } = this.jobEngineDependencies
+    return jobStage({ jobStorage, snapshotStorage, migrationStorage })
+  }
+
+  storedPause(): Promise<JobPause> {
+    const { clock, jobStorage } = this.jobEngineDependencies
+    return storedPause(jobStorage, clock.now())
+  }
+
+  async reportStoppedSnapshot(): Promise<void> {
+    await this.snapshotProgress.report(await this.storedPause())
+  }
+
+  async latestMigration(): Promise<ChosenMigration> {
+    const migration = await latestMigration(
+      await this.snapshotJob.snapshot(),
+      this.migrationStorage,
+    )
+    if (migration === null) {
+      throw new Error('the stored job has no migration')
+    }
+    return migration
+  }
+
+  report(job: MigrationJob): Promise<FinalReport> {
+    return finalReport(job, this.migrationStorage)
   }
 
   async jobLibrary(): Promise<JobLibrary> {

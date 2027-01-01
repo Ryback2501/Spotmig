@@ -8,7 +8,7 @@ export const OBJECT_STORE_NAME = 'records'
 const VERSION_INDEX_NAME = 'schemaVersion'
 
 export interface IndexedDbEnvironment {
-  readonly indexedDB: IDBFactory
+  readonly indexedDB: Pick<IDBFactory, 'open'>
   readonly IDBKeyRange: typeof IDBKeyRange
 }
 

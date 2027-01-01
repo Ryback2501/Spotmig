@@ -721,7 +721,7 @@ button[aria-disabled='true'] {
 }
 
 @media (max-width: 479px) {
-  .job-state-area:has(.is-error) {
+  .job-state-area:is(.is-paused, :has(.is-error)) {
     grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     row-gap: 12px;

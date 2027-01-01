@@ -2,6 +2,7 @@ import { FetchFormClient } from './browser/fetch-form-client.ts'
 import { FetchHttpClient } from './browser/fetch-http-client.ts'
 import { ScreenWakeLock } from './browser/screen-wake-lock.ts'
 import type { SpotifyAccess } from './browser-job.ts'
+import { isJobStored } from './engine/job-stage.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
 import { JobFlow } from './job-flow.ts'
 import { loopbackPageAddress, redirectUri } from './page-address.ts'
@@ -16,7 +17,8 @@ import {
   signInReturn,
 } from './spotify/sign-in-return.ts'
 import { SystemClock } from './spotify/system-clock.ts'
-import { DATABASE_NAME, type JobDatabase } from './storage/job-database.ts'
+import { IndexedDbJobStorage } from './storage/indexed-db-job-storage.ts'
+import { DATABASE_NAME } from './storage/job-database.ts'
 import { LocalTextStorage } from './storage/local-text-storage.ts'
 import { SessionValueStorage } from './storage/session-value-storage.ts'
 import { SessionTokenStorage } from './storage/session-token-storage.ts'
@@ -47,7 +49,6 @@ class App {
     this.page.reportFailure(this.showSetup())
   }
   private clientId = this.signInsClientIdStorage.value() ?? this.clientIdStorage.text()
-  private pendingDatabase: Promise<JobDatabase> | null = null
 
   constructor(page: Page, pageLanguage: PageLanguage) {
     this.page = page
@@ -55,30 +56,36 @@ class App {
     this.databaseOpener = new SingleTabDatabaseOpener(page, pageLanguage, {
       databaseName: DATABASE_NAME,
       locks: 'locks' in navigator ? navigator.locks : null,
+      indexedDbEnvironment: window,
     })
   }
 
   async start(spotifyReturn: SignInReturn | null): Promise<void> {
+    const isJobStored = await this.isJobStored()
     if (spotifyReturn !== null) {
       this.page.show('connect', connectingScreen(this.pageLanguage))
       this.page.reportSignInFailure(this.finishSignIn(spotifyReturn), {
         tryAgain: () => {
-          this.page.reportFailure(this.showSetupOrConnectStep())
+          this.page.reportFailure(this.showSetupOrJob())
         },
-        changeClientId: this.clientId === null ? null : this.changeClientId,
+        changeClientId: this.clientId === null || isJobStored ? null : this.changeClientId,
       })
-    } else if (await this.hasSignIns()) {
-      await this.showSetupOrConnectStep()
+    } else if (isJobStored || (await this.hasSignIns())) {
+      await this.showSetupOrJob()
     } else {
       await this.showSetup()
     }
   }
 
-  private async showSetupOrConnectStep(): Promise<void> {
+  private async isJobStored(): Promise<boolean> {
+    return isJobStored(new IndexedDbJobStorage(await this.databaseOpener.sharedDatabase()))
+  }
+
+  private async showSetupOrJob(): Promise<void> {
     if (this.clientId === null) {
       await this.showSetup()
     } else {
-      await this.showConnectStep(this.clientId)
+      await this.openJob(this.clientId)
     }
   }
 
@@ -92,7 +99,7 @@ class App {
     const redirectSignIn = this.redirectSignIn(this.clientId)
     const { role, tokens } = await redirectSignIn.finish(spotifyReturn)
     await this.tokenStorageByRole[role].saveTokens(tokens)
-    await this.showConnectStep(this.clientId)
+    await this.openJob(this.clientId)
   }
 
   private async hasSignIns(): Promise<boolean> {
@@ -112,6 +119,10 @@ class App {
   }
 
   private async useClientId(clientId: string): Promise<void> {
+    if (this.clientId !== null && (await this.isJobStored())) {
+      await this.openJob(this.clientId)
+      return
+    }
     if (clientId !== this.clientId) {
       await this.tokenStorageByRole.SOURCE.deleteTokens()
       await this.tokenStorageByRole.DESTINATION.deleteTokens()
@@ -119,18 +130,17 @@ class App {
     }
     this.clientId = clientId
     this.clientIdStorage.save(clientId)
-    await this.showConnectStep(clientId)
+    await this.openJob(clientId)
   }
 
-  private async showConnectStep(clientId: string): Promise<void> {
-    this.pendingDatabase ??= this.databaseOpener.openEmpty()
+  private async openJob(clientId: string): Promise<void> {
     const jobFlow = new JobFlow(this.page, this.pageLanguage, {
-      jobDatabase: await this.pendingDatabase,
+      jobDatabase: await this.databaseOpener.ownDatabase(),
       spotifyAccess: this.spotifyAccess(clientId),
       screenWakeLock: new ScreenWakeLock('wakeLock' in navigator ? navigator.wakeLock : null),
       changeClientId: this.changeClientId,
     })
-    jobFlow.start()
+    await jobFlow.open()
   }
 
   private spotifyAccess(clientId: string): SpotifyAccess {

@@ -9,6 +9,10 @@ export interface JobActions {
   signIn(role: Role): void
 }
 
+export interface StoppableJobActions extends JobActions {
+  discard(): void
+}
+
 type JobAction =
   { readonly kind: 'pause' | 'resume' } | { readonly kind: 'signIn'; readonly role: Role }
 
