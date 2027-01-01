@@ -3,7 +3,7 @@ import { type HttpResponse, NetworkError } from './http-client.ts'
 import { numberField, optionalField, textField } from './json-fields.ts'
 import { canReadAgain, type RequestOutcome, type RequestRetries } from './request-retries.ts'
 
-const TOKEN_URL = 'https://accounts.spotify.com/api/token'
+export const TOKEN_URL = 'https://accounts.spotify.com/api/token'
 
 export type RefreshOutcome =
   | {
