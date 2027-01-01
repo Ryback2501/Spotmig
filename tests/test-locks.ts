@@ -1,12 +1,12 @@
 import type { JobLocks } from '../src/browser/job-lock.ts'
 
-interface HeldLock {
+interface LockRequest {
   readonly name: string
   readonly grant: () => void
 }
 
 export class TestLocks implements JobLocks {
-  private locks: readonly HeldLock[] = []
+  private requests: readonly LockRequest[] = []
 
   async request(
     name: string,
@@ -14,13 +14,13 @@ export class TestLocks implements JobLocks {
     granted: (lock: Lock | null) => Promise<void>,
   ): Promise<void> {
     await Promise.resolve()
-    const isFree = this.locks.every((lock) => lock.name !== name)
+    const isFree = this.requests.every((request) => request.name !== name)
     if (!isFree && ifAvailable) {
       await granted(null)
       return
     }
     await new Promise<void>((resolve) => {
-      this.locks = [...this.locks, { name, grant: resolve }]
+      this.requests = [...this.requests, { name, grant: resolve }]
       if (isFree) {
         resolve()
       }
@@ -29,12 +29,12 @@ export class TestLocks implements JobLocks {
   }
 
   closeFirstTab(): void {
-    const [closedLock, ...otherLocks] = this.locks
-    this.locks = otherLocks
-    otherLocks.find(({ name }) => name === closedLock?.name)?.grant()
+    const [closedRequest, ...otherRequests] = this.requests
+    this.requests = otherRequests
+    otherRequests.find(({ name }) => name === closedRequest?.name)?.grant()
   }
 
-  async settled(): Promise<void> {
+  async settle(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 0))
   }
 }

@@ -31,7 +31,7 @@ it('is busy while another tab has the job, and offers it when that tab is closed
   const { states, jobTab } = recordedTab()
 
   const taking = new JobLock(locks, DATABASE_NAME).take(jobTab)
-  await locks.settled()
+  await locks.settle()
   expect(states).toEqual(['busy'])
   locks.closeFirstTab()
   await taking
@@ -46,11 +46,11 @@ it('offers the job to one waiting tab only', async () => {
   const third = recordedTab()
   const secondTaking = new JobLock(locks, DATABASE_NAME).take(second.jobTab)
   void new JobLock(locks, DATABASE_NAME).take(third.jobTab)
-  await locks.settled()
+  await locks.settle()
 
   locks.closeFirstTab()
   await secondTaking
-  await locks.settled()
+  await locks.settle()
 
   expect(second.states).toEqual(['busy', 'offers the job'])
   expect(third.states).toEqual(['busy'])

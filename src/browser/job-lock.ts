@@ -22,16 +22,16 @@ export class JobLock {
   }
 
   async take(jobTab: JobTab): Promise<void> {
-    if (this.locks === null || (await this.isGranted(this.locks, { ifAvailable: true }))) {
+    if (this.locks === null || (await this.tryToHold(this.locks, { ifAvailable: true }))) {
       jobTab.useJob()
       return
     }
     jobTab.showBusy()
-    await this.isGranted(this.locks, {})
+    await this.tryToHold(this.locks, {})
     jobTab.offerJob()
   }
 
-  private isGranted(locks: JobLocks, options: LockOptions): Promise<boolean> {
+  private tryToHold(locks: JobLocks, options: LockOptions): Promise<boolean> {
     return new Promise((resolve, reject) => {
       const holdUntilTabCloses = (lock: Lock | null): Promise<void> => {
         resolve(lock !== null)

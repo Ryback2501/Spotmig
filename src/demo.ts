@@ -95,8 +95,8 @@ class Demo {
   }
 
   private async runSnapshot(): Promise<void> {
-    const snapshotRun = this.demoEngine.snapshotJob.run()
-    checkOutcome('snapshot', await this.screenWakeLock.keepDuring(snapshotRun))
+    const pendingOutcome = this.demoEngine.snapshotJob.run()
+    checkOutcome('snapshot', await this.screenWakeLock.keepDuring(pendingOutcome))
   }
 
   private async openReview(): Promise<void> {
@@ -130,8 +130,7 @@ class Demo {
     const migrationRun = this.demoEngine.migrationRun((update) => {
       migrationScreen.showUpdate(update)
     })
-    const showEnd = async (run: Promise<JobOutcome>): Promise<void> => {
-      const outcome = await this.screenWakeLock.keepDuring(run)
+    const showEnd = async (outcome: JobOutcome): Promise<void> => {
       checkOutcome('migration', outcome)
       if (outcome.status === 'finished') {
         await this.showResult(await migrationRun.report(job), chosenMigration)
@@ -139,14 +138,14 @@ class Demo {
     }
     const resume = async (): Promise<void> => {
       this.demoEngine.endProblem()
-      await showEnd(migrationRun.resume(job, likedOrder))
+      await showEnd(await this.screenWakeLock.keepDuring(migrationRun.resume(job, likedOrder)))
     }
     const pause = (): void => {
       migrationRun.pause()
     }
     const migrationScreen = new MigrationScreen(this.pageLanguage, this.jobActions(pause, resume))
     this.page.show('migrate', migrationScreen.element)
-    await showEnd(start(migrationRun))
+    await showEnd(await this.screenWakeLock.keepDuring(start(migrationRun)))
   }
 
   private async showResult(report: FinalReport, chosenMigration: ChosenMigration): Promise<void> {

@@ -14,7 +14,7 @@ import { languageButton, overflowingElements } from './page-parts.ts'
 import { changeTimeSpeed } from './time-parts.ts'
 
 const BUSY_HEADING = 'Open in another tab'
-const TAKE_OVER_BUTTON = 'Use this tab'
+const USE_TAB_BUTTON = 'Use this tab'
 const ONE_TAB_WARNING = /Use only one tab/
 
 test.setTimeout(60_000)
@@ -51,9 +51,9 @@ test('a second tab cannot touch the job, and can be used once the first is close
   await expect(secondPage.getByRole('heading', { name: BUSY_HEADING })).toBeVisible()
   await page.close()
 
-  await expect(button(secondPage, TAKE_OVER_BUTTON)).toBeVisible({ timeout: 5000 })
+  await expect(button(secondPage, USE_TAB_BUTTON)).toBeVisible({ timeout: 5000 })
   await expect(secondPage.locator(':focus')).toHaveRole('heading')
-  await button(secondPage, TAKE_OVER_BUTTON).click()
+  await button(secondPage, USE_TAB_BUTTON).click()
   await connectBothAccounts(secondPage)
   await button(secondPage, SNAPSHOT_BUTTON).click()
   await expect(currentStep(secondPage)).toHaveText(['Snapshot'])
