@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 
+export const PAGE_ADDRESS = 'http://127.0.0.1:4173/Spotmig/'
+
 export function languageButton(page: Page, name: 'Español' | 'English'): Locator {
   return page.getByRole('banner').getByRole('button', { name })
 }

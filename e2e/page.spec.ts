@@ -4,6 +4,7 @@ import {
   isGreen,
   languageButton,
   overflowingElements,
+  PAGE_ADDRESS,
   shownColours,
   textLines,
 } from './page-parts.ts'
@@ -12,7 +13,6 @@ const ENGLISH_STEPS = ['Setup', 'Connect', 'Snapshot', 'Review', 'Migrate', 'Res
 const SPANISH_STEPS = ['Preparación', 'Conexión', 'Lectura', 'Revisión', 'Migración', 'Resultado']
 const ACCENT = 'rgb(71, 193, 255)'
 const BLACK = 'rgb(0, 0, 0)'
-const PAGE_ADDRESS = 'http://127.0.0.1:4173/'
 
 function stepItems(page: Page): Locator {
   return page.getByRole('list', { name: /^(Steps|Pasos)$/ }).getByRole('listitem')

@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "preview:pages": "vite preview --base /Spotmig/",
     "lint": "node scripts/check-comments.ts && tsc --noEmit && eslint . && prettier --check .",
     "format": "prettier --write .",
     "sim": "node scripts/sim.ts",

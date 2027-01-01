@@ -7,7 +7,13 @@ import {
   SNAPSHOT_BUTTON,
   SOURCE_BUTTON,
 } from './demo-parts.ts'
-import { isGreen, languageButton, overflowingElements, shownColours } from './page-parts.ts'
+import {
+  isGreen,
+  languageButton,
+  overflowingElements,
+  PAGE_ADDRESS,
+  shownColours,
+} from './page-parts.ts'
 import {
   chooseAccount,
   enterClientId,
@@ -15,7 +21,6 @@ import {
   OTHER_CLIENT_ID,
 } from './spotify-parts.ts'
 
-const PAGE_ADDRESS = 'http://127.0.0.1:4173/'
 const TOKEN_ADDRESS = 'https://accounts.spotify.com/api/token'
 const TRY_AGAIN_BUTTON = 'Try again'
 const CHANGE_CLIENT_ID_BUTTON = 'Change the Client ID'

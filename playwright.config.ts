@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const previewAddress = 'http://127.0.0.1:4173/'
+const previewAddress = 'http://127.0.0.1:4173/Spotmig/'
 
 export default defineConfig({
   testDir: 'e2e',
@@ -8,7 +8,7 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: previewAddress },
   webServer: {
-    command: 'npm run build && npm run preview',
+    command: 'npm run build && npm run preview:pages',
     url: previewAddress,
     reuseExistingServer: false,
   },

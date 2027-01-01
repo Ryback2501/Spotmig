@@ -8,7 +8,13 @@ import {
   SNAPSHOT_TIMEOUT,
   SOURCE_BUTTON,
 } from './demo-parts.ts'
-import { isGreen, languageButton, overflowingElements, shownColours } from './page-parts.ts'
+import {
+  isGreen,
+  languageButton,
+  overflowingElements,
+  PAGE_ADDRESS,
+  shownColours,
+} from './page-parts.ts'
 import {
   chooseAccount,
   CLIENT_ID,
@@ -19,7 +25,6 @@ import {
   storedContents,
 } from './spotify-parts.ts'
 
-const PAGE_ADDRESS = 'http://127.0.0.1:4173/'
 const SOURCE_CONNECTED = 'Connected: Demo Source (source)'
 const DESTINATION_CONNECTED = 'Connected: Demo Destination (destination)'
 const CHANGE_SOURCE_BUTTON = 'Change the source account'
