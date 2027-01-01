@@ -1,5 +1,8 @@
 import type { AccountIdsReader, AccountProfile } from '../spotify/account-ids.ts'
-import type { Role } from '../spotify/spotify-request.ts'
+import { NetworkError } from '../spotify/http-client.ts'
+import { saysRateLimit } from '../spotify/rate-limit.ts'
+import { isUncertain } from '../spotify/request-retries.ts'
+import { type Role, SpotifyRequestError } from '../spotify/spotify-request.ts'
 import type { AccountTokens, TokenStorage } from '../spotify/token-storage.ts'
 
 export type AccountConnection =
@@ -56,7 +59,9 @@ export class AccountConnections {
     try {
       return await this.accountIdsReaderByRole[role].accountProfile()
     } catch (error) {
-      await this.tokenStorageByRole[role].deleteTokens()
+      if (!isTemporary(error)) {
+        await this.tokenStorageByRole[role].deleteTokens()
+      }
       throw error
     }
   }
@@ -68,6 +73,14 @@ export class AccountConnections {
       await tokenStorage.saveTokens({ ...tokens, displayName })
     }
   }
+}
+
+function isTemporary(error: unknown): boolean {
+  return (
+    error instanceof NetworkError ||
+    (error instanceof SpotifyRequestError &&
+      (isUncertain(error.response) || saysRateLimit(error.response)))
+  )
 }
 
 function otherRole(role: Role): Role {
