@@ -257,7 +257,7 @@ button[aria-disabled='true'] {
   column-gap: 12px;
 }
 
-.job-state-area:has(.is-error, .job-notice:not(:empty)) {
+.job-state-area:is(.needs-sign-in, :has(.job-notice:not(:empty))) {
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   row-gap: 12px;
@@ -735,7 +735,7 @@ button[aria-disabled='true'] {
 }
 
 @media (max-width: 479px) {
-  .job-state-area.is-paused {
+  .job-state-area:is(.is-paused, :has(.is-error)) {
     grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     row-gap: 12px;

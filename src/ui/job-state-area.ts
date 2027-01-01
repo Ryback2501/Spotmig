@@ -82,6 +82,7 @@ export class JobStateArea {
     this.jobButton.show(jobState)
     this.discardButton.hidden = !isPause(jobState)
     this.element.classList.toggle('is-paused', isPause(jobState))
+    this.element.classList.toggle('needs-sign-in', jobState.state === 'sign-in-needed')
     this.refresh()
   }
 
