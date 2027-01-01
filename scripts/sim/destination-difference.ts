@@ -11,6 +11,7 @@ function playlistLines(playlist: FakePlaylist): readonly string[] {
   return [
     `playlist "${name}" ${details}`,
     ...entries.map(({ item }) => item?.uri ?? 'an unavailable entry'),
+    `the end of "${name}"`,
   ]
 }
 
