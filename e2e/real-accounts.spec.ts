@@ -6,10 +6,12 @@ import { button, REVIEW_BUTTON, SNAPSHOT_BUTTON, SNAPSHOT_TIMEOUT } from './demo
 import { FINISH_TIMEOUT, RESUME_BUTTON, waitForEnd } from './migration-parts.ts'
 import { expectStoppedJob } from './reload-parts.ts'
 import { REST_BUTTON } from './result-parts.ts'
-import { choice, skippedRows, START_BUTTON, SUGGESTION_BUTTON } from './review-parts.ts'
+import { choice, planTotal, skippedRows, START_BUTTON, SUGGESTION_BUTTON } from './review-parts.ts'
 import { openSpotifyServer, signInToBothAccounts } from './spotify-parts.ts'
 
 const PODCAST_URIS = demoAccount().library.shows.map(({ show }) => show.uri)
+
+const WRITE_OF_SECOND_ROAD_TRIP_BATCH = 5
 
 test.setTimeout(60_000)
 
@@ -31,11 +33,15 @@ async function openRealReview(page: Page): Promise<void> {
   await button(page, REVIEW_BUTTON).click(SNAPSHOT_TIMEOUT)
 }
 
-async function migrateOnly(page: Page, name: string): Promise<void> {
+async function startOnly(page: Page, name: string): Promise<void> {
   await button(page, SUGGESTION_BUTTON).click()
   await choice(page, 'Short list').uncheck()
   await choice(page, name).check()
   await button(page, START_BUTTON).click()
+}
+
+async function migrateOnly(page: Page, name: string): Promise<void> {
+  await startOnly(page, name)
   await waitForEnd(page)
 }
 
@@ -63,11 +69,7 @@ test('the podcasts are saved in a later run, oldest first', async ({ page, conte
   expect(spotifyServer.savedUris()).toEqual([])
   await button(page, REST_BUTTON).click()
 
-  await button(page, SUGGESTION_BUTTON).click()
-  await choice(page, 'Short list').uncheck()
-  await choice(page, 'Podcasts').check()
-  await button(page, START_BUTTON).click()
-  await waitForEnd(page)
+  await migrateOnly(page, 'Podcasts')
 
   await expect(page.getByText('5 migrated, 0 skipped, 0 failed of 5').first()).toBeVisible()
   expect(spotifyServer.savedUris()).toEqual(PODCAST_URIS.toReversed())
@@ -82,12 +84,11 @@ test('a reload while a batch is on its way copies the playlist once and complete
   await openRealReview(page)
   await migrateOnly(page, 'Focus')
   await button(page, REST_BUTTON).click()
-  spotifyServer.loseAnswerOfWrite(5)
-  await button(page, SUGGESTION_BUTTON).click()
-  await choice(page, 'Short list').uncheck()
-  await choice(page, 'Road trip').check()
-  await button(page, START_BUTTON).click()
-  await expect.poll(() => spotifyServer.writeCount(), FINISH_TIMEOUT).toBe(5)
+  spotifyServer.loseAnswerOfWrite(WRITE_OF_SECOND_ROAD_TRIP_BATCH)
+  await startOnly(page, 'Road trip')
+  await expect
+    .poll(() => spotifyServer.writeCount(), FINISH_TIMEOUT)
+    .toBe(WRITE_OF_SECOND_ROAD_TRIP_BATCH)
 
   await page.reload()
   await expectStoppedJob(page)
@@ -97,6 +98,17 @@ test('a reload while a batch is on its way copies the playlist once and complete
   const copies = spotifyServer.copies('Road trip')
   expect(copies).toHaveLength(1)
   expect(copies.flatMap(copiedUris)).toEqual(sourceUris('Road trip'))
+})
+
+test('the review shows how many items each part of my library has', async ({ page, context }) => {
+  await openSpotifyServer(context)
+
+  await openRealReview(page)
+
+  await expect(choice(page, 'My playlists')).toHaveAccessibleName(/267 items/)
+  await expect(choice(page, 'Liked Songs')).toHaveAccessibleName(/120 items/)
+  await expect(choice(page, 'Albums')).toHaveAccessibleName(/30 items/)
+  await expect(planTotal(page)).toContainText('498 items: 495 to migrate, 3 skipped')
 })
 
 test('a local file with no title does not stop the snapshot, and is listed as skipped', async ({
