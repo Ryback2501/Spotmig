@@ -1,22 +1,23 @@
+import { ACTIVATION_MESSAGE } from '../sw/activation-message.ts'
 import type { RunningJobs } from './running-jobs.ts'
 
 const MILLISECONDS_BETWEEN_CHECKS = 60 * 60 * 1000
 
-interface AppVersion {
+interface AppBuild {
   addEventListener(type: 'statechange', listener: () => void): void
   postMessage(message: string): void
 }
 
-interface AppVersions {
-  readonly installing: AppVersion | null
-  readonly waiting: AppVersion | null
-  readonly active: AppVersion | null
+interface AppRegistration {
+  readonly installing: AppBuild | null
+  readonly waiting: AppBuild | null
+  readonly active: AppBuild | null
   addEventListener(type: 'updatefound', listener: () => void): void
   update(): Promise<unknown>
 }
 
 interface ServiceWorkers {
-  register(address: string): Promise<AppVersions>
+  register(address: string): Promise<AppRegistration>
   addEventListener(type: 'controllerchange', listener: () => void): void
 }
 
@@ -30,12 +31,16 @@ export class AppUpdate {
   private readonly serviceWorkers: ServiceWorkers
   private readonly settings: AppUpdateSettings
   private readonly readyListeners: (() => void)[] = []
-  private versions: AppVersions | null = null
+  private registration: AppRegistration | null = null
+  private hasNewBuild = false
   private lastCheckTime = 0
 
   constructor(serviceWorkers: ServiceWorkers, settings: AppUpdateSettings) {
     this.serviceWorkers = serviceWorkers
     this.settings = settings
+    serviceWorkers.addEventListener('controllerchange', () => {
+      void this.reloadForNewBuild()
+    })
   }
 
   onReady(listener: () => void): void {
@@ -44,19 +49,19 @@ export class AppUpdate {
 
   async start(): Promise<void> {
     this.lastCheckTime = this.settings.clock.now()
-    const versions = await this.serviceWorkers.register('./service-worker.js')
-    this.versions = versions
-    this.followInstallation(versions)
-    versions.addEventListener('updatefound', () => {
-      this.followInstallation(versions)
+    const registration = await this.serviceWorkers.register('./service-worker.js')
+    this.registration = registration
+    this.followInstallation(registration)
+    registration.addEventListener('updatefound', () => {
+      this.followInstallation(registration)
     })
-    this.announceNewVersion(versions)
+    this.announceNewBuild(registration)
   }
 
   async checkAfterAnHour(): Promise<void> {
     const now = this.settings.clock.now()
-    if (this.versions !== null && now - this.lastCheckTime > MILLISECONDS_BETWEEN_CHECKS) {
-      await this.versions.update()
+    if (this.registration !== null && now - this.lastCheckTime > MILLISECONDS_BETWEEN_CHECKS) {
+      await this.registration.update()
       this.lastCheckTime = now
     }
   }
@@ -67,29 +72,30 @@ export class AppUpdate {
 
   async apply(): Promise<void> {
     if (!(await this.hasToWait())) {
-      this.versions?.waiting?.postMessage('activate')
+      this.registration?.waiting?.postMessage(ACTIVATION_MESSAGE)
     }
   }
 
-  private followInstallation(versions: AppVersions): void {
-    versions.installing?.addEventListener('statechange', () => {
-      this.announceNewVersion(versions)
+  private followInstallation(registration: AppRegistration): void {
+    registration.installing?.addEventListener('statechange', () => {
+      this.announceNewBuild(registration)
     })
   }
 
-  private announceNewVersion({ active, waiting }: AppVersions): void {
+  private announceNewBuild({ active, waiting }: AppRegistration): void {
     if (active === null || waiting === null) {
       return
     }
-    this.serviceWorkers.addEventListener('controllerchange', this.reloadOnceStopped)
+    this.hasNewBuild = true
     for (const listener of this.readyListeners) {
       listener()
     }
   }
 
-  private readonly reloadOnceStopped = (): void => {
-    void this.settings.runningJobs.waitForThisTab().then(() => {
+  private async reloadForNewBuild(): Promise<void> {
+    if (this.hasNewBuild) {
+      await this.settings.runningJobs.waitForThisTab()
       this.settings.reloadPage()
-    })
+    }
   }
 }

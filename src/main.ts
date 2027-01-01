@@ -30,7 +30,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
       location.reload()
     },
   })
-  page.showUpdates(appUpdate)
+  page.addUpdateMessage(appUpdate, (error) => {
+    console.warn('The app could not check whether it can update:', error)
+  })
   appUpdate.start().catch((error: unknown) => {
     console.warn('The app will not open without a connection:', error)
   })

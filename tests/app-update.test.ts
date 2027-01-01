@@ -5,7 +5,7 @@ import { RunningJobs } from '../src/browser/running-jobs.ts'
 
 const MINUTE = 60_000
 
-class FakeVersion extends EventTarget {
+class FakeBuild extends EventTarget {
   readonly messages: string[] = []
 
   postMessage(message: string): void {
@@ -13,10 +13,10 @@ class FakeVersion extends EventTarget {
   }
 }
 
-class FakeVersions extends EventTarget {
-  installing: FakeVersion | null = null
-  waiting: FakeVersion | null = null
-  active: FakeVersion | null = new FakeVersion()
+class FakeRegistration extends EventTarget {
+  installing: FakeBuild | null = null
+  waiting: FakeBuild | null = null
+  active: FakeBuild | null = new FakeBuild()
   checkCount = 0
 
   update(): Promise<void> {
@@ -24,20 +24,20 @@ class FakeVersions extends EventTarget {
     return Promise.resolve()
   }
 
-  install(version: FakeVersion): void {
-    this.installing = version
+  install(build: FakeBuild): void {
+    this.installing = build
     this.dispatchEvent(new Event('updatefound'))
     this.installing = null
-    this.waiting = version
-    version.dispatchEvent(new Event('statechange'))
+    this.waiting = build
+    build.dispatchEvent(new Event('statechange'))
   }
 }
 
 class FakeServiceWorkers extends EventTarget {
-  readonly versions = new FakeVersions()
+  readonly registration = new FakeRegistration()
 
-  register(): Promise<FakeVersions> {
-    return Promise.resolve(this.versions)
+  register(): Promise<FakeRegistration> {
+    return Promise.resolve(this.registration)
   }
 }
 
@@ -61,59 +61,59 @@ class OpenedApp {
   }
 }
 
-it('says that a version found before is ready', async () => {
+it('says that a build found before is ready', async () => {
   const { appUpdate, events, serviceWorkers } = new OpenedApp()
-  serviceWorkers.versions.waiting = new FakeVersion()
+  serviceWorkers.registration.waiting = new FakeBuild()
 
   await appUpdate.start()
 
   expect(events).toEqual(['ready'])
 })
 
-it('says nothing about the first version, and does not reload for it', async () => {
+it('says nothing about the first build, and does not reload for it', async () => {
   const { appUpdate, events, serviceWorkers } = new OpenedApp()
-  serviceWorkers.versions.active = null
+  serviceWorkers.registration.active = null
   await appUpdate.start()
 
-  serviceWorkers.versions.install(new FakeVersion())
+  serviceWorkers.registration.install(new FakeBuild())
   serviceWorkers.dispatchEvent(new Event('controllerchange'))
   await Promise.resolve()
 
   expect(events).toEqual([])
 })
 
-it('activates a new version only when asked, and then reloads', async () => {
+it('activates a new build only when asked, and then reloads', async () => {
   const { appUpdate, events, serviceWorkers } = new OpenedApp()
   await appUpdate.start()
-  const newVersion = new FakeVersion()
-  serviceWorkers.versions.install(newVersion)
-  const earlyMessages = [...newVersion.messages]
+  const newBuild = new FakeBuild()
+  serviceWorkers.registration.install(newBuild)
+  const earlyMessages = [...newBuild.messages]
 
   await appUpdate.apply()
   serviceWorkers.dispatchEvent(new Event('controllerchange'))
 
   await expect.poll(() => events).toEqual(['ready', 'reloaded'])
   expect(earlyMessages).toEqual([])
-  expect(newVersion.messages).toEqual(['activate'])
+  expect(newBuild.messages).toEqual(['activate'])
 })
 
-it('does not activate a new version while a job runs', async () => {
+it('does not activate a new build while a job runs', async () => {
   const { appUpdate, runningJobs, serviceWorkers } = new OpenedApp()
   await appUpdate.start()
-  const newVersion = new FakeVersion()
-  serviceWorkers.versions.install(newVersion)
+  const newBuild = new FakeBuild()
+  serviceWorkers.registration.install(newBuild)
   void runningJobs.markDuring(new Promise(() => undefined))
 
   await appUpdate.apply()
 
   expect(await appUpdate.hasToWait()).toBe(true)
-  expect(newVersion.messages).toEqual([])
+  expect(newBuild.messages).toEqual([])
 })
 
 it('reloads only after its own job has stopped, when another tab updates', async () => {
   const { appUpdate, events, runningJobs, serviceWorkers } = new OpenedApp()
   await appUpdate.start()
-  serviceWorkers.versions.install(new FakeVersion())
+  serviceWorkers.registration.install(new FakeBuild())
   const jobEvents = new EventTarget()
   const job = new Promise<void>((resolve) => {
     jobEvents.addEventListener('stop', () => {
@@ -132,7 +132,7 @@ it('reloads only after its own job has stopped, when another tab updates', async
   await expect.poll(() => events).toEqual(['ready', 'reloaded'])
 })
 
-it('looks for a new version again only after more than an hour', async () => {
+it('looks for a new build again only after more than an hour', async () => {
   const openedApp = new OpenedApp()
   const { appUpdate, serviceWorkers } = openedApp
   await appUpdate.start()
@@ -140,13 +140,13 @@ it('looks for a new version again only after more than an hour', async () => {
 
   openedApp.now = 60 * MINUTE
   await appUpdate.checkAfterAnHour()
-  checkCounts.push(serviceWorkers.versions.checkCount)
+  checkCounts.push(serviceWorkers.registration.checkCount)
   openedApp.now = 61 * MINUTE
   await appUpdate.checkAfterAnHour()
-  checkCounts.push(serviceWorkers.versions.checkCount)
+  checkCounts.push(serviceWorkers.registration.checkCount)
   openedApp.now = 62 * MINUTE
   await appUpdate.checkAfterAnHour()
-  checkCounts.push(serviceWorkers.versions.checkCount)
+  checkCounts.push(serviceWorkers.registration.checkCount)
 
   expect(checkCounts).toEqual([0, 1, 1])
 })

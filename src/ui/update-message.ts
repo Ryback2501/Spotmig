@@ -5,25 +5,32 @@ import { liveRegion, showLiveText } from './live-text.ts'
 
 const MILLISECONDS_BETWEEN_REFRESHES = 1000
 
+interface UpdateMessageActions {
+  onClose(): void
+  reportError(error: unknown): void
+}
+
 export class UpdateMessage {
   readonly element = document.createElement('div')
   private readonly pageLanguage: PageLanguage
   private readonly appUpdate: AppUpdate
+  private readonly actions: UpdateMessageActions
   private readonly statusLine = liveRegion('update-status')
   private readonly buttons = document.createElement('div')
   private readonly updateButton: HTMLButtonElement
   private status: 'hidden' | 'ready' | 'waiting' = 'hidden'
   private refreshTimer: number | undefined
 
-  constructor(pageLanguage: PageLanguage, appUpdate: AppUpdate, onClose: () => void) {
+  constructor(pageLanguage: PageLanguage, appUpdate: AppUpdate, actions: UpdateMessageActions) {
     this.pageLanguage = pageLanguage
     this.appUpdate = appUpdate
+    this.actions = actions
     this.updateButton = mainButton('update.button', pageLanguage, () => {
       this.update()
     })
     const closeButton = textButton('update.close', pageLanguage, () => {
       this.close()
-      onClose()
+      actions.onClose()
     })
     this.buttons.className = 'actions'
     this.buttons.append(this.updateButton, closeButton)
@@ -56,18 +63,23 @@ export class UpdateMessage {
       (hasToWait) => {
         this.showIfOpen(hasToWait ? 'waiting' : 'ready')
       },
-      () => {
-        this.showIfOpen('waiting')
+      (error: unknown) => {
+        this.waitAfter(error)
       },
     )
   }
 
   private update(): void {
     if (this.status === 'ready') {
-      this.appUpdate.apply().catch(() => {
-        this.showIfOpen('waiting')
+      this.appUpdate.apply().catch((error: unknown) => {
+        this.waitAfter(error)
       })
     }
+  }
+
+  private waitAfter(error: unknown): void {
+    this.actions.reportError(error)
+    this.showIfOpen('waiting')
   }
 
   private showIfOpen(status: 'ready' | 'waiting'): void {

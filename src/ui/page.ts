@@ -56,9 +56,12 @@ export class Page {
     this.appName.append(demoLabel)
   }
 
-  showUpdates(appUpdate: AppUpdate): void {
-    const updateMessage = new UpdateMessage(this.pageLanguage, appUpdate, () => {
-      this.focusHeading()
+  addUpdateMessage(appUpdate: AppUpdate, reportError: (error: unknown) => void): void {
+    const updateMessage = new UpdateMessage(this.pageLanguage, appUpdate, {
+      onClose: () => {
+        this.focusHeading()
+      },
+      reportError,
     })
     this.main.before(updateMessage.element)
   }

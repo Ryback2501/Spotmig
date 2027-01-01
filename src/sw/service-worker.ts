@@ -1,3 +1,4 @@
+import { ACTIVATION_MESSAGE } from './activation-message.ts'
 import { AppFiles, type BuiltFile } from './app-files.ts'
 
 declare const self: ServiceWorkerGlobalScope
@@ -19,7 +20,7 @@ self.addEventListener('activate', (event) => {
 })
 
 self.addEventListener('message', (event) => {
-  if (event.data === 'activate') {
+  if (event.data === ACTIVATION_MESSAGE) {
     event.waitUntil(self.skipWaiting())
   }
 })

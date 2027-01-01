@@ -31,8 +31,8 @@ export class UpdatedAppServer {
       ({ contentType, contents }) => {
         response.writeHead(200, { 'content-type': contentType }).end(contents)
       },
-      () => {
-        response.writeHead(502).end()
+      (error: unknown) => {
+        response.writeHead(502).end(`${url}: ${String(error)}`)
       },
     )
   })
@@ -57,7 +57,10 @@ export class UpdatedAppServer {
 
   async publishNewVersion({ oldText, newText }: TextChange): Promise<void> {
     const serviceWorker = await this.builtText(SERVICE_WORKER_NAME)
-    const scriptName = SCRIPT_NAME.exec(serviceWorker)?.[0] ?? ''
+    const scriptName = SCRIPT_NAME.exec(serviceWorker)?.[0]
+    if (scriptName === undefined) {
+      throw new Error(`${SERVICE_WORKER_NAME} names no script of the app`)
+    }
     const script = await this.builtText(scriptName)
     const newScript = script.replaceAll(oldText, newText)
     const newServiceWorker = serviceWorker
