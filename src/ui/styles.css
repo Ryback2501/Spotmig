@@ -383,6 +383,118 @@ button[aria-disabled='true'] {
   outline: none;
 }
 
+.selection-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.open-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  background: none;
+}
+
+.open-button::before {
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 4px;
+  border: solid var(--secondary-text);
+  border-width: 2px 2px 0 0;
+  rotate: 45deg;
+  content: '';
+}
+
+.entry-dialog {
+  width: min(640px, 100vw);
+  max-width: none;
+  height: min(960px, 100dvh);
+  max-height: none;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    env(safe-area-inset-bottom) max(12px, env(safe-area-inset-left));
+  border: none;
+  background: var(--panel);
+  color: var(--primary-text);
+}
+
+.entry-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.entry-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.entry-dialog-list {
+  flex: 1;
+  min-height: 0;
+}
+
+.long-list {
+  height: 60dvh;
+  overflow: hidden auto;
+  overflow-anchor: none;
+}
+
+.entry-dialog-list .long-list {
+  height: 100%;
+  overscroll-behavior: contain;
+}
+
+.long-list:focus-visible {
+  outline-offset: -3px;
+}
+
+.long-list ul {
+  position: relative;
+  height: calc(var(--row-count) * var(--row-height, 0px));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.long-list li {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--row-index) * var(--row-height, 0px));
+}
+
+.long-list .entry-row {
+  grid-template-columns: var(--place-width) 48px minmax(0, 1fr);
+  height: 4rem;
+}
+
+.entry-place {
+  color: var(--secondary-text);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.long-list .row-title,
+.entry-row .row-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.long-list .text-row {
+  height: 6.5rem;
+}
+
+.long-list .text-row .row-detail {
+  max-height: 4rem;
+  overflow: hidden;
+}
+
 .option-group {
   display: grid;
   gap: 4px;
@@ -550,6 +662,10 @@ button[aria-disabled='true'] {
 }
 
 @media (min-width: 640px) {
+  .long-list .text-row {
+    height: 5.25rem;
+  }
+
   .account-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
