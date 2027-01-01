@@ -1,6 +1,7 @@
 import { startApp } from './app.ts'
 import { AppInstallation } from './browser/app-installation.ts'
 import { NetworkStatus } from './browser/network-status.ts'
+import { RunningJobs } from './browser/running-jobs.ts'
 import { startDemo } from './demo.ts'
 import { demoAddress } from './demo-address.ts'
 import { preferredLanguage } from './i18n/language.ts'
@@ -22,13 +23,14 @@ const page = new Page(
   new NetworkStatus(navigator, window),
   new AppInstallation(navigator, window),
 )
+const runningJobs = new RunningJobs('locks' in navigator ? navigator.locks : null)
 const address = demoAddress(new URLSearchParams(location.search))
 if (address.kind !== 'no-demo') {
   page.markAsDemo()
 }
 switch (address.kind) {
   case 'no-demo':
-    page.reportFailure(startApp(page, pageLanguage))
+    page.reportFailure(startApp(page, pageLanguage, runningJobs))
     break
   case 'unknown-problem':
     page.show(
@@ -43,5 +45,5 @@ switch (address.kind) {
     )
     break
   case 'demo':
-    page.reportFailure(startDemo(page, pageLanguage, address))
+    page.reportFailure(startDemo(page, pageLanguage, { options: address, runningJobs }))
 }

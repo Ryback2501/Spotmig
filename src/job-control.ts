@@ -1,3 +1,4 @@
+import type { RunningJobs } from './browser/running-jobs.ts'
 import type { ScreenWakeLock } from './browser/screen-wake-lock.ts'
 import type { AccountConnections } from './engine/account-connections.ts'
 import type { JobOutcome } from './engine/pausable-job.ts'
@@ -10,6 +11,7 @@ import type { Page } from './ui/page.ts'
 interface JobControlSettings {
   readonly accountConnections: AccountConnections
   readonly stoppedJob: StoppedJob
+  readonly runningJobs: RunningJobs
   readonly screenWakeLock: ScreenWakeLock
   showStop(stopCheck: StopCheck): Promise<void>
   discard(): Promise<void>
@@ -45,8 +47,8 @@ export class JobControl {
   }
 
   async waitForOutcome(jobName: string, pendingOutcome: Promise<JobOutcome>): Promise<JobOutcome> {
-    const { screenWakeLock, showStop, stoppedJob } = this.settings
-    const outcome = await screenWakeLock.keepDuring(pendingOutcome)
+    const { runningJobs, screenWakeLock, showStop, stoppedJob } = this.settings
+    const outcome = await screenWakeLock.keepDuring(runningJobs.markDuring(pendingOutcome))
     if (isDifferentAccount(outcome)) {
       await showStop(await stoppedJob.checkAndStore(null))
       return outcome

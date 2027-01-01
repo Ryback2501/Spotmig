@@ -1,6 +1,7 @@
 import { FetchFormClient } from './browser/fetch-form-client.ts'
 import { FetchHttpClient } from './browser/fetch-http-client.ts'
 import { PageVisibility } from './browser/page-visibility.ts'
+import type { RunningJobs } from './browser/running-jobs.ts'
 import { ScreenWakeLock } from './browser/screen-wake-lock.ts'
 import { StoragePersistence } from './browser/storage-persistence.ts'
 import type { SpotifyAccess } from './browser-job.ts'
@@ -33,6 +34,7 @@ const REQUEST_GAP_MILLISECONDS = 100
 class App {
   private readonly page: Page
   private readonly pageLanguage: PageLanguage
+  private readonly runningJobs: RunningJobs
   private readonly databaseOpener: SingleTabDatabaseOpener
   private readonly clientIdStorage = new LocalTextStorage('spotmig:client-id', () => localStorage)
   private readonly attemptStorage = new SessionValueStorage<SignInAttempt>(
@@ -53,9 +55,10 @@ class App {
   }
   private clientId = this.signInsClientIdStorage.value() ?? this.clientIdStorage.text()
 
-  constructor(page: Page, pageLanguage: PageLanguage) {
+  constructor(page: Page, pageLanguage: PageLanguage, runningJobs: RunningJobs) {
     this.page = page
     this.pageLanguage = pageLanguage
+    this.runningJobs = runningJobs
     this.databaseOpener = new SingleTabDatabaseOpener(page, pageLanguage, {
       databaseName: DATABASE_NAME,
       locks: 'locks' in navigator ? navigator.locks : null,
@@ -157,6 +160,7 @@ class App {
     return new JobFlow(this.page, this.pageLanguage, {
       jobDatabase: await this.databaseOpener.ownDatabase(),
       spotifyAccess: this.spotifyAccess(clientId),
+      runningJobs: this.runningJobs,
       screenWakeLock: new ScreenWakeLock(
         'wakeLock' in navigator ? navigator.wakeLock : null,
         this.pageVisibility,
@@ -210,12 +214,16 @@ function reloadWhenShownAgain(): void {
   })
 }
 
-export async function startApp(page: Page, pageLanguage: PageLanguage): Promise<void> {
+export async function startApp(
+  page: Page,
+  pageLanguage: PageLanguage,
+  runningJobs: RunningJobs,
+): Promise<void> {
   const pageAddressOnLoopback = loopbackPageAddress(location.href)
   if (pageAddressOnLoopback !== null) {
     page.show('setup', localhostScreen(pageAddressOnLoopback, pageLanguage))
     return
   }
   reloadWhenShownAgain()
-  await new App(page, pageLanguage).start(takeSignInReturn())
+  await new App(page, pageLanguage, runningJobs).start(takeSignInReturn())
 }

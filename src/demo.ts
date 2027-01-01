@@ -1,4 +1,5 @@
 import { PageVisibility } from './browser/page-visibility.ts'
+import type { RunningJobs } from './browser/running-jobs.ts'
 import { ScreenWakeLock } from './browser/screen-wake-lock.ts'
 import { StoragePersistence } from './browser/storage-persistence.ts'
 import type { SpotifyAccess } from './browser-job.ts'
@@ -30,6 +31,11 @@ const NO_INDEXED_DB: IndexedDbEnvironment = {
   IDBKeyRange,
 }
 
+interface DemoStart {
+  readonly options: DemoOptions
+  readonly runningJobs: RunningJobs
+}
+
 function demoDatabaseName({ libraryName }: DemoOptions): string {
   return libraryName === null ? DEMO_DATABASE_NAME : `${DEMO_DATABASE_NAME}:${libraryName}`
 }
@@ -57,7 +63,7 @@ function demoAccess(demoSpotify: DemoSpotify, hasJob: boolean): SpotifyAccess {
 
 async function demoSettings(
   jobDatabase: JobDatabase,
-  options: DemoOptions,
+  { options, runningJobs }: DemoStart,
 ): Promise<JobFlowSettings> {
   const pageVisibility = new PageVisibility(document)
   const hasWakeLock = options.problem !== 'no-wake-lock' && 'wakeLock' in navigator
@@ -74,6 +80,7 @@ async function demoSettings(
   return {
     jobDatabase,
     spotifyAccess: demoAccess(demoSpotify, hasJob),
+    runningJobs,
     screenWakeLock: new ScreenWakeLock(hasWakeLock ? navigator.wakeLock : null, pageVisibility),
     storagePersistence: demoPersistence(options),
     changeClientId: null,
@@ -92,8 +99,9 @@ async function demoSettings(
 export async function startDemo(
   page: Page,
   pageLanguage: PageLanguage,
-  options: DemoOptions,
+  demoStart: DemoStart,
 ): Promise<void> {
+  const { options } = demoStart
   if (options.problem === 'newer-job') {
     page.show('connect', newerJobScreen(pageLanguage))
     return
@@ -105,6 +113,6 @@ export async function startDemo(
     indexedDbEnvironment: options.problem === 'no-storage' ? NO_INDEXED_DB : window,
   })
   const jobDatabase = await databaseOpener.ownDatabase()
-  const settings = await demoSettings(jobDatabase, options)
+  const settings = await demoSettings(jobDatabase, demoStart)
   await new JobFlow(page, pageLanguage, settings).open()
 }
