@@ -1,5 +1,6 @@
 import { PageVisibility } from './browser/page-visibility.ts'
 import { ScreenWakeLock } from './browser/screen-wake-lock.ts'
+import type { SpotifyAccess } from './browser-job.ts'
 import { isJobStored } from './engine/job-stage.ts'
 import { DEMO_CLIENT_ID, type DemoOptions, DemoSpotify } from './fake/demo-spotify.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
@@ -32,6 +33,22 @@ function demoDatabaseName({ libraryName }: DemoOptions): string {
   return libraryName === null ? DEMO_DATABASE_NAME : `${DEMO_DATABASE_NAME}:${libraryName}`
 }
 
+function demoAccess(demoSpotify: DemoSpotify, hasJob: boolean): SpotifyAccess {
+  const firstTokens = (role: Role): AccountTokens | null =>
+    hasJob ? demoSpotify.keptTokens(role) : null
+  return {
+    httpClient: demoSpotify.httpClient,
+    formClient: demoSpotify.formClient,
+    clientId: DEMO_CLIENT_ID,
+    requestGapMilliseconds: demoSpotify.requestGapMilliseconds,
+    tokenStorageByRole: {
+      SOURCE: new MemoryTokenStorage('SOURCE', firstTokens('SOURCE')),
+      DESTINATION: new MemoryTokenStorage('DESTINATION', firstTokens('DESTINATION')),
+    },
+    signIn: (role) => Promise.resolve(demoSpotify.signIn(role)),
+  }
+}
+
 async function demoSettings(
   jobDatabase: JobDatabase,
   options: DemoOptions,
@@ -48,21 +65,9 @@ async function demoSettings(
   pageVisibility.onShown(() => {
     demoSpotify.loseAnswer()
   })
-  const firstTokens = (role: Role): AccountTokens | null =>
-    hasJob ? demoSpotify.keptTokens(role) : null
   return {
     jobDatabase,
-    spotifyAccess: {
-      httpClient: demoSpotify.httpClient,
-      formClient: demoSpotify.formClient,
-      clientId: DEMO_CLIENT_ID,
-      requestGapMilliseconds: demoSpotify.requestGapMilliseconds,
-      tokenStorageByRole: {
-        SOURCE: new MemoryTokenStorage('SOURCE', firstTokens('SOURCE')),
-        DESTINATION: new MemoryTokenStorage('DESTINATION', firstTokens('DESTINATION')),
-      },
-      signIn: (role) => Promise.resolve(demoSpotify.signIn(role)),
-    },
+    spotifyAccess: demoAccess(demoSpotify, hasJob),
     screenWakeLock: new ScreenWakeLock(hasWakeLock ? navigator.wakeLock : null, pageVisibility),
     changeClientId: null,
     onResume: () => {
