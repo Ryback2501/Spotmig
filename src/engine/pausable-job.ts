@@ -1,6 +1,6 @@
 import type { Clock } from '../spotify/clock.ts'
 import type { AccountIdsByRole, AccountRefusal, JobAccounts } from './job-accounts.ts'
-import { allRoles, type JobPause, jobPause } from './job-pause.ts'
+import { combinedRoles, type JobPause, jobPause } from './job-pause.ts'
 import { resumeTime } from './job-state.ts'
 import type { JobStorage } from './job-storage.ts'
 
@@ -50,7 +50,7 @@ export class PausableJob {
       throw error
     }
     return pause.state === 'sign-in-needed'
-      ? { ...pause, roles: allRoles(pause.roles, await this.jobAccounts.missingRoles()) }
+      ? { ...pause, roles: combinedRoles(pause.roles, await this.jobAccounts.missingRoles()) }
       : pause
   }
 

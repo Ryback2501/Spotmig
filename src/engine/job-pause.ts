@@ -19,7 +19,7 @@ export type JobPause =
   | { readonly state: 'paused-error'; readonly status: number }
   | { readonly state: 'waiting-for-choice'; readonly playlistName: string }
 
-export function allRoles(one: readonly Role[], other: readonly Role[]): readonly Role[] {
+export function combinedRoles(one: readonly Role[], other: readonly Role[]): readonly Role[] {
   return ROLES.filter((role) => one.includes(role) || other.includes(role))
 }
 

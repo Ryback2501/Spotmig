@@ -71,7 +71,7 @@ export class JobFlow {
         break
       case 'snapshot':
       case 'migration':
-        await this.showStop(await this.browserJob.stoppedJob.check(null))
+        await this.showStop(await this.browserJob.stoppedJob.checkAndStore(null))
         break
       case 'review':
         await this.openReview()
@@ -84,7 +84,7 @@ export class JobFlow {
   async openAfterSignIn(result: SignInResult): Promise<void> {
     const stage = await this.browserJob.stage()
     if (stage === 'snapshot' || stage === 'migration') {
-      await this.showStop(await this.browserJob.stoppedJob.check(result))
+      await this.showStop(await this.browserJob.stoppedJob.checkAndStore(result))
     } else if (stage === 'newer-version' || result === 'signed-in') {
       await this.open()
     } else {

@@ -48,7 +48,7 @@ export class JobControl {
     const { screenWakeLock, showStop, stoppedJob } = this.settings
     const outcome = await screenWakeLock.keepDuring(pendingOutcome)
     if (isDifferentAccount(outcome)) {
-      await showStop(await stoppedJob.check(null))
+      await showStop(await stoppedJob.checkAndStore(null))
       return outcome
     }
     const state = outcome.status === 'paused' ? outcome.pause.state : null
@@ -62,7 +62,7 @@ export class JobControl {
   private async signIn(role: Role, resume: () => Promise<void>): Promise<void> {
     const { accountConnections, showStop, stoppedJob } = this.settings
     const result = await signInResult(accountConnections.signInAgain(role))
-    const stopCheck = await stoppedJob.check(result)
+    const stopCheck = await stoppedJob.checkAndStore(result)
     await (stopCheck.goesOn ? resume() : showStop(stopCheck))
   }
 }

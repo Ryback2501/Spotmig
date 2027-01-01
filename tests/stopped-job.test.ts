@@ -45,14 +45,18 @@ describe('StoppedJob when a sign-in is missing', () => {
     await tokenStorageByRole.SOURCE.deleteTokens()
     await tokenStorageByRole.DESTINATION.deleteTokens()
 
-    expect(await stoppedJob.check(null)).toEqual({ pause: BOTH_NEEDED, notices: [], goesOn: false })
+    expect(await stoppedJob.checkAndStore(null)).toEqual({
+      pause: BOTH_NEEDED,
+      notices: [],
+      goesOn: false,
+    })
   })
 
   it('names the missing account of a job with another pause, and keeps that pause', async () => {
     const { jobStorage, stoppedJob, tokenStorageByRole } = await stoppedDemo({ state: 'paused' })
     await tokenStorageByRole.DESTINATION.deleteTokens()
 
-    expect(await stoppedJob.check(null)).toMatchObject({ pause: DESTINATION_NEEDED })
+    expect(await stoppedJob.checkAndStore(null)).toMatchObject({ pause: DESTINATION_NEEDED })
 
     expect(await jobStorage.pause()).toEqual({ state: 'paused' })
   })
@@ -63,7 +67,7 @@ describe('StoppedJob after a sign-in', () => {
     const { accountConnections, stoppedJob } = await stoppedDemo(DESTINATION_NEEDED)
     await accountConnections.signInAgain('DESTINATION')
 
-    expect(await stoppedJob.check('signed-in')).toEqual({
+    expect(await stoppedJob.checkAndStore('signed-in')).toEqual({
       pause: { state: 'paused' },
       notices: [],
       goesOn: true,
@@ -78,7 +82,7 @@ describe('StoppedJob after a sign-in', () => {
     const { accountConnections, stoppedJob } = await stoppedDemo(pause)
     await accountConnections.signInAgain('DESTINATION')
 
-    expect(await stoppedJob.check('signed-in')).toEqual({
+    expect(await stoppedJob.checkAndStore('signed-in')).toEqual({
       pause: { state: 'paused' },
       notices: [],
       goesOn: false,
@@ -90,12 +94,12 @@ describe('StoppedJob after a sign-in', () => {
       await stoppedDemo(DESTINATION_NEEDED)
     await tokenStorageByRole.SOURCE.deleteTokens()
     await tokenStorageByRole.DESTINATION.deleteTokens()
-    await stoppedJob.check(null)
+    await stoppedJob.checkAndStore(null)
     await accountConnections.signInAgain('SOURCE')
-    expect(await stoppedJob.check('signed-in')).toMatchObject({ pause: DESTINATION_NEEDED })
+    expect(await stoppedJob.checkAndStore('signed-in')).toMatchObject({ pause: DESTINATION_NEEDED })
     await accountConnections.signInAgain('DESTINATION')
 
-    expect(await stoppedJob.check('signed-in')).toMatchObject({
+    expect(await stoppedJob.checkAndStore('signed-in')).toMatchObject({
       pause: { state: 'paused' },
       goesOn: false,
     })
@@ -108,7 +112,7 @@ describe('StoppedJob after a sign-in', () => {
     await jobStorage.saveWait({ end: 1_200_000, reason: 'rate-limit' })
     const send = vi.spyOn(demoSpotify.httpClient, 'send')
 
-    expect(await stoppedJob.check('signed-in')).toEqual({
+    expect(await stoppedJob.checkAndStore('signed-in')).toEqual({
       pause: { state: 'paused' },
       notices: [],
       goesOn: true,
@@ -120,7 +124,7 @@ describe('StoppedJob after a sign-in', () => {
   it('waits for Resume when the page is only opened again', async () => {
     const { stoppedJob } = await stoppedDemo(DESTINATION_NEEDED)
 
-    expect(await stoppedJob.check(null)).toMatchObject({
+    expect(await stoppedJob.checkAndStore(null)).toMatchObject({
       pause: { state: 'paused' },
       goesOn: false,
     })
@@ -132,7 +136,7 @@ describe('StoppedJob after a sign-in that did not work', () => {
     const { jobStorage, stoppedJob, tokenStorageByRole } = await stoppedDemo(DESTINATION_NEEDED)
     await tokenStorageByRole.DESTINATION.saveTokens(OTHER_TOKENS)
 
-    expect(await stoppedJob.check('signed-in')).toEqual({
+    expect(await stoppedJob.checkAndStore('signed-in')).toEqual({
       pause: DESTINATION_NEEDED,
       notices: [
         {
@@ -154,7 +158,7 @@ describe('StoppedJob after a sign-in that did not work', () => {
     await tokenStorageByRole.SOURCE.saveTokens(OTHER_TOKENS)
     await tokenStorageByRole.DESTINATION.saveTokens(OTHER_TOKENS)
 
-    expect(await stoppedJob.check(null)).toMatchObject({
+    expect(await stoppedJob.checkAndStore(null)).toMatchObject({
       pause: BOTH_NEEDED,
       notices: [{ role: 'SOURCE' }, { role: 'DESTINATION' }],
     })
@@ -164,7 +168,7 @@ describe('StoppedJob after a sign-in that did not work', () => {
     const { stoppedJob, tokenStorageByRole } = await stoppedDemo(DESTINATION_NEEDED)
     await tokenStorageByRole.DESTINATION.deleteTokens()
 
-    expect(await stoppedJob.check('permission-refused')).toEqual({
+    expect(await stoppedJob.checkAndStore('permission-refused')).toEqual({
       pause: DESTINATION_NEEDED,
       notices: [{ reason: 'permission-refused' }],
       goesOn: false,
@@ -176,7 +180,7 @@ describe('StoppedJob after a sign-in that did not work', () => {
     await accountConnections.signInAgain('DESTINATION')
     vi.spyOn(demoSpotify.httpClient, 'send').mockRejectedValue(new NetworkError('offline'))
 
-    expect(await stoppedJob.check('signed-in')).toEqual({
+    expect(await stoppedJob.checkAndStore('signed-in')).toEqual({
       pause: { state: 'paused' },
       notices: [{ reason: 'no-connection' }],
       goesOn: false,
