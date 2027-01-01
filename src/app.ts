@@ -33,7 +33,11 @@ class App {
     SOURCE: new SessionTokenStorage('SOURCE', sessionStorage),
     DESTINATION: new SessionTokenStorage('DESTINATION', sessionStorage),
   }
-  private clientId = this.clientIdStorage.text()
+  private readonly signInsClientIdStorage = new SessionRecord<string>(
+    'spotmig:sign-ins-client-id',
+    sessionStorage,
+  )
+  private clientId = this.signInsClientIdStorage.value() ?? this.clientIdStorage.text()
   private pendingDatabase: Promise<JobDatabase> | null = null
 
   constructor(page: Page, pageLanguage: PageLanguage) {
@@ -86,6 +90,7 @@ class App {
     if (clientId !== this.clientId) {
       await this.tokenStorageByRole.SOURCE.deleteTokens()
       await this.tokenStorageByRole.DESTINATION.deleteTokens()
+      this.signInsClientIdStorage.delete()
     }
     this.clientId = clientId
     this.clientIdStorage.save(clientId)
@@ -114,6 +119,7 @@ class App {
       requestGapMilliseconds: REQUEST_GAP_MILLISECONDS,
       tokenStorageByRole: this.tokenStorageByRole,
       signIn: async (role) => {
+        this.signInsClientIdStorage.save(clientId)
         await redirectSignIn.start(role)
         return new Promise(() => undefined)
       },
