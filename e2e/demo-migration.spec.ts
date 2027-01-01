@@ -211,6 +211,8 @@ test('nothing is cut off at 320 px, and nothing is green', async ({ page }) => {
   await waitForEnd(page)
 
   expect(await overflowingElements(page)).toEqual([])
+  const percentageBox = await page.getByText('100%', { exact: true }).first().boundingBox()
+  expect(percentageBox?.height).toBeLessThan(30)
   await languageButton(page, 'Español').click()
   expect(await overflowingElements(page)).toEqual([])
 })
