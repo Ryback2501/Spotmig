@@ -14,6 +14,10 @@ export class UserPause {
     this.isRequested = true
   }
 
+  withdraw(): void {
+    this.isRequested = false
+  }
+
   stopIfRequested(): void {
     if (!this.isPostponed) {
       this.stopEvenIfPostponed()
