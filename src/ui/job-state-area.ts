@@ -3,7 +3,7 @@ import type { TextKey } from '../i18n/dictionary.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { countdownText } from './countdown.ts'
 import { liveRegion, showLiveText } from './live-text.ts'
-import { type JobActions, PauseButton } from './pause-button.ts'
+import { type JobActions, JobButton } from './job-button.ts'
 
 const MILLISECONDS_PER_SECOND = 1000
 
@@ -40,20 +40,20 @@ export class JobStateArea {
   private readonly ownTextKeys: OwnTextKeys
   private readonly stateLine = liveRegion('job-state')
   private readonly countdown = document.createElement('p')
-  private readonly pauseButton: PauseButton
+  private readonly jobButton: JobButton
   private jobState: JobState = { state: 'running' }
   private countdownTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor(pageLanguage: PageLanguage, ownTextKeys: OwnTextKeys, jobActions: JobActions) {
     this.pageLanguage = pageLanguage
     this.ownTextKeys = ownTextKeys
-    this.pauseButton = new PauseButton(pageLanguage, jobActions)
+    this.jobButton = new JobButton(pageLanguage, jobActions)
     this.countdown.className = 'job-countdown'
     this.countdown.role = 'timer'
     this.element.className = 'job-state-area'
     const texts = document.createElement('div')
     texts.append(this.stateLine, this.countdown)
-    this.element.append(texts, this.pauseButton.element)
+    this.element.append(texts, this.jobButton.element)
     pageLanguage.follow(() => {
       this.refresh()
     })
@@ -61,7 +61,7 @@ export class JobStateArea {
 
   show(jobState: JobState): void {
     this.jobState = jobState
-    this.pauseButton.show(jobState)
+    this.jobButton.show(jobState)
     this.refresh()
   }
 
@@ -74,7 +74,7 @@ export class JobStateArea {
     this.countdown.textContent = this.pageLanguage.text('countdown.remaining', {
       time: countdownText(remainingMilliseconds),
     })
-    this.pauseButton.refresh()
+    this.jobButton.refresh()
     if (remainingMilliseconds > 0) {
       this.refreshAtNextSecond(remainingMilliseconds)
     }

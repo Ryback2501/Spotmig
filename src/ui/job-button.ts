@@ -7,7 +7,7 @@ export interface JobActions {
   resume(): void
 }
 
-export class PauseButton {
+export class JobButton {
   readonly element = document.createElement('button')
   private readonly pageLanguage: PageLanguage
   private readonly jobActions: JobActions
