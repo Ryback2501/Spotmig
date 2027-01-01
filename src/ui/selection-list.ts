@@ -142,7 +142,7 @@ export class SelectionList {
         title: spotifyName(owned.playlist.name),
         coverUrl: owned.playlist.coverUrl,
         isSelectable: isUnprocessed,
-        open: this.opening(
+        open: this.entryOpener(
           () => owned.playlist.name,
           owned.kind === 'to-copy' ? owned.entries : [],
         ),
@@ -167,7 +167,7 @@ export class SelectionList {
         title: localizedElement('div', `category.${name}`, this.pageLanguage),
         coverUrl: null,
         isSelectable: isUnprocessed && status === 'complete',
-        open: this.opening(() => this.pageLanguage.text(`category.${name}`), entries),
+        open: this.entryOpener(() => this.pageLanguage.text(`category.${name}`), entries),
         details: () => {
           if (status === 'unavailable') {
             return [this.pageLanguage.text('review.unavailable')]
@@ -179,7 +179,7 @@ export class SelectionList {
     )
   }
 
-  private opening(name: () => string, entries: readonly SnapshotEntry[]): (() => void) | null {
+  private entryOpener(name: () => string, entries: readonly SnapshotEntry[]): (() => void) | null {
     return entries.length === 0
       ? null
       : () => {

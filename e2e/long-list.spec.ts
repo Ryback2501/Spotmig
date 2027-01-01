@@ -15,7 +15,7 @@ import {
   rowAt,
   rowTextsWhileScrolling,
   scrollToShare,
-  visiblePlaces,
+  visiblePositions,
 } from './list-parts.ts'
 import { waitForEnd } from './migration-parts.ts'
 import { isGreen, languageButton, shownColours } from './page-parts.ts'
@@ -108,12 +108,12 @@ test('the last of 5,000 entries shows at once, with at most 100 rows in the page
 
   await scrollToShare(list, 1)
 
-  expect((await visiblePlaces(list)).at(-1)).toBe(5000)
+  expect((await visiblePositions(list)).at(-1)).toBe(5000)
   await expect(rowAt(list, 5000)).toContainText('5,000')
   await expect(rowAt(list, 5000)).toHaveAttribute('aria-setsize', '5000')
   expect(await page.locator('li').count()).toBeLessThanOrEqual(100)
   await scrollToShare(list, 0.5)
-  expect((await visiblePlaces(list)).at(0)).toBeGreaterThan(2400)
+  expect((await visiblePositions(list)).at(0)).toBeGreaterThan(2400)
   expect(await page.locator('li').count()).toBeLessThanOrEqual(100)
 })
 
@@ -125,7 +125,7 @@ test('the list follows a fast scroll on a slow processor, with no blank area', a
   await session.send('Emulation.setCPUThrottlingRate', { rate: 4 })
 
   expect(await blankFrameCount(list)).toBe(0)
-  expect((await visiblePlaces(list)).at(0)).toBeGreaterThan(400)
+  expect((await visiblePositions(list)).at(0)).toBeGreaterThan(400)
 })
 
 test('a list opens with the keyboard, and End and Home reach its last and first row', async ({
@@ -178,16 +178,16 @@ test('turning the phone keeps the same entries in view', async ({ page }) => {
   await openReview(page, LARGE_LIBRARY)
   const list = await openList(page, 'Everything')
   await scrollToShare(list, 0.3)
-  const [firstPlace] = await visiblePlaces(list)
-  expect(firstPlace).toBeGreaterThan(1000)
+  const [firstPosition] = await visiblePositions(list)
+  expect(firstPosition).toBeGreaterThan(1000)
 
   await page.setViewportSize({ width: 640, height: 320 })
-  await expect.poll(async () => (await visiblePlaces(list))[0]).toBe(firstPlace)
+  await expect.poll(async () => (await visiblePositions(list))[0]).toBe(firstPosition)
   await page.setViewportSize({ width: 1440, height: 900 })
-  await expect.poll(async () => (await visiblePlaces(list))[0]).toBe(firstPlace)
+  await expect.poll(async () => (await visiblePositions(list))[0]).toBe(firstPosition)
   await page.setViewportSize(PHONE)
 
-  await expect.poll(async () => (await visiblePlaces(list))[0]).toBe(firstPlace)
+  await expect.poll(async () => (await visiblePositions(list))[0]).toBe(firstPosition)
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
   ).toBeLessThanOrEqual(0)

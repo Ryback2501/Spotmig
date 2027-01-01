@@ -37,8 +37,8 @@ export class EntryDialog {
       name,
       entries.map((entry) => () => entryRow(entry, pageLanguage)),
     )
-    const longestPlace = pageLanguage.numberText(entries.length)
-    longList.element.style.setProperty('--place-width', `${longestPlace.length}ch`)
+    const longestPosition = pageLanguage.numberText(entries.length)
+    longList.element.style.setProperty('--position-width', `${longestPosition.length}ch`)
     longList.element.autofocus = true
     this.heading.textContent = name
     this.listArea.replaceChildren(longList.element)

@@ -13,8 +13,8 @@ export async function openList(page: Page, name: string): Promise<Locator> {
   return dialog.getByRole('group', { name })
 }
 
-export function rowAt(list: Locator, place: number): Locator {
-  return list.locator(`[aria-posinset="${place}"]`)
+export function rowAt(list: Locator, position: number): Locator {
+  return list.locator(`[aria-posinset="${position}"]`)
 }
 
 export async function scrollToShare(list: Locator, share: number): Promise<void> {
@@ -37,7 +37,7 @@ export function nextFrames(list: Locator): Promise<void> {
   )
 }
 
-export function visiblePlaces(list: Locator): Promise<readonly number[]> {
+export function visiblePositions(list: Locator): Promise<readonly number[]> {
   return list.evaluate((element) => {
     const { top, bottom } = element.getBoundingClientRect()
     return [...element.querySelectorAll('li')]
@@ -51,17 +51,17 @@ export function visiblePlaces(list: Locator): Promise<readonly number[]> {
 
 export function rowTextsWhileScrolling(list: Locator): Promise<readonly string[]> {
   return list.evaluate(async (element) => {
-    const textByPlace = new Map<number, string>()
+    const textByPosition = new Map<number, string>()
     const lastScrollTop = element.scrollHeight - element.clientHeight
     for (let scrollTop = 0; scrollTop <= lastScrollTop + 300; scrollTop += 300) {
       element.scrollTop = scrollTop
       await new Promise(requestAnimationFrame)
       await new Promise(requestAnimationFrame)
       for (const row of element.querySelectorAll('li')) {
-        textByPlace.set(Number(row.ariaPosInSet), row.innerText.replaceAll(/\s+/g, ' ').trim())
+        textByPosition.set(Number(row.ariaPosInSet), row.innerText.replaceAll(/\s+/g, ' ').trim())
       }
     }
-    return [...textByPlace].toSorted(([one], [other]) => one - other).map(([, text]) => text)
+    return [...textByPosition].toSorted(([one], [other]) => one - other).map(([, text]) => text)
   })
 }
 

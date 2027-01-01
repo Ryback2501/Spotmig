@@ -44,13 +44,14 @@ export class LongList {
     if (this.element.clientHeight === 0) {
       return
     }
-    const [shownRow = this.addRow(0, null)] = this.shownRowByIndex.values()
-    const rowHeight = shownRow.getBoundingClientRect().height
+    const [firstShownRow] = this.shownRowByIndex.values()
+    const measuredRow = firstShownRow ?? this.addRow(0, null)
+    const rowHeight = measuredRow.getBoundingClientRect().height
     if (rowHeight !== this.rowHeight) {
-      const firstPlace = this.rowHeight === 0 ? 0 : this.element.scrollTop / this.rowHeight
+      const firstRowOffset = this.rowHeight === 0 ? 0 : this.element.scrollTop / this.rowHeight
       this.rowHeight = rowHeight
       this.element.style.setProperty('--row-height', `${rowHeight}px`)
-      this.element.scrollTop = firstPlace * rowHeight
+      this.element.scrollTop = firstRowOffset * rowHeight
     }
     this.showNearbyRows()
   }

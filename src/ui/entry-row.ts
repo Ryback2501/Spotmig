@@ -17,14 +17,14 @@ function entryDetail({ item, skipReason }: SnapshotEntry, pageLanguage: PageLang
 
 export function entryRow(entry: SnapshotEntry, pageLanguage: PageLanguage): HTMLLIElement {
   const { item, position } = entry
-  const place = document.createElement('div')
-  place.className = 'entry-place'
-  place.textContent = pageLanguage.numberText(position + 1)
+  const positionLabel = document.createElement('div')
+  positionLabel.className = 'entry-position'
+  positionLabel.textContent = pageLanguage.numberText(position + 1)
   const title = spotifyName(item?.name ?? pageLanguage.text('unmigrated.unnamed'))
   const row = document.createElement('li')
   row.className = 'row entry-row'
   row.append(
-    place,
+    positionLabel,
     cover(item?.coverUrl ?? null),
     rowTexts(title, entryDetail(entry, pageLanguage)),
   )

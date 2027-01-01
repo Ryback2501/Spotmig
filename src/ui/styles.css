@@ -468,11 +468,11 @@ button[aria-disabled='true'] {
 }
 
 .long-list .entry-row {
-  grid-template-columns: var(--place-width) 48px minmax(0, 1fr);
+  grid-template-columns: var(--position-width) 48px minmax(0, 1fr);
   height: 4rem;
 }
 
-.entry-place {
+.entry-position {
   color: var(--secondary-text);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
