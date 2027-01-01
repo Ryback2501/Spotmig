@@ -32,7 +32,8 @@ export class AccountIdsReader {
   }
 
   async accountIds(): Promise<AccountIds> {
-    return (await this.knownOrReadProfile()).accountIds
+    const tokens = await this.tokenStorage.tokens()
+    return tokens?.accountIds ?? (await this.accountProfile()).accountIds
   }
 
   async knownOrReadProfile(): Promise<AccountProfile> {
