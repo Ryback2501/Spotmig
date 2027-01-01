@@ -5,7 +5,7 @@ import { figuresText } from './figures-text.ts'
 import { localizedElement } from './localized-element.ts'
 import { resultActionArea, type ResultActions } from './result-actions.ts'
 import { migratedRows, unmigratedRows } from './result-rows.ts'
-import { plainOrLongList } from './long-list.ts'
+import { plainOrLongList, replaceList } from './long-list.ts'
 import { plainList } from './row-contents.ts'
 import { screenPanel } from './screen-panel.ts'
 
@@ -48,7 +48,7 @@ export class ResultScreen {
     section.append(localizedElement('h3', headingKey, this.pageLanguage), listArea)
     this.pageLanguage.follow(() => {
       const rowBuilders = rowsOf(this.report, this.pageLanguage)
-      listArea.replaceChildren(listOf(this.pageLanguage.text(headingKey), rowBuilders))
+      replaceList(listArea, listOf(this.pageLanguage.text(headingKey), rowBuilders))
       section.hidden = rowBuilders.length === 0
     })
     return section

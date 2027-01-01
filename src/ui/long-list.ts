@@ -11,6 +11,7 @@ export class LongList {
   private readonly list = document.createElement('ul')
   private readonly shownRowByIndex = new Map<number, HTMLLIElement>()
   private rowHeight = 0
+  private firstRowOffset = 0
 
   constructor(name: string, rowBuilders: readonly RowBuilder[]) {
     this.rowBuilders = rowBuilders
@@ -22,7 +23,7 @@ export class LongList {
     this.element.style.setProperty('--row-count', String(rowBuilders.length))
     this.element.append(this.list)
     this.element.addEventListener('scroll', () => {
-      this.showNearbyRows()
+      this.fitRows()
     })
     this.element.addEventListener('keydown', (event) => {
       this.scrollToEdge(event)
@@ -48,11 +49,13 @@ export class LongList {
     const measuredRow = firstShownRow ?? this.addRow(0, null)
     const rowHeight = measuredRow.getBoundingClientRect().height
     if (rowHeight !== this.rowHeight) {
-      const firstRowOffset = this.rowHeight === 0 ? 0 : this.element.scrollTop / this.rowHeight
+      const isFirstMeasure = this.rowHeight === 0
       this.rowHeight = rowHeight
-      this.element.style.setProperty('--row-height', `${rowHeight}px`)
-      this.element.scrollTop = firstRowOffset * rowHeight
+      if (!isFirstMeasure) {
+        this.element.scrollTop = this.firstRowOffset * rowHeight
+      }
     }
+    this.firstRowOffset = this.element.scrollTop / rowHeight
     this.showNearbyRows()
   }
 
@@ -88,6 +91,12 @@ export class LongList {
     this.shownRowByIndex.set(index, row)
     return row
   }
+}
+
+export function replaceList(listArea: HTMLElement, list: HTMLElement): void {
+  const scrollTop = listArea.firstElementChild?.scrollTop ?? 0
+  listArea.replaceChildren(list)
+  list.scrollTop = scrollTop
 }
 
 export function plainOrLongList(name: string, rowBuilders: readonly RowBuilder[]): HTMLElement {

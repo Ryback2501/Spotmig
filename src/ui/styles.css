@@ -439,12 +439,16 @@ button[aria-disabled='true'] {
 }
 
 .long-list {
+  --row-height: 7.75rem;
+
   height: 60dvh;
   overflow: hidden auto;
   overflow-anchor: none;
 }
 
 .entry-dialog-list .long-list {
+  --row-height: 4rem;
+
   height: 100%;
   overscroll-behavior: contain;
 }
@@ -455,7 +459,7 @@ button[aria-disabled='true'] {
 
 .long-list ul {
   position: relative;
-  height: calc(var(--row-count) * var(--row-height, 0px));
+  height: calc(var(--row-count) * var(--row-height));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -464,12 +468,12 @@ button[aria-disabled='true'] {
 .long-list li {
   position: absolute;
   inset-inline: 0;
-  top: calc(var(--row-index) * var(--row-height, 0px));
+  top: calc(var(--row-index) * var(--row-height));
+  height: var(--row-height);
 }
 
 .long-list .entry-row {
   grid-template-columns: var(--position-width) 48px minmax(0, 1fr);
-  height: 4rem;
 }
 
 .entry-position {
@@ -486,13 +490,11 @@ button[aria-disabled='true'] {
   white-space: nowrap;
 }
 
-.long-list .text-row {
-  height: 6.5rem;
-}
-
-.long-list .text-row .row-detail {
-  max-height: 4rem;
+.long-list .text-row .row-detail > :first-child:not(:last-child) {
+  display: -webkit-box;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .option-group {
@@ -689,8 +691,12 @@ button[aria-disabled='true'] {
 }
 
 @media (min-width: 640px) {
-  .long-list .text-row {
-    height: 5.25rem;
+  .long-list {
+    --row-height: 5.25rem;
+  }
+
+  .long-list .text-row .row-detail > :first-child:not(:last-child) {
+    -webkit-line-clamp: 1;
   }
 
   .entry-dialog {

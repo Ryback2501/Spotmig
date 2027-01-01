@@ -1,7 +1,7 @@
 import type { MigrationPlan, SkippedEntry } from '../engine/migration-plan.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { localizedElement } from './localized-element.ts'
-import { plainOrLongList, type RowBuilder } from './long-list.ts'
+import { plainOrLongList, replaceList, type RowBuilder } from './long-list.ts'
 import { unmigratedItemRow, unmigratedPlaylistRow } from './unmigrated-rows.ts'
 
 export class SkippedList {
@@ -27,9 +27,8 @@ export class SkippedList {
           unmigratedItemRow(this.place(skippedEntry), skippedEntry, pageLanguage),
       ),
     ]
-    this.listArea.replaceChildren(
-      plainOrLongList(pageLanguage.text('skipped.heading'), rowBuilders),
-    )
+    const list = plainOrLongList(pageLanguage.text('skipped.heading'), rowBuilders)
+    replaceList(this.listArea, list)
     this.element.hidden = rowBuilders.length === 0
   }
 
