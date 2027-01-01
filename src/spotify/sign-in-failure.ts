@@ -1,4 +1,5 @@
-import { NetworkError } from './http-client.ts'
+import { type HttpResponse, NetworkError } from './http-client.ts'
+import { saysQuotaExhausted } from './rate-limit.ts'
 import { SignInNeededError } from './signed-in-account.ts'
 import { SpotifyRequestError } from './spotify-request.ts'
 import { TokenRefreshError } from './token-refresh.ts'
@@ -11,6 +12,7 @@ export type SignInFailure =
   | 'not-started-here'
   | 'account-not-allowed'
   | 'no-connection'
+  | 'quota-exhausted'
   | 'spotify-problem'
 
 export class SignInError extends Error {
@@ -21,6 +23,13 @@ export class SignInError extends Error {
     super(message)
     this.failure = failure
   }
+}
+
+function refusalFailure(response: HttpResponse): SignInFailure {
+  if (response.status === FORBIDDEN_STATUS) {
+    return 'account-not-allowed'
+  }
+  return saysQuotaExhausted(response) ? 'quota-exhausted' : 'spotify-problem'
 }
 
 export function signInFailure(error: unknown): SignInFailure | null {
@@ -34,7 +43,7 @@ export function signInFailure(error: unknown): SignInFailure | null {
     return error.outcome instanceof NetworkError ? 'no-connection' : 'spotify-problem'
   }
   if (error instanceof SpotifyRequestError) {
-    return error.status === FORBIDDEN_STATUS ? 'account-not-allowed' : 'spotify-problem'
+    return refusalFailure(error.response)
   }
   return error instanceof SignInNeededError ? 'spotify-problem' : null
 }

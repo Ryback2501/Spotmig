@@ -84,6 +84,8 @@ export const SPANISH: Dictionary = {
     'Spotify no deja que tu app use esta cuenta. Lo más probable es que falte en ella: abre tu app en el panel para desarrolladores de Spotify, entra en User Management y añade la cuenta con su nombre y su correo.',
   'signInFailure.no-connection':
     'No hay conexión con Spotify. Comprueba que tienes internet y que nada la bloquea.',
+  'signInFailure.quota-exhausted':
+    'Tu app de Spotify ha agotado su cuota de peticiones. Spotify no dice cuándo habrá más, así que inténtalo más tarde.',
   'signInFailure.spotify-problem':
     'El inicio de sesión ha fallado por un problema de Spotify. Espera un momento antes de intentarlo de nuevo.',
   'signInFailure.tryAgain': 'Intentarlo de nuevo',

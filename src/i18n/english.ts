@@ -83,6 +83,8 @@ export const ENGLISH = {
     'Spotify does not let your app use this account. The account is probably missing from it: open your app in Spotify’s developer dashboard, go to User Management, and add the account with its name and email.',
   'signInFailure.no-connection':
     'There is no connection with Spotify. Check that you are online and that nothing blocks it.',
+  'signInFailure.quota-exhausted':
+    'Your Spotify app has used up its quota of requests. Spotify does not say when there will be more, so try again later.',
   'signInFailure.spotify-problem':
     'The sign-in failed because of a problem at Spotify. Wait a moment before you try again.',
   'signInFailure.tryAgain': 'Try again',
