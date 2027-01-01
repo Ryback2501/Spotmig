@@ -600,6 +600,19 @@ button[aria-disabled='true'] {
   gap: 8px;
 }
 
+.migration-advice {
+  display: grid;
+  gap: 8px;
+}
+
+.migration-advice ul {
+  display: grid;
+  gap: 8px;
+  max-width: 65ch;
+  margin: 0;
+  padding: 0 0 0 1.5rem;
+}
+
 .instructions {
   display: grid;
   gap: 16px;

@@ -109,6 +109,12 @@ export const SPANISH: Dictionary = {
   'review.requests': 'Aproximadamente {requests} a Spotify',
   'review.nothing': 'No hay nada que migrar. Elige algo que tenga elementos.',
   'review.start': 'Empezar la migración',
+  'advice.heading': 'Hasta que termine',
+  'advice.keepOpen': 'Deja la app abierta y la pantalla encendida hasta que termine la migración.',
+  'advice.background':
+    'Los móviles paran la app cuando está en segundo plano. Al volver, continúa.',
+  'advice.accounts':
+    'No cambies nada en ninguna de las dos cuentas hasta que termine la migración.',
   'entries.open': 'Ver qué hay en {name}',
   'entries.close': 'Cerrar',
   'suggestion.heading': 'Prueba primero con una pequeña',
