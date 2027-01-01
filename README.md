@@ -84,6 +84,10 @@ is closed. The screen stays on while the snapshot or the migration runs. `proble
 like a browser that cannot keep a job in one tab, and warns to use only one. `problem=no-wake-lock` makes it behave
 like a browser that cannot keep the screen on.
 
+When the snapshot starts, the app asks the browser to keep its data. If the browser refuses or cannot be asked, a
+warning says that it may delete an unfinished job. It stays until it is closed, also after a reload, and then does not
+come back for that job. The normal demo asks nothing, and `problem=no-persistence` makes the browser refuse.
+
 `problem=newer-job` shows what the page says about a job that a newer version saved, and `problem=no-storage` makes
 the demo behave like a browser that cannot keep data. A problem that strikes at one moment does not strike the same
 job again after a reload.
