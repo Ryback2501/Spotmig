@@ -1,5 +1,6 @@
 import { APP_NAME } from '../app-name.ts'
 import type { AppInstallation } from '../browser/app-installation.ts'
+import type { AppUpdate } from '../browser/app-update.ts'
 import type { NetworkStatus } from '../browser/network-status.ts'
 import { StorageError } from '../engine/storage-error.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
@@ -12,6 +13,7 @@ import { offlineNotice } from './offline-notice.ts'
 import { persistenceWarningBox } from './persistence-warning-box.ts'
 import { type SignInFailureActions, signInFailureScreen } from './sign-in-failure-screen.ts'
 import { type PageStep, StepList } from './step-list.ts'
+import { UpdateMessage } from './update-message.ts'
 
 export class Page {
   private readonly pageLanguage: PageLanguage
@@ -52,6 +54,13 @@ export class Page {
     const demoLabel = localizedElement('p', 'demo.label', this.pageLanguage)
     demoLabel.className = 'demo-label'
     this.appName.append(demoLabel)
+  }
+
+  showUpdates(appUpdate: AppUpdate): void {
+    const updateMessage = new UpdateMessage(this.pageLanguage, appUpdate, () => {
+      this.focusHeading()
+    })
+    this.main.before(updateMessage.element)
   }
 
   showUnlockedTabsWarning(): void {

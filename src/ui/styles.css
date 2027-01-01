@@ -68,6 +68,19 @@ main {
   position: absolute;
 }
 
+.update-message {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.update-message:has(.update-status:empty) {
+  position: absolute;
+  padding: 0;
+}
+
 .persistence-warning {
   display: grid;
   justify-items: start;
@@ -283,7 +296,11 @@ button[aria-disabled='true'] {
   row-gap: 12px;
 }
 
-.job-state-area button[aria-disabled='true'] {
+.update-message button[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+:is(.job-state-area, .update-message) button[aria-disabled='true'] {
   background: var(--hover-surface);
   color: var(--secondary-text);
 }
