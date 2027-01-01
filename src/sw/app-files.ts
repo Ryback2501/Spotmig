@@ -1,0 +1,71 @@
+const CACHE_PREFIX = 'spotmig:'
+
+interface FileCache {
+  addAll(requests: Request[]): Promise<void>
+  match(address: string): Promise<Response | undefined>
+}
+
+interface FileCaches {
+  open(name: string): Promise<FileCache>
+  keys(): Promise<readonly string[]>
+  delete(name: string): Promise<boolean>
+}
+
+interface AppBuild {
+  readonly folderAddress: string
+  readonly fileNames: readonly string[]
+  readonly buildId: string
+}
+
+export class AppFiles {
+  private readonly fileCaches: FileCaches
+  private readonly fetchFile: (request: Request) => Promise<Response>
+  private readonly folderAddress: string
+  private readonly fileAddresses: readonly string[]
+  private readonly cacheName: string
+
+  constructor(
+    fileCaches: FileCaches,
+    fetchFile: (request: Request) => Promise<Response>,
+    { folderAddress, fileNames, buildId }: AppBuild,
+  ) {
+    this.fileCaches = fileCaches
+    this.fetchFile = fetchFile
+    this.folderAddress = folderAddress
+    this.fileAddresses = fileNames.map((name) => new URL(name, folderAddress).href)
+    this.cacheName = `${CACHE_PREFIX}app:${buildId}`
+  }
+
+  async save(): Promise<void> {
+    const fileCache = await this.fileCaches.open(this.cacheName)
+    await fileCache.addAll(
+      this.fileAddresses.map((address) => new Request(address, { cache: 'reload' })),
+    )
+  }
+
+  async deleteOldBuilds(): Promise<void> {
+    const names = await this.fileCaches.keys()
+    const oldNames = names.filter(
+      (name) => name.startsWith(CACHE_PREFIX) && name !== this.cacheName,
+    )
+    await Promise.all(oldNames.map((name) => this.fileCaches.delete(name)))
+  }
+
+  response(request: Request): Promise<Response> | null {
+    const fileAddress = this.fileAddress(request.url)
+    return request.method === 'GET' && this.fileAddresses.includes(fileAddress)
+      ? this.savedOrFetchedFile(fileAddress, request)
+      : null
+  }
+
+  private fileAddress(requestedAddress: string): string {
+    const { origin, pathname } = new URL(requestedAddress)
+    const address = `${origin}${pathname}`
+    return address === this.folderAddress ? `${address}index.html` : address
+  }
+
+  private async savedOrFetchedFile(fileAddress: string, request: Request): Promise<Response> {
+    const fileCache = await this.fileCaches.open(this.cacheName)
+    return (await fileCache.match(fileAddress)) ?? this.fetchFile(request)
+  }
+}
