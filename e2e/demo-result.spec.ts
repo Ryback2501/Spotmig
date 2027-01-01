@@ -12,10 +12,9 @@ import {
   waitForEnd,
 } from './migration-parts.ts'
 import { isGreen, languageButton, overflowingElements, shownColours } from './page-parts.ts'
+import { NEW_JOB_BUTTON, REPORT_BUTTON, RETRY_BUTTON } from './result-parts.ts'
 import { changeTimeSpeed } from './time-parts.ts'
 
-const RETRY_BUTTON = 'Retry the failed items'
-const REPORT_BUTTON = 'Download the report'
 const COMPLETE_CHECK = 'Checked: every copied entry matches'
 const COUNTRY_REASON = 'It may not be available in the country of the destination account'
 const PROGRESS_NOTE = 'The listening progress of podcasts and audiobooks is not transferred.'
@@ -236,6 +235,8 @@ test('the result fits at 320 px, has no green, and every control is reached with
   await expect(button(page, RETRY_BUTTON)).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(button(page, REPORT_BUTTON)).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(button(page, NEW_JOB_BUTTON)).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(accessLink(page)).toBeFocused()
   const linkBox = await accessLink(page).boundingBox()
