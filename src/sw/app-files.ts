@@ -65,7 +65,18 @@ export class AppFiles {
   }
 
   private async savedOrFetchedFile(fileAddress: string, request: Request): Promise<Response> {
-    const fileCache = await this.fileCaches.open(this.cacheName)
-    return (await fileCache.match(fileAddress)) ?? this.fetchFile(request)
+    return (await this.savedFile(fileAddress)) ?? this.fetchFile(request)
+  }
+
+  private async savedFile(fileAddress: string): Promise<Response | undefined> {
+    try {
+      const fileCache = await this.fileCaches.open(this.cacheName)
+      return await fileCache.match(fileAddress)
+    } catch (error) {
+      if (!(error instanceof DOMException)) {
+        throw error
+      }
+      return undefined
+    }
   }
 }
