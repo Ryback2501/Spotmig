@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import {
   isGreen,
@@ -12,6 +12,11 @@ const ENGLISH_STEPS = ['Setup', 'Connect', 'Snapshot', 'Review', 'Migrate', 'Res
 const SPANISH_STEPS = ['Preparación', 'Conexión', 'Lectura', 'Revisión', 'Migración', 'Resultado']
 const ACCENT = 'rgb(71, 193, 255)'
 const BLACK = 'rgb(0, 0, 0)'
+const PAGE_ADDRESS = 'http://127.0.0.1:4173/'
+
+function stepItems(page: Page): Locator {
+  return page.getByRole('list', { name: /^(Steps|Pasos)$/ }).getByRole('listitem')
+}
 
 test.describe('with a browser that prefers Mexican Spanish', () => {
   test.use({ locale: 'es-MX' })
@@ -19,7 +24,7 @@ test.describe('with a browser that prefers Mexican Spanish', () => {
   test('the first visit is in Spanish', async ({ page }) => {
     await page.goto('./')
 
-    await expect(page.getByRole('listitem')).toHaveText(SPANISH_STEPS)
+    await expect(stepItems(page)).toHaveText(SPANISH_STEPS)
     await expect(page.locator('html')).toHaveAttribute('lang', 'es')
     await expect(page).toHaveTitle('Spotmig: copia tu biblioteca de Spotify')
     await expect(page.getByText('no está afiliada a Spotify')).toBeVisible()
@@ -32,7 +37,7 @@ test.describe('with a browser that prefers French', () => {
   test('the first visit is in English', async ({ page }) => {
     await page.goto('./')
 
-    await expect(page.getByRole('listitem')).toHaveText(ENGLISH_STEPS)
+    await expect(stepItems(page)).toHaveText(ENGLISH_STEPS)
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page).toHaveTitle('Spotmig: copy your Spotify library')
     await expect(page.getByText('not affiliated with Spotify')).toBeVisible()
@@ -53,7 +58,7 @@ test('the other language changes every text at once, without a reload', async ({
 
   await languageButton(page, 'Español').click()
 
-  await expect(page.getByRole('listitem')).toHaveText(SPANISH_STEPS)
+  await expect(stepItems(page)).toHaveText(SPANISH_STEPS)
   await expect(page.getByRole('list', { name: 'Pasos' })).toBeVisible()
   await expect(page.getByRole('group', { name: 'Idioma' })).toBeVisible()
   await expect(page).toHaveTitle('Spotmig: copia tu biblioteca de Spotify')
@@ -63,7 +68,7 @@ test('the other language changes every text at once, without a reload', async ({
   await expect(page.locator('body')).toHaveAttribute('data-same-page')
   const spanishLines = await textLines(page)
   expect(spanishLines).toHaveLength(englishLines.length)
-  expect(spanishLines.filter((line) => englishLines.includes(line))).toEqual([])
+  expect(spanishLines.filter((line) => englishLines.includes(line))).toEqual([PAGE_ADDRESS])
 })
 
 test('a reload keeps the chosen language', async ({ page }) => {
@@ -72,7 +77,7 @@ test('a reload keeps the chosen language', async ({ page }) => {
 
   await page.reload()
 
-  await expect(page.getByRole('listitem')).toHaveText(SPANISH_STEPS)
+  await expect(stepItems(page)).toHaveText(SPANISH_STEPS)
   expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({ 'spotmig:language': 'es' })
 })
 
@@ -88,7 +93,7 @@ test('the languages can be switched when the browser refuses to store', async ({
 
   await languageButton(page, 'Español').click()
 
-  await expect(page.getByRole('listitem')).toHaveText(SPANISH_STEPS)
+  await expect(stepItems(page)).toHaveText(SPANISH_STEPS)
 })
 
 test('the Tab key reaches every control, shows where it is, and Enter uses it', async ({
@@ -106,7 +111,7 @@ test('the Tab key reaches every control, shows where it is, and Enter uses it', 
   await page.keyboard.press('Tab')
   await expect(focusedElement).toHaveText('English')
   await expect(focusedElement).toHaveCSS('outline', `3px solid ${ACCENT}`)
-  await expect(page.locator('a, button, input, select, [tabindex]')).toHaveCount(2)
+  await expect(page.locator('a, button, input, select, [tabindex]')).toHaveCount(6)
 })
 
 for (const width of [320, 390, 768, 1440]) {

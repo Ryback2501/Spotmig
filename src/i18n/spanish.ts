@@ -17,6 +17,30 @@ export const SPANISH: Dictionary = {
     'Tus playlists conservan su orden exacto. También se copian las playlists que sigues, las canciones que te gustan, los álbumes, los artistas, los podcasts, los episodios y los audiolibros.',
   'introduction.safety':
     'Todo ocurre en este navegador, sin ningún servidor de por medio. La cuenta de la que copias nunca se modifica.',
+  'instructions.heading': 'Crea tu propia app de Spotify',
+  'instructions.purpose':
+    'Spotify solo deja que esta página funcione con una app tuya. Su propietario necesita Spotify Premium. Spotmig no es una app oficial de Spotify.',
+  'instructions.create':
+    'Abre el panel para desarrolladores de Spotify y crea una app. Sirven cualquier nombre y descripción.',
+  'instructions.dashboard': 'Abrir el panel',
+  'instructions.redirectUri': 'Añade esta dirección a la app como Redirect URI, tal cual:',
+  'instructions.webApi': 'Si pregunta qué API vas a usar, elige Web API.',
+  'instructions.accounts':
+    'En User Management, añade las dos cuentas, cada una con su nombre y su correo. La propietaria de la app siempre tiene permiso, así que no hace falta añadirla.',
+  'instructions.clientId':
+    'Copia el Client ID de la app y pégalo abajo. Spotmig nunca pide el Client Secret: no lo compartas.',
+  'copy.redirectUri': 'Copiar la Redirect URI',
+  'copy.copied': 'Copiada',
+  'copy.failed': 'No se ha podido copiar. Selecciona la dirección y cópiala a mano.',
+  'clientId.label': 'Client ID de tu app de Spotify',
+  'clientId.continue': 'Continuar',
+  'clientId.empty': 'Escribe el Client ID de tu app de Spotify.',
+  'clientId.invalid':
+    'Esto no es un Client ID. Tiene exactamente 32 caracteres: cifras del 0 al 9 y letras minúsculas de la a a la f.',
+  'clientId.change': 'Cambiar el Client ID',
+  'localhost.heading': 'Abre esta página en otra dirección',
+  'localhost.explanation':
+    'Spotify no acepta «localhost» como dirección de una app. La misma página está aquí:',
   'failure.heading': 'Algo ha fallado',
   'failure.explanation': 'La página se ha detenido. Vuelve a cargarla para empezar de nuevo.',
   'failure.detail': 'Detalle: {message}',
@@ -33,6 +57,8 @@ export const SPANISH: Dictionary = {
   'unlockedTabs.warning':
     'Usa solo una pestaña: este navegador no puede evitar que dos pestañas cambien la misma migración.',
   'connect.heading': 'Conecta tus dos cuentas',
+  'connect.signInMissing':
+    'El Client ID tiene la forma correcta. Todavía no se puede iniciar sesión en tus cuentas.',
   'connect.source.heading': 'Cuenta de origen',
   'connect.source.purpose': 'Tu biblioteca se copia desde aquí. Solo se lee, nunca se modifica.',
   'connect.source.button': 'Conectar la cuenta de origen',

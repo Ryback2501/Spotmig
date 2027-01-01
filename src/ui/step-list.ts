@@ -24,6 +24,10 @@ export class StepList {
     })
   }
 
+  removeSetupStep(): void {
+    this.itemByStep.get('setup')?.remove()
+  }
+
   mark(currentStep: PageStep): void {
     for (const [pageStep, item] of this.itemByStep) {
       item.ariaCurrent = pageStep === currentStep ? 'step' : null

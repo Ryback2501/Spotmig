@@ -2,9 +2,10 @@ import { startDemo } from './demo.ts'
 import { demoAddress } from './demo-address.ts'
 import { preferredLanguage } from './i18n/language.ts'
 import { PageLanguage } from './i18n/page-language.ts'
+import { startSetup } from './setup.ts'
 import { LanguageStorage } from './storage/language-storage.ts'
 import { Page } from './ui/page.ts'
-import { introductionScreen, unknownNameScreen } from './ui/text-screens.ts'
+import { unknownNameScreen } from './ui/text-screens.ts'
 
 const languageStorage = new LanguageStorage(() => localStorage)
 const firstLanguage = languageStorage.language() ?? preferredLanguage(navigator.languages)
@@ -12,11 +13,11 @@ const pageLanguage = new PageLanguage(firstLanguage, languageStorage)
 const page = new Page(pageLanguage)
 const address = demoAddress(new URLSearchParams(location.search))
 if (address.kind !== 'no-demo') {
-  page.showDemoLabel()
+  page.markAsDemo()
 }
 switch (address.kind) {
   case 'no-demo':
-    page.show('setup', introductionScreen(pageLanguage))
+    startSetup(page, pageLanguage)
     break
   case 'unknown-problem':
     page.show(

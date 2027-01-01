@@ -24,6 +24,10 @@ Requires Node 22.18 or later, the first 22.x version that runs TypeScript files 
 The dev server runs on `127.0.0.1` rather than `localhost`, because Spotify only accepts loopback IP
 addresses as plain-HTTP redirect URIs.
 
+The setup step explains how to create your own Spotify app and takes its Client ID. The Redirect URI it shows is always the
+folder of the page, so `index.html`, `?` and `#` never change it. On `localhost` the page only links to the same page on
+`127.0.0.1`. The Client ID is kept in `localStorage`, under `spotmig:client-id`. The Client Secret is never needed.
+
 The page is in Spanish when that is the browser's preferred language, and in English otherwise. The language
 chosen in its header is kept in `localStorage`, under `spotmig:language`. Every text is in both `src/i18n/english.ts`
 and `src/i18n/spanish.ts`, and `npm run lint` fails when the Spanish one lacks a text.

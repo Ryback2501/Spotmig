@@ -1,35 +1,19 @@
 import { isLanguage, type Language } from '../i18n/language.ts'
-
-const LANGUAGE_KEY = 'spotmig:language'
-
-function rethrowUnlessRefused(error: unknown): void {
-  if (!(error instanceof DOMException)) {
-    throw error
-  }
-}
+import { LocalTextStorage } from './local-text-storage.ts'
 
 export class LanguageStorage {
-  private readonly openStorage: () => Storage | null
+  private readonly localTextStorage: LocalTextStorage
 
   constructor(openStorage: () => Storage | null) {
-    this.openStorage = openStorage
+    this.localTextStorage = new LocalTextStorage('spotmig:language', openStorage)
   }
 
   language(): Language | null {
-    try {
-      const text = this.openStorage()?.getItem(LANGUAGE_KEY)
-      return isLanguage(text) ? text : null
-    } catch (error) {
-      rethrowUnlessRefused(error)
-      return null
-    }
+    const text = this.localTextStorage.text()
+    return isLanguage(text) ? text : null
   }
 
   saveLanguage(language: Language): void {
-    try {
-      this.openStorage()?.setItem(LANGUAGE_KEY, language)
-    } catch (error) {
-      rethrowUnlessRefused(error)
-    }
+    this.localTextStorage.save(language)
   }
 }

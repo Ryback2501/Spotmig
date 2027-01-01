@@ -582,6 +582,62 @@ button[aria-disabled='true'] {
   gap: 8px;
 }
 
+.instructions {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0 0 0 1.5rem;
+}
+
+.instructions li::marker {
+  font-weight: 700;
+}
+
+.redirect-uri {
+  display: block;
+  margin: 8px 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--raised-surface);
+  font-size: 1rem;
+  user-select: all;
+}
+
+.copy-status:not(:empty) {
+  margin-top: 8px;
+}
+
+.client-id-form {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.client-id-form label {
+  font-weight: 700;
+}
+
+.client-id-form input {
+  width: 100%;
+  max-width: 40ch;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--secondary-text);
+  border-radius: 8px;
+  background: var(--raised-surface);
+  color: var(--primary-text);
+  font: inherit;
+}
+
+.client-id-form input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.client-id-form button {
+  margin-top: 8px;
+}
+
+.text-link,
 .reminders a {
   display: flex;
   align-items: center;
@@ -736,7 +792,9 @@ button[aria-disabled='true'] {
   }
 
   .step-list {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     font-size: 0.875rem;
   }
 }
