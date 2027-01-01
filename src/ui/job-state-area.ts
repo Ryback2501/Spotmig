@@ -42,7 +42,17 @@ export class JobStateArea {
   ) {
     this.pageLanguage = pageLanguage
     this.ownTextKeys = ownTextKeys
-    this.jobButton = new JobButton(pageLanguage, jobActions)
+    this.jobButton = new JobButton(pageLanguage, {
+      ...jobActions,
+      resume: () => {
+        this.discardButton.hidden = true
+        jobActions.resume()
+      },
+      signIn: (role) => {
+        this.discardButton.hidden = true
+        jobActions.signIn(role)
+      },
+    })
     this.countdown.className = 'job-countdown'
     this.countdown.role = 'timer'
     this.element.className = 'job-state-area'
@@ -52,6 +62,7 @@ export class JobStateArea {
       jobActions.discard()
     })
     this.discardButton = discard
+    this.discardButton.hidden = true
     const actions = document.createElement('div')
     actions.className = 'actions'
     actions.append(this.jobButton.element, this.discardButton, discardWarning)
