@@ -1,9 +1,20 @@
 import type { StoragePersistence } from './browser/storage-persistence.ts'
+import { StorageError } from './engine/storage-error.ts'
 import type { PersistenceWarningStorage } from './storage/persistence-warning-storage.ts'
 
 interface WarningPage {
   showPersistenceWarning(onClose: () => void): void
   reportFailure(work: Promise<void>): void
+}
+
+async function ignoreStorageError(change: Promise<void>): Promise<void> {
+  try {
+    await change
+  } catch (error) {
+    if (!(error instanceof StorageError)) {
+      throw error
+    }
+  }
 }
 
 export class PersistenceWarning {
@@ -25,9 +36,9 @@ export class PersistenceWarning {
     if (await this.storagePersistence.isGranted()) {
       return
     }
-    await this.warningStorage.saveOpenWarning()
+    await ignoreStorageError(this.warningStorage.saveOpenWarning())
     if ((await this.storagePersistence.request()) === 'granted') {
-      await this.warningStorage.deleteOpenWarning()
+      await ignoreStorageError(this.warningStorage.deleteOpenWarning())
     } else {
       this.show()
     }
@@ -41,7 +52,7 @@ export class PersistenceWarning {
 
   private show(): void {
     this.page.showPersistenceWarning(() => {
-      this.page.reportFailure(this.warningStorage.deleteOpenWarning())
+      this.page.reportFailure(ignoreStorageError(this.warningStorage.deleteOpenWarning()))
     })
   }
 }
