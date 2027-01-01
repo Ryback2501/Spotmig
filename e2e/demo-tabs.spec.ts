@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { button, connectBothAccounts, currentStep, SNAPSHOT_BUTTON } from './demo-parts.ts'
+import { button, connectBothAccounts } from './demo-parts.ts'
 import {
   expectCompleteMigration,
   FINISH_TIMEOUT,
@@ -54,9 +54,7 @@ test('a second tab cannot touch the job, and can be used once the first is close
   await expect(button(secondPage, USE_TAB_BUTTON)).toBeVisible({ timeout: 5000 })
   await expect(secondPage.locator(':focus')).toHaveRole('heading')
   await button(secondPage, USE_TAB_BUTTON).click()
-  await connectBothAccounts(secondPage)
-  await button(secondPage, SNAPSHOT_BUTTON).click()
-  await expect(currentStep(secondPage)).toHaveText(['Snapshot'])
+  await expectCompleteMigration(secondPage)
 })
 
 test('reloading the only tab does not say that the job is open elsewhere', async ({ page }) => {

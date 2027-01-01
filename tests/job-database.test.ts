@@ -1,8 +1,10 @@
-import { IDBDatabase } from 'fake-indexeddb'
+import { IDBDatabase, IDBFactory, IDBKeyRange } from 'fake-indexeddb'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { saveRecords, storedRecords } from '../scripts/sim/raw-records.ts'
 import { NOTHING_ADDED } from '../src/engine/addition-progress.ts'
+import { StorageError } from '../src/engine/storage-error.ts'
+import { IndexedDbDemoStorage } from '../src/storage/indexed-db-demo-storage.ts'
 import { IndexedDbJobStorage } from '../src/storage/indexed-db-job-storage.ts'
 import { IndexedDbMigrationStorage } from '../src/storage/indexed-db-migration-storage.ts'
 import { IndexedDbSnapshotStorage } from '../src/storage/indexed-db-snapshot-storage.ts'
@@ -123,7 +125,50 @@ describe('JobDatabase', () => {
       await saving
     })
 
-    await expect(change).rejects.toMatchObject({ name: 'QuotaExceededError' })
+    await expect(change).rejects.toMatchObject({
+      name: 'StorageError',
+      cause: { name: 'QuotaExceededError' },
+    })
+  })
+
+  it('says that the browser cannot keep data when it refuses to open', async () => {
+    const indexedDB = Object.assign(new IDBFactory(), {
+      open: () => {
+        throw new Error('storage is blocked')
+      },
+    })
+
+    const opening = JobDatabase.open({ indexedDB, IDBKeyRange })
+
+    await expect(opening).rejects.toThrow(StorageError)
+    await expect(opening).rejects.toThrow('storage is blocked')
+  })
+
+  it('says that the browser cannot keep data when it refuses to read', async () => {
+    const jobStorage = new IndexedDbJobStorage(await JobDatabase.open(newIndexedDb()))
+    vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(() => {
+      throw new Error('the disk is full')
+    })
+
+    await expect(jobStorage.pause()).rejects.toThrow(StorageError)
+  })
+
+  it('keeps the writes and the struck problems of the demo until its job is discarded', async () => {
+    const database = await JobDatabase.open(newIndexedDb(), DEMO_DATABASE_NAME)
+    const demoStorage = new IndexedDbDemoStorage(database)
+    const write = { method: 'PUT', url: 'https://api.spotify.com/v1/me/library?uris=a' } as const
+
+    await demoStorage.saveWrite(write)
+    await demoStorage.saveWrite({ ...write, method: 'POST', body: { uris: ['a'] } })
+    await demoStorage.saveStruckProblem('quota')
+    await demoStorage.saveStruckProblem('quota')
+
+    expect(await demoStorage.history()).toEqual({
+      writes: [write, { ...write, method: 'POST', body: { uris: ['a'] } }],
+      struckProblems: ['quota'],
+    })
+    await database.discardJob()
+    expect(await demoStorage.history()).toEqual({ writes: [], struckProblems: [] })
   })
 
   it('saves nothing of a change that fails halfway', async () => {

@@ -32,10 +32,10 @@ test('a browser that refuses to store is reported, in both languages', async ({ 
   })
   await page.goto('./?demo')
 
-  await expect(page.getByRole('alert')).toContainText('Something went wrong')
+  await expect(page.getByRole('alert')).toContainText('This browser cannot keep data')
   await expect(page.getByRole('alert')).toContainText('storage is blocked')
   await languageButton(page, 'Español').click()
-  await expect(page.getByRole('alert')).toContainText('Algo ha fallado')
+  await expect(page.getByRole('alert')).toContainText('Este navegador no puede guardar datos')
 })
 
 test('an account that fails to connect is reported', async ({ page }) => {
@@ -49,7 +49,7 @@ test('an account that fails to connect is reported', async ({ page }) => {
   await expect(page.getByText('Connecting…')).toBeHidden()
 })
 
-test('a snapshot that fails is reported', async ({ page }) => {
+test('a snapshot that can no longer be kept is paused', async ({ page }) => {
   await page.goto('./?demo')
   await connectBothAccounts(page)
   await button(page, SNAPSHOT_BUTTON).click()
@@ -57,9 +57,12 @@ test('a snapshot that fails is reported', async ({ page }) => {
 
   await breakStorage(page)
 
-  await expect(page.getByRole('alert')).toContainText('the disk is full')
+  await expect(page.getByText('Paused: the browser cannot keep data')).toBeVisible()
   await expect(currentStep(page)).toHaveText(['Snapshot'])
-  await expect(page.getByRole('progressbar')).toHaveCount(0)
+  await expect(page.getByRole('progressbar')).not.toHaveAttribute('aria-valuenow', '0')
+  await button(page, 'Resume').click()
+  await expect(page.getByText('Paused: the browser cannot keep data')).toBeVisible()
+  await expect(button(page, 'Resume')).toBeEnabled()
 })
 
 test('a download that fails keeps the finished snapshot on the page', async ({ page }) => {

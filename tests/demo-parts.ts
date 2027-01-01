@@ -5,32 +5,60 @@ import { MigrationRun } from '../src/engine/migration-run.ts'
 import type { ProgressUpdate } from '../src/engine/progress-update.ts'
 import { SnapshotJob } from '../src/engine/snapshot-job.ts'
 import { SnapshotProgress } from '../src/engine/snapshot-progress.ts'
+import { type DemoHistory, NO_HISTORY } from '../src/fake/demo-storage.ts'
 import { DEMO_CLIENT_ID, type DemoOptions, DemoSpotify } from '../src/fake/demo-spotify.ts'
 import { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
 import { MemoryMigrationStorage } from '../src/storage/memory-migration-storage.ts'
 import { MemorySnapshotStorage } from '../src/storage/memory-snapshot-storage.ts'
 import { MemoryTokenStorage } from '../src/storage/memory-token-storage.ts'
+import { ClosingHttpClient } from './closing-http-client.ts'
+import { MemoryDemoStorage } from './memory-demo-storage.ts'
 import { ScheduledClock } from './scheduled-clock.ts'
 
-export function demoParts(options: Partial<DemoOptions> = {}) {
-  const clock = new ScheduledClock()
-  const demoSpotify = new DemoSpotify(clock, { problem: null, libraryName: null, ...options })
+export function newKeptDemo() {
+  return {
+    clock: new ScheduledClock(),
+    jobStorage: new MemoryJobStorage(),
+    snapshotStorage: new MemorySnapshotStorage(),
+    migrationStorage: new MemoryMigrationStorage(),
+    demoStorage: new MemoryDemoStorage(),
+  }
+}
+
+export type KeptDemo = ReturnType<typeof newKeptDemo>
+
+interface DemoOpening {
+  readonly kept: KeptDemo
+  readonly history: DemoHistory
+  readonly requestCount: number
+}
+
+function newOpening(): DemoOpening {
+  return { kept: newKeptDemo(), history: NO_HISTORY, requestCount: Infinity }
+}
+
+export function demoParts(
+  options: Partial<DemoOptions> = {},
+  { kept, history, requestCount }: DemoOpening = newOpening(),
+) {
+  const { clock, jobStorage, snapshotStorage, migrationStorage, demoStorage } = kept
+  const demoOptions = { problem: null, libraryName: null, ...options }
+  const demoSpotify = new DemoSpotify(clock, demoOptions, { demoStorage, history })
   const tokenStorageByRole = {
     SOURCE: new MemoryTokenStorage('SOURCE', null),
     DESTINATION: new MemoryTokenStorage('DESTINATION', null),
   }
   const updates: ProgressUpdate[] = []
-  const snapshotStorage = new MemorySnapshotStorage()
   const snapshotProgress = new SnapshotProgress(snapshotStorage, (update) => updates.push(update))
   const dependencies = {
-    httpClient: demoSpotify.httpClient,
+    httpClient: new ClosingHttpClient(demoSpotify.httpClient, requestCount),
     formClient: demoSpotify.formClient,
     clientId: DEMO_CLIENT_ID,
     requestGapMilliseconds: demoSpotify.requestGapMilliseconds,
     clock,
     random: () => 0.5,
     tokenStorageByRole,
-    jobStorage: new MemoryJobStorage(),
+    jobStorage,
   }
   const jobEngine = new JobEngine(dependencies, snapshotProgress)
   const accountConnections = new AccountConnections(
@@ -39,7 +67,6 @@ export function demoParts(options: Partial<DemoOptions> = {}) {
     jobEngine.accountIdsReaderByRole,
   )
   const snapshotJob = new SnapshotJob(jobEngine, snapshotStorage, snapshotProgress)
-  const migrationStorage = new MemoryMigrationStorage()
   const migrationProgress = new MigrationProgress(migrationStorage, (update) =>
     updates.push(update),
   )
@@ -49,6 +76,7 @@ export function demoParts(options: Partial<DemoOptions> = {}) {
     migrationProgress,
   )
   return {
+    kept,
     clock,
     demoSpotify,
     tokenStorageByRole,
