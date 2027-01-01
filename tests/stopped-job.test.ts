@@ -32,7 +32,7 @@ async function stoppedDemo(pause: JobPause | null) {
     accountConnections,
     clock,
     demoSpotify,
-    singleTryConnections,
+    singleTryReaderByRole,
     storedDemo,
     tokenStorageByRole,
   } = await connectedDemo()
@@ -41,7 +41,7 @@ async function stoppedDemo(pause: JobPause | null) {
   if (pause !== null) {
     await jobStorage.savePause(pause)
   }
-  const stoppedJob = new StoppedJob(jobStorage, singleTryConnections, clock)
+  const stoppedJob = new StoppedJob(jobStorage, singleTryReaderByRole, clock)
   return { accountConnections, clock, demoSpotify, jobStorage, stoppedJob, tokenStorageByRole }
 }
 

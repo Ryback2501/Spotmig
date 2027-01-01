@@ -56,18 +56,13 @@ export class BrowserJob {
     this.snapshotProgress = new SnapshotProgress(this.snapshotStorage, snapshotListener)
     const jobEngine = new JobEngine(this.jobEngineDependencies, this.snapshotProgress)
     this.snapshotJob = new SnapshotJob(jobEngine, this.snapshotStorage, this.snapshotProgress)
-    const connectionsWith = (
-      accountIdsReaderByRole: JobEngine['accountIdsReaderByRole'],
-    ): AccountConnections =>
-      new AccountConnections(
-        (role) => spotifyAccess.signIn(role),
-        spotifyAccess.tokenStorageByRole,
-        accountIdsReaderByRole,
-      )
-    this.accountConnections = connectionsWith(jobEngine.accountIdsReaderByRole)
+    this.accountConnections = new AccountConnections(
+      (role) => spotifyAccess.signIn(role),
+      spotifyAccess.tokenStorageByRole,
+      jobEngine.accountIdsReaderByRole,
+    )
     const { clock, jobStorage } = this.jobEngineDependencies
-    const singleTryConnections = connectionsWith(jobEngine.singleTryReaderByRole)
-    this.stoppedJob = new StoppedJob(jobStorage, singleTryConnections, clock)
+    this.stoppedJob = new StoppedJob(jobStorage, jobEngine.singleTryReaderByRole, clock)
   }
 
   stage(): Promise<JobStage> {

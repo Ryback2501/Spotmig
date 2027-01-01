@@ -1,4 +1,4 @@
-import { type AccountClient, AccountIdsReader } from '../spotify/account-ids.ts'
+import { AccountIdsReader } from '../spotify/account-ids.ts'
 import { Backoff } from '../spotify/backoff.ts'
 import type { Clock } from '../spotify/clock.ts'
 import { DestinationClient } from '../spotify/destination-client.ts'
@@ -13,6 +13,7 @@ import { SignedInAccount } from '../spotify/signed-in-account.ts'
 import { SignedInHttpClient } from '../spotify/signed-in-http-client.ts'
 import { SourceClient } from '../spotify/source-client.ts'
 import type { Role } from '../spotify/spotify-request.ts'
+import { StoredTokenHttpClient } from '../spotify/stored-token-http-client.ts'
 import { StoredWait } from '../spotify/stored-wait.ts'
 import { TokenRefresh } from '../spotify/token-refresh.ts'
 import type { TokenStorage } from '../spotify/token-storage.ts'
@@ -51,23 +52,21 @@ export class JobEngine implements MigrationEngine {
     const { random, jobStorage, tokenStorageByRole } = dependencies
     const clock = new PausableClock(dependencies.clock, this.userPause)
     const storedWait = new StoredWait(clock, jobStorage, rateLimitListener(jobProgress))
-    const singleTryClientByRole = singleTryHttpClients(dependencies, storedWait, this.userPause)
-    const retryingClient = (role: Role): AccountHttpClient =>
-      new RetryingHttpClient(singleTryClientByRole[role], storedWait, random)
+    const httpClient = new PacedHttpClient(
+      dependencies.httpClient,
+      clock,
+      dependencies.requestGapMilliseconds,
+    )
+    const pacedDependencies = { ...dependencies, httpClient }
+    const httpClientByRole = accountHttpClients(pacedDependencies, storedWait, this.userPause)
     this.clock = clock
-    this.sourceClient = new SourceClient(retryingClient('SOURCE'))
-    this.destinationClient = new DestinationClient(retryingClient('DESTINATION'))
-    this.accountIdsReaderByRole = accountIdsReaders(
-      { SOURCE: this.sourceClient, DESTINATION: this.destinationClient },
-      tokenStorageByRole,
-    )
-    this.singleTryReaderByRole = accountIdsReaders(
-      {
-        SOURCE: new SourceClient(singleTryClientByRole.SOURCE),
-        DESTINATION: new DestinationClient(singleTryClientByRole.DESTINATION),
-      },
-      tokenStorageByRole,
-    )
+    this.sourceClient = new SourceClient(httpClientByRole.SOURCE)
+    this.destinationClient = new DestinationClient(httpClientByRole.DESTINATION)
+    this.accountIdsReaderByRole = {
+      SOURCE: new AccountIdsReader(this.sourceClient, tokenStorageByRole.SOURCE),
+      DESTINATION: new AccountIdsReader(this.destinationClient, tokenStorageByRole.DESTINATION),
+    }
+    this.singleTryReaderByRole = singleTryReaders(httpClient, tokenStorageByRole)
     this.destinationPlaylists = new DestinationPlaylists(
       this.destinationClient,
       this.accountIdsReaderByRole.DESTINATION,
@@ -96,35 +95,33 @@ export class JobEngine implements MigrationEngine {
   }
 }
 
-function accountIdsReaders(
-  accountClientByRole: Readonly<Record<Role, AccountClient>>,
-  tokenStorageByRole: Readonly<Record<Role, TokenStorage>>,
+function singleTryReaders(
+  httpClient: HttpClient,
+  { SOURCE: sourceTokens, DESTINATION: destinationTokens }: Readonly<Record<Role, TokenStorage>>,
 ): Readonly<Record<Role, AccountIdsReader>> {
-  const accountIdsReader = (role: Role): AccountIdsReader =>
-    new AccountIdsReader(accountClientByRole[role], tokenStorageByRole[role])
-  return { SOURCE: accountIdsReader('SOURCE'), DESTINATION: accountIdsReader('DESTINATION') }
+  const sourceClient = new SourceClient(new StoredTokenHttpClient(httpClient, sourceTokens))
+  const destinationClient = new DestinationClient(
+    new StoredTokenHttpClient(httpClient, destinationTokens),
+  )
+  return {
+    SOURCE: new AccountIdsReader(sourceClient, sourceTokens),
+    DESTINATION: new AccountIdsReader(destinationClient, destinationTokens),
+  }
 }
 
-function singleTryHttpClients(
+function accountHttpClients(
   dependencies: JobEngineDependencies,
   storedWait: StoredWait,
   userPause: UserPause,
 ): Readonly<Record<Role, AccountHttpClient>> {
-  const { formClient, clientId, clock, random, tokenStorageByRole } = dependencies
-  const pacedHttpClient = new PacedHttpClient(
-    dependencies.httpClient,
-    clock,
-    dependencies.requestGapMilliseconds,
-  )
+  const { httpClient, formClient, clientId, clock, random, tokenStorageByRole } = dependencies
   const requestRetries = new RequestRetries(storedWait, random)
-  const singleTryHttpClient = (role: Role): AccountHttpClient => {
+  const accountHttpClient = (role: Role): AccountHttpClient => {
     const tokenRefresh = new TokenRefresh(formClient, clientId, requestRetries)
     const signedInAccount = new SignedInAccount(tokenStorageByRole[role], tokenRefresh, clock)
-    const signedInHttpClient = new SignedInHttpClient(pacedHttpClient, signedInAccount)
-    return new PausableHttpClient(signedInHttpClient, userPause)
+    const signedInHttpClient = new SignedInHttpClient(httpClient, signedInAccount)
+    const pausableHttpClient = new PausableHttpClient(signedInHttpClient, userPause)
+    return new RetryingHttpClient(pausableHttpClient, storedWait, random)
   }
-  return {
-    SOURCE: singleTryHttpClient('SOURCE'),
-    DESTINATION: singleTryHttpClient('DESTINATION'),
-  }
+  return { SOURCE: accountHttpClient('SOURCE'), DESTINATION: accountHttpClient('DESTINATION') }
 }

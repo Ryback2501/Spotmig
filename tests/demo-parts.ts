@@ -7,7 +7,6 @@ import { SnapshotJob } from '../src/engine/snapshot-job.ts'
 import { SnapshotProgress } from '../src/engine/snapshot-progress.ts'
 import { type DemoHistory, NO_HISTORY } from '../src/fake/demo-storage.ts'
 import { DEMO_CLIENT_ID, type DemoOptions, DemoSpotify } from '../src/fake/demo-spotify.ts'
-import type { Role } from '../src/spotify/spotify-request.ts'
 import { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
 import { MemoryMigrationStorage } from '../src/storage/memory-migration-storage.ts'
 import { MemorySnapshotStorage } from '../src/storage/memory-snapshot-storage.ts'
@@ -62,17 +61,10 @@ export function demoParts(
     jobStorage,
   }
   const jobEngine = new JobEngine(dependencies, snapshotProgress)
-  const signIn = (role: Role) => Promise.resolve(demoSpotify.signIn(role))
-  const { accountIdsReaderByRole, singleTryReaderByRole } = jobEngine
   const accountConnections = new AccountConnections(
-    signIn,
+    (role) => Promise.resolve(demoSpotify.signIn(role)),
     tokenStorageByRole,
-    accountIdsReaderByRole,
-  )
-  const singleTryConnections = new AccountConnections(
-    signIn,
-    tokenStorageByRole,
-    singleTryReaderByRole,
+    jobEngine.accountIdsReaderByRole,
   )
   const snapshotJob = new SnapshotJob(jobEngine, snapshotStorage, snapshotProgress)
   const migrationProgress = new MigrationProgress(migrationStorage, (update) =>
@@ -90,7 +82,7 @@ export function demoParts(
     tokenStorageByRole,
     updates,
     accountConnections,
-    singleTryConnections,
+    singleTryReaderByRole: jobEngine.singleTryReaderByRole,
     snapshotJob,
     migrationStorage,
     migrationRun,
