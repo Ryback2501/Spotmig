@@ -15,6 +15,7 @@ function coverImage(coverUrl: string): HTMLImageElement {
   const image = document.createElement('img')
   image.alt = ''
   image.referrerPolicy = 'no-referrer'
+  image.loading = 'lazy'
   image.addEventListener('error', () => {
     image.replaceWith(placeholder())
   })
