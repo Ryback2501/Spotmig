@@ -69,8 +69,7 @@ export class PausableJob {
   private async runWithAccounts(work: JobWork): Promise<JobOutcome> {
     const accountCheck = await this.jobAccounts.checkAndStore()
     if (accountCheck.status === 'sign-in-needed') {
-      const { missingRoles } = accountCheck
-      return { status: 'paused', pause: { state: 'sign-in-needed', roles: missingRoles } }
+      return { status: 'paused', pause: { state: 'sign-in-needed', roles: accountCheck.roles } }
     }
     if (accountCheck.status === 'refused') {
       return { status: 'accounts-refused', refusal: accountCheck.refusal }

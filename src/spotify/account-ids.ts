@@ -1,5 +1,5 @@
 import { field, textField } from './json-fields.ts'
-import type { SpotifyRequest } from './spotify-request.ts'
+import { type Role, ROLES, type SpotifyRequest } from './spotify-request.ts'
 import type { AccountTokens, TokenStorage } from './token-storage.ts'
 
 export const ACCOUNT_REQUEST: SpotifyRequest = { method: 'GET', path: '/me' }
@@ -56,4 +56,13 @@ export class AccountIdsReader {
     }
     return { accountIds, displayName }
   }
+}
+
+export async function missingRoles(
+  accountIdsReaderByRole: Readonly<Record<Role, AccountIdsReader>>,
+): Promise<readonly Role[]> {
+  const areSignedIn = await Promise.all(
+    ROLES.map((role) => accountIdsReaderByRole[role].isSignedIn()),
+  )
+  return ROLES.filter((_role, index) => areSignedIn[index] === false)
 }

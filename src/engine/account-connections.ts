@@ -1,4 +1,9 @@
-import { type AccountIdsReader, type AccountProfile, knownProfile } from '../spotify/account-ids.ts'
+import {
+  type AccountIdsReader,
+  type AccountProfile,
+  knownProfile,
+  missingRoles,
+} from '../spotify/account-ids.ts'
 import { NetworkError } from '../spotify/http-client.ts'
 import { saysRateLimit } from '../spotify/rate-limit.ts'
 import { isUncertain } from '../spotify/request-retries.ts'
@@ -42,6 +47,26 @@ export class AccountConnections {
 
   async signInAgain(role: Role): Promise<void> {
     await this.tokenStorageByRole[role].saveTokens(await this.signIn(role))
+  }
+
+  missingRoles(): Promise<readonly Role[]> {
+    return missingRoles(this.accountIdsReaderByRole)
+  }
+
+  async signOutOtherAccount(
+    role: Role,
+    { accountIds: { accountId } }: AccountProfile,
+  ): Promise<AccountProfile | null> {
+    const tokens = await this.tokenStorageByRole[role].tokens()
+    if (tokens === null) {
+      return null
+    }
+    const usedAccount = knownProfile(tokens) ?? (await this.readNewProfile(role))
+    if (usedAccount.accountIds.accountId === accountId) {
+      return null
+    }
+    await this.tokenStorageByRole[role].deleteTokens()
+    return usedAccount
   }
 
   private async checkConnection(role: Role): Promise<AccountConnection> {

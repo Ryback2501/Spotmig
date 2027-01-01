@@ -1,0 +1,169 @@
+import { describe, expect, it, vi } from 'vitest'
+
+import type { JobPause } from '../src/engine/job-pause.ts'
+import { StoppedJob } from '../src/engine/stopped-job.ts'
+import { NetworkError } from '../src/spotify/http-client.ts'
+import type { AccountTokens } from '../src/spotify/token-storage.ts'
+import { connectedDemo } from './reviewed-demo.ts'
+
+const DEMO_SOURCE = {
+  accountIds: { accountId: 'demo-source-account', userId: 'source' },
+  displayName: 'Demo Source',
+}
+const DEMO_DESTINATION = {
+  accountIds: { accountId: 'demo-destination-account', userId: 'destination' },
+  displayName: 'Demo Destination',
+}
+const DEMO_OTHER = {
+  accountIds: { accountId: 'demo-other-account', userId: 'other' },
+  displayName: 'Demo Other',
+}
+const DESTINATION_NEEDED: JobPause = { state: 'sign-in-needed', roles: ['DESTINATION'] }
+const BOTH_NEEDED: JobPause = { state: 'sign-in-needed', roles: ['SOURCE', 'DESTINATION'] }
+const OTHER_TOKENS: AccountTokens = {
+  accessToken: 'other',
+  expiresAt: 0,
+  refreshToken: 'other',
+  ...DEMO_OTHER,
+}
+
+async function stoppedDemo(pause: JobPause | null) {
+  const { accountConnections, clock, demoSpotify, storedDemo, tokenStorageByRole } =
+    await connectedDemo()
+  const { jobStorage } = storedDemo
+  await jobStorage.saveAccountProfileByRole({ SOURCE: DEMO_SOURCE, DESTINATION: DEMO_DESTINATION })
+  if (pause !== null) {
+    await jobStorage.savePause(pause)
+  }
+  const stoppedJob = new StoppedJob(jobStorage, accountConnections, clock)
+  return { accountConnections, demoSpotify, jobStorage, stoppedJob, tokenStorageByRole }
+}
+
+describe('StoppedJob when a sign-in is missing', () => {
+  it('names both accounts after the tab was closed in the middle of a run', async () => {
+    const { stoppedJob, tokenStorageByRole } = await stoppedDemo(null)
+    await tokenStorageByRole.SOURCE.deleteTokens()
+    await tokenStorageByRole.DESTINATION.deleteTokens()
+
+    expect(await stoppedJob.check(null)).toEqual({ pause: BOTH_NEEDED, notices: [], goesOn: false })
+  })
+
+  it('names the missing account of a job with another pause, and keeps that pause', async () => {
+    const { jobStorage, stoppedJob, tokenStorageByRole } = await stoppedDemo({ state: 'paused' })
+    await tokenStorageByRole.DESTINATION.deleteTokens()
+
+    expect(await stoppedJob.check(null)).toMatchObject({ pause: DESTINATION_NEEDED })
+
+    expect(await jobStorage.pause()).toEqual({ state: 'paused' })
+  })
+})
+
+describe('StoppedJob after a sign-in', () => {
+  it('goes on by itself when only that one was missing in the middle of a run', async () => {
+    const { accountConnections, stoppedJob } = await stoppedDemo(DESTINATION_NEEDED)
+    await accountConnections.signInAgain('DESTINATION')
+
+    expect(await stoppedJob.check('signed-in')).toEqual({
+      pause: { state: 'paused' },
+      notices: [],
+      goesOn: true,
+    })
+  })
+
+  it.each<[string, JobPause | null]>([
+    ['was paused by the user', { state: 'paused' }],
+    ['was stopped with its tab', null],
+    ['needed both accounts', BOTH_NEEDED],
+  ])('waits for Resume when the job %s', async (_name, pause) => {
+    const { accountConnections, stoppedJob } = await stoppedDemo(pause)
+    await accountConnections.signInAgain('DESTINATION')
+
+    expect(await stoppedJob.check('signed-in')).toEqual({
+      pause: { state: 'paused' },
+      notices: [],
+      goesOn: false,
+    })
+  })
+
+  it('waits for Resume when the tab was closed before the one sign-in', async () => {
+    const { accountConnections, stoppedJob, tokenStorageByRole } =
+      await stoppedDemo(DESTINATION_NEEDED)
+    await tokenStorageByRole.SOURCE.deleteTokens()
+    await tokenStorageByRole.DESTINATION.deleteTokens()
+    await stoppedJob.check(null)
+    await accountConnections.signInAgain('SOURCE')
+    expect(await stoppedJob.check('signed-in')).toMatchObject({ pause: DESTINATION_NEEDED })
+    await accountConnections.signInAgain('DESTINATION')
+
+    expect(await stoppedJob.check('signed-in')).toMatchObject({
+      pause: { state: 'paused' },
+      goesOn: false,
+    })
+  })
+
+  it('waits for Resume when the page is only opened again', async () => {
+    const { stoppedJob } = await stoppedDemo(DESTINATION_NEEDED)
+
+    expect(await stoppedJob.check(null)).toMatchObject({
+      pause: { state: 'paused' },
+      goesOn: false,
+    })
+  })
+})
+
+describe('StoppedJob after a sign-in that did not work', () => {
+  it('refuses another account with both names, and asks for the sign-in again', async () => {
+    const { jobStorage, stoppedJob, tokenStorageByRole } = await stoppedDemo(DESTINATION_NEEDED)
+    await tokenStorageByRole.DESTINATION.saveTokens(OTHER_TOKENS)
+
+    expect(await stoppedJob.check('signed-in')).toEqual({
+      pause: DESTINATION_NEEDED,
+      notices: [
+        {
+          reason: 'different-account',
+          role: 'DESTINATION',
+          jobAccount: DEMO_DESTINATION,
+          usedAccount: DEMO_OTHER,
+        },
+      ],
+      goesOn: false,
+    })
+
+    expect(await tokenStorageByRole.DESTINATION.tokens()).toBeNull()
+    expect(await jobStorage.accountProfileByRole()).toMatchObject({ DESTINATION: DEMO_DESTINATION })
+  })
+
+  it('refuses both accounts when neither is the one of the job', async () => {
+    const { stoppedJob, tokenStorageByRole } = await stoppedDemo(null)
+    await tokenStorageByRole.SOURCE.saveTokens(OTHER_TOKENS)
+    await tokenStorageByRole.DESTINATION.saveTokens(OTHER_TOKENS)
+
+    expect(await stoppedJob.check(null)).toMatchObject({
+      pause: BOTH_NEEDED,
+      notices: [{ role: 'SOURCE' }, { role: 'DESTINATION' }],
+    })
+  })
+
+  it('explains a refused permission, and still asks for the sign-in', async () => {
+    const { stoppedJob, tokenStorageByRole } = await stoppedDemo(DESTINATION_NEEDED)
+    await tokenStorageByRole.DESTINATION.deleteTokens()
+
+    expect(await stoppedJob.check('permission-refused')).toEqual({
+      pause: DESTINATION_NEEDED,
+      notices: [{ reason: 'permission-refused' }],
+      goesOn: false,
+    })
+  })
+
+  it('does not go on when Spotify cannot be asked who signed in', async () => {
+    const { accountConnections, demoSpotify, stoppedJob } = await stoppedDemo(DESTINATION_NEEDED)
+    await accountConnections.signInAgain('DESTINATION')
+    vi.spyOn(demoSpotify.httpClient, 'send').mockRejectedValue(new NetworkError('offline'))
+
+    expect(await stoppedJob.check('signed-in')).toEqual({
+      pause: { state: 'paused' },
+      notices: [{ reason: 'no-connection' }],
+      goesOn: false,
+    })
+  })
+})
