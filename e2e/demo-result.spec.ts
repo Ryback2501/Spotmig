@@ -148,6 +148,9 @@ test('episodes that the country does not have are listed, also after a retry', a
   await waitForEnd(page)
   await expect(unavailableEpisodes).toHaveCount(2)
   await expect(button(page, RETRY_BUTTON)).toBeVisible()
+  await languageButton(page, 'Español').click()
+  const rows = page.getByRole('list', { name: 'Lo que no se ha migrado' }).getByRole('listitem')
+  await expect(rows.filter({ hasText: 'el país de la cuenta de destino' })).toHaveCount(2)
 })
 
 test('the downloaded report has the same numbers and items, and no token', async ({ page }) => {
