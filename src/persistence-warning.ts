@@ -1,4 +1,4 @@
-import type { PersistenceAnswer, StoragePersistence } from './browser/storage-persistence.ts'
+import type { StoragePersistence } from './browser/storage-persistence.ts'
 import { StorageError } from './engine/storage-error.ts'
 import type { PersistenceWarningStorage } from './storage/persistence-warning-storage.ts'
 
@@ -22,7 +22,7 @@ export class PersistenceWarning {
   private readonly page: WarningPage
   private readonly storagePersistence: StoragePersistence
   private readonly persistenceWarningStorage: PersistenceWarningStorage
-  private latestRequest: Promise<PersistenceAnswer> | null = null
+  private jobEnd = new AbortController()
 
   constructor(
     page: WarningPage,
@@ -35,14 +35,13 @@ export class PersistenceWarning {
   }
 
   async askBrowserOrWarn(): Promise<void> {
+    const { signal } = this.jobEnd
     if (await this.storagePersistence.isGranted()) {
       return
     }
     await ignoreStorageError(this.persistenceWarningStorage.saveOpenWarning())
-    const request = this.storagePersistence.request()
-    this.latestRequest = request
-    const answer = await request
-    if (this.latestRequest !== request) {
+    const answer = await this.storagePersistence.request()
+    if (signal.aborted) {
       return
     }
     if (answer === 'granted') {
@@ -62,7 +61,8 @@ export class PersistenceWarning {
   }
 
   forget(): void {
-    this.latestRequest = null
+    this.jobEnd.abort()
+    this.jobEnd = new AbortController()
     this.page.removePersistenceWarning()
   }
 
