@@ -1,4 +1,3 @@
-import { SimulatedClock } from '../scripts/sim/simulated-clock.ts'
 import { AccountConnections } from '../src/engine/account-connections.ts'
 import { JobEngine } from '../src/engine/job-engine.ts'
 import { MigrationProgress } from '../src/engine/migration-progress.ts'
@@ -11,9 +10,10 @@ import { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
 import { MemoryMigrationStorage } from '../src/storage/memory-migration-storage.ts'
 import { MemorySnapshotStorage } from '../src/storage/memory-snapshot-storage.ts'
 import { MemoryTokenStorage } from '../src/storage/memory-token-storage.ts'
+import { ScheduledClock } from './scheduled-clock.ts'
 
 export function demoParts(options: Partial<DemoOptions> = {}) {
-  const clock = new SimulatedClock()
+  const clock = new ScheduledClock()
   const demoSpotify = new DemoSpotify(clock, { problem: null, libraryName: null, ...options })
   const tokenStorageByRole = {
     SOURCE: new MemoryTokenStorage('SOURCE', null),

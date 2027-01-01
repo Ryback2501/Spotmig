@@ -43,6 +43,17 @@ describe('UserPause', () => {
     }).toThrow(PausedByUserError)
   })
 
+  it('stops nothing any more once it is withdrawn', () => {
+    const userPause = new UserPause()
+    userPause.request()
+
+    userPause.withdraw()
+
+    expect(() => {
+      userPause.stopEvenIfPostponed()
+    }).not.toThrow()
+  })
+
   it('stops the job after postponing work that failed', async () => {
     const userPause = new UserPause()
     userPause.request()
@@ -111,14 +122,14 @@ describe('PausableClock', () => {
     expect(clock.now()).toBe(8000)
   })
 
-  it('ends a long wait within a second after a pause', async () => {
+  it('ends a long wait at once after a pause', async () => {
     const userPause = new UserPause()
     const clock = new SimulatedClock()
     const clockWithPause = {
       now: () => clock.now(),
       sleep: async (milliseconds: number) => {
         await clock.sleep(milliseconds)
-        if (clock.now() >= 5000) {
+        if (clock.now() >= 5050) {
           userPause.request()
         }
       },
@@ -128,6 +139,6 @@ describe('PausableClock', () => {
       PausedByUserError,
     )
 
-    expect(clock.now()).toBeLessThanOrEqual(6000)
+    expect(clock.now()).toBeLessThanOrEqual(5150)
   })
 })
