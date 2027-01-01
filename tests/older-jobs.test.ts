@@ -68,7 +68,11 @@ describe('sim resume-older-jobs', () => {
   })
 })
 
-describe('the job that save-interrupted-job writes', () => {
+describe('sim save-interrupted-job', () => {
+  it('refuses an option before it writes anything', async () => {
+    await expect(linesOf('save-interrupted-job', '--version', '2')).rejects.toThrow('--version')
+  })
+
   it('stops in the middle of a playlist, after a batch that Spotify had applied', async () => {
     const { records } = await interruptedJob()
 

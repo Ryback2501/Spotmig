@@ -1,4 +1,5 @@
 import { writeFile } from 'node:fs/promises'
+import { parseArgs } from 'node:util'
 
 import { format } from 'prettier'
 
@@ -39,7 +40,8 @@ export async function interruptedJob(): Promise<SavedJob> {
   }
 }
 
-export async function saveInterruptedJobReport(): Promise<string> {
+export async function saveInterruptedJobReport(commandLine: readonly string[]): Promise<string> {
+  parseArgs({ args: [...commandLine], options: {} })
   const path = savedJobPath(SCHEMA_VERSION)
   const job = await interruptedJob()
   await writeFile(path, await format(JSON.stringify(job), { parser: 'json', printWidth: 100 }))
