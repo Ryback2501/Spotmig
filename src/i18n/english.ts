@@ -125,10 +125,21 @@ export const ENGLISH = {
   'jobStep.skipped': 'Skipped',
   'result.heading': 'Result',
   'result.retry': 'Retry the failed items',
+  'result.rest': 'Migrate the rest',
+  'result.newJob': 'Start again with a new snapshot',
   'result.migrated': 'What was migrated',
   'result.unmigrated': 'What was not migrated',
   'result.reminders': 'Before you go',
   'result.appAccess': 'Open the apps page of Spotify',
+  'retryWarning.heading': 'Some items failed',
+  'retryWarning.explanation':
+    'You can retry the failed items only before the next migration starts. If you want to retry them, cancel and do it first. The report keeps the list of them.',
+  'retryWarning.confirm': 'Go to the review',
+  'newJobWarning.heading': 'Forget this migration?',
+  'newJobWarning.explanation':
+    'This app will forget this migration and its snapshot. What was copied stays in the destination account, so copying it again would make duplicates.',
+  'newJobWarning.confirm': 'Forget it and start again',
+  'warning.cancel': 'Cancel',
   'verification.complete': 'Checked: every copied entry matches',
   'verification.counts': 'Checked: {counts}',
   'note.listening-progress-not-transferred':
