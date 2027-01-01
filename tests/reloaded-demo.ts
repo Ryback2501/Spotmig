@@ -1,7 +1,7 @@
 import { latestMigration } from '../src/engine/latest-run.ts'
 import { jobStage, storedPause } from '../src/engine/job-stage.ts'
 import type { DemoProblem } from '../src/fake/demo-problems.ts'
-import { demoParts, type KeptDemo, newKeptDemo } from './demo-parts.ts'
+import { demoParts, type StoredDemo, newStoredDemo } from './demo-parts.ts'
 import { EVERYTHING } from './reviewed-demo.ts'
 import { migrationPlan } from '../src/engine/migration-plan.ts'
 
@@ -11,16 +11,19 @@ export interface DemoReload {
 }
 
 export async function openedDemo(
-  kept: KeptDemo,
+  storedDemo: StoredDemo,
   { problem = null, requestCount = Infinity }: DemoReload = {},
 ) {
-  const history = await kept.demoStorage.history()
-  const parts = demoParts({ problem }, { kept, history, requestCount })
+  const history = await storedDemo.demoStorage.history()
+  const parts = demoParts({ problem }, { storedDemo, history, requestCount })
   const { demoSpotify, migrationRun, snapshotJob, tokenStorageByRole, updates } = parts
   await tokenStorageByRole.SOURCE.saveTokens(demoSpotify.signIn('SOURCE'))
   await tokenStorageByRole.DESTINATION.saveTokens(demoSpotify.signIn('DESTINATION'))
   const chosenMigration = async () => {
-    const migration = await latestMigration(await snapshotJob.snapshot(), kept.migrationStorage)
+    const migration = await latestMigration(
+      await snapshotJob.snapshot(),
+      storedDemo.migrationStorage,
+    )
     if (migration === null) {
       throw new Error('no migration was started')
     }
@@ -29,8 +32,8 @@ export async function openedDemo(
   return {
     ...parts,
     latestUpdate: () => updates.at(-1),
-    stage: () => jobStage(kept),
-    pause: () => storedPause(kept.jobStorage, kept.clock.now()),
+    stage: () => jobStage(storedDemo),
+    pause: () => storedPause(storedDemo.jobStorage, storedDemo.clock.now()),
     start: async () =>
       migrationRun.run(migrationPlan(await snapshotJob.snapshot(), EVERYTHING), 'fast'),
     resume: async () => {
@@ -45,9 +48,9 @@ export async function openedDemo(
   }
 }
 
-export async function demoWithSnapshot(): Promise<KeptDemo> {
-  const kept = newKeptDemo()
-  const { snapshotJob } = await openedDemo(kept)
+export async function demoWithSnapshot(): Promise<StoredDemo> {
+  const storedDemo = newStoredDemo()
+  const { snapshotJob } = await openedDemo(storedDemo)
   await snapshotJob.run()
-  return kept
+  return storedDemo
 }

@@ -15,7 +15,7 @@ import { ClosingHttpClient } from './closing-http-client.ts'
 import { MemoryDemoStorage } from './memory-demo-storage.ts'
 import { ScheduledClock } from './scheduled-clock.ts'
 
-export function newKeptDemo() {
+export function newStoredDemo() {
   return {
     clock: new ScheduledClock(),
     jobStorage: new MemoryJobStorage(),
@@ -25,23 +25,23 @@ export function newKeptDemo() {
   }
 }
 
-export type KeptDemo = ReturnType<typeof newKeptDemo>
+export type StoredDemo = ReturnType<typeof newStoredDemo>
 
 interface DemoOpening {
-  readonly kept: KeptDemo
+  readonly storedDemo: StoredDemo
   readonly history: DemoHistory
   readonly requestCount: number
 }
 
 function newOpening(): DemoOpening {
-  return { kept: newKeptDemo(), history: NO_HISTORY, requestCount: Infinity }
+  return { storedDemo: newStoredDemo(), history: NO_HISTORY, requestCount: Infinity }
 }
 
 export function demoParts(
   options: Partial<DemoOptions> = {},
-  { kept, history, requestCount }: DemoOpening = newOpening(),
+  { storedDemo, history, requestCount }: DemoOpening = newOpening(),
 ) {
-  const { clock, jobStorage, snapshotStorage, migrationStorage, demoStorage } = kept
+  const { clock, jobStorage, snapshotStorage, migrationStorage, demoStorage } = storedDemo
   const demoOptions = { problem: null, libraryName: null, ...options }
   const demoSpotify = new DemoSpotify(clock, demoOptions, { demoStorage, history })
   const tokenStorageByRole = {
@@ -76,7 +76,7 @@ export function demoParts(
     migrationProgress,
   )
   return {
-    kept,
+    storedDemo,
     clock,
     demoSpotify,
     tokenStorageByRole,
