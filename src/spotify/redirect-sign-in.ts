@@ -7,9 +7,10 @@ import {
   type SignInAttempt,
   type SpotifyApp,
 } from './sign-in-attempt.ts'
+import { SignInError } from './sign-in-failure.ts'
 import type { AcceptedReturn } from './sign-in-return.ts'
 import type { Role } from './spotify-request.ts'
-import { TOKEN_URL } from './token-refresh.ts'
+import { saysInvalidGrant, TOKEN_URL } from './token-refresh.ts'
 import type { AccountTokens } from './token-storage.ts'
 
 interface SignInAttemptStorage {
@@ -53,7 +54,7 @@ export class RedirectSignIn {
   async finish({ code, state }: AcceptedReturn): Promise<RoleTokens> {
     const attempt = this.attemptStorage.value()
     if (attempt?.state !== state) {
-      throw new Error('this sign-in was not started in this tab')
+      throw new SignInError('not-started-here', 'this sign-in was not started in this tab')
     }
     this.attemptStorage.delete()
     return { role: attempt.role, tokens: await this.exchangeCode(code, attempt) }
@@ -72,9 +73,14 @@ export class RedirectSignIn {
       client_id: clientId,
       code_verifier: codeVerifier,
     }
-    const { status, body } = await formClient.post({ url: TOKEN_URL, form })
+    const response = await formClient.post({ url: TOKEN_URL, form })
+    const { status, body } = response
     if (status !== 200) {
-      throw new Error(`exchanging the code of the ${role} account failed with status ${status}`)
+      const message = `exchanging the code of the ${role} account failed with status ${status}`
+      throw new SignInError(
+        saysInvalidGrant(response) ? 'code-refused' : 'spotify-problem',
+        message,
+      )
     }
     return {
       accessToken: textField(body, 'access_token'),

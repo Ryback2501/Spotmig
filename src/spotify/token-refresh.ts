@@ -24,7 +24,7 @@ export class TokenRefreshError extends Error {
   }
 }
 
-function saysInvalidGrant({ status, body }: HttpResponse): boolean {
+export function saysInvalidGrant({ status, body }: HttpResponse): boolean {
   return status === 400 && optionalField(body, 'error') === 'invalid_grant'
 }
 

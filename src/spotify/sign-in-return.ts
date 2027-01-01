@@ -1,3 +1,5 @@
+import { SignInError } from './sign-in-failure.ts'
+
 const RETURN_PARAMETERS = ['code', 'state', 'error'] as const
 
 export interface AcceptedReturn {
@@ -17,6 +19,11 @@ export function signInReturn(pageAddress: string): SignInReturn | null {
   }
   const code = searchParams.get('code')
   return code === null ? null : { status: 'accepted', code, state: searchParams.get('state') ?? '' }
+}
+
+export function refusedSignInError(error: string): SignInError {
+  const failure = error === 'access_denied' ? 'permission-refused' : 'spotify-problem'
+  return new SignInError(failure, `Spotify did not complete the sign-in: ${error}`)
 }
 
 export function addressWithoutSignIn(pageAddress: string): string {
