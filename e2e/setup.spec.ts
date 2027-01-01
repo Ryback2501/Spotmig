@@ -1,9 +1,14 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import { button, currentStep, SOURCE_BUTTON } from './demo-parts.ts'
-import { isGreen, languageButton, overflowingElements, shownColours } from './page-parts.ts'
+import {
+  isGreen,
+  languageButton,
+  overflowingElements,
+  PAGE_ADDRESS,
+  shownColours,
+} from './page-parts.ts'
 
-const PAGE_ADDRESS = 'http://127.0.0.1:4173/'
 const CLIENT_ID = '0123456789abcdef0123456789abcdef'
 const OTHER_CLIENT_ID = 'fedcba9876543210fedcba9876543210'
 const PHONE = { width: 320, height: 640 }
@@ -67,13 +72,13 @@ test('the instructions name what Spotify needs, and that this app is not officia
 test('localhost is not accepted, and the link opens the same page on 127.0.0.1', async ({
   page,
 }) => {
-  await page.goto('http://localhost:4173/index.html?x=1')
+  await page.goto('http://localhost:4173/Spotmig/index.html?x=1')
 
   await expect(page.getByText('Spotify does not accept')).toBeVisible()
   await expect(clientIdField(page)).toHaveCount(0)
   await page.getByRole('main').getByRole('link').click()
 
-  await expect(page).toHaveURL('http://127.0.0.1:4173/index.html?x=1')
+  await expect(page).toHaveURL(`${PAGE_ADDRESS}index.html?x=1`)
   await expect(clientIdField(page)).toBeVisible()
 })
 
@@ -189,7 +194,7 @@ test('every control of the setup shows its focus, and works with Enter', async (
 
 test('the localhost page is translated and fits at 320 px', async ({ page }) => {
   await page.setViewportSize(PHONE)
-  await page.goto('http://localhost:4173/')
+  await page.goto('http://localhost:4173/Spotmig/')
 
   await languageButton(page, 'Español').press('Enter')
 

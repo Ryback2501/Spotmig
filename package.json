@@ -8,9 +8,11 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "types": "tsc --noEmit && tsc --noEmit --project src/sw",
+    "build": "npm run types && vite build && node scripts/build-service-worker.ts",
     "preview": "vite preview",
-    "lint": "node scripts/check-comments.ts && tsc --noEmit && eslint . && prettier --check .",
+    "preview:pages": "vite preview --base /Spotmig/",
+    "lint": "node scripts/check-comments.ts && npm run types && eslint . && prettier --check .",
     "format": "prettier --write .",
     "sim": "node scripts/sim.ts",
     "test:unit": "vitest run",
