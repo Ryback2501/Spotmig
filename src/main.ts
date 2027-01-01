@@ -17,9 +17,7 @@ if (address.kind !== 'no-demo') {
 }
 switch (address.kind) {
   case 'no-demo':
-    startApp(page, pageLanguage).catch((error: unknown) => {
-      page.showFailure(error)
-    })
+    page.reportFailure(startApp(page, pageLanguage))
     break
   case 'unknown-problem':
     page.show(
@@ -34,7 +32,5 @@ switch (address.kind) {
     )
     break
   case 'demo':
-    startDemo(page, pageLanguage, address).catch((error: unknown) => {
-      page.showFailure(error)
-    })
+    page.reportFailure(startDemo(page, pageLanguage, address))
 }

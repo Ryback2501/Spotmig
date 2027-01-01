@@ -7,7 +7,7 @@ import { codeChallenge } from '../src/spotify/pkce.ts'
 import { RedirectSignIn } from '../src/spotify/redirect-sign-in.ts'
 import type { SignInAttempt } from '../src/spotify/sign-in-attempt.ts'
 import type { Role } from '../src/spotify/spotify-request.ts'
-import { SessionRecord } from '../src/storage/session-record.ts'
+import { SessionValueStorage } from '../src/storage/session-value-storage.ts'
 import { MemoryWebStorage } from './memory-web-storage.ts'
 
 const SPOTIFY_APP = { clientId: 'my-client-id', redirectUri: 'http://127.0.0.1:5173/' }
@@ -22,7 +22,7 @@ const DESTINATION_SCOPES =
 
 function signInParts(response = TOKENS) {
   const clock = new SimulatedClock()
-  const attemptStorage = new SessionRecord<SignInAttempt>('sign-in', new MemoryWebStorage())
+  const attemptStorage = new SessionValueStorage<SignInAttempt>('sign-in', new MemoryWebStorage())
   const openedAddresses: URL[] = []
   const formRequests: FormRequest[] = []
   const redirectSignIn = new RedirectSignIn(SPOTIFY_APP, attemptStorage, {

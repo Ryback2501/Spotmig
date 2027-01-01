@@ -9,7 +9,7 @@ interface DatabaseAccess {
   readonly locks: JobLocks | null
 }
 
-export class SingleTabDatabase {
+export class SingleTabDatabaseOpener {
   private readonly page: Page
   private readonly pageLanguage: PageLanguage
   private readonly databaseAccess: DatabaseAccess

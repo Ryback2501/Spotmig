@@ -57,18 +57,18 @@ export class JobFlow {
     this.connectScreen = new ConnectScreen(pageLanguage, this.browserJob.accountConnections, {
       startSnapshot: () => {
         this.page.show('snapshot', this.snapshotScreen.element)
-        this.reportFailure(this.runSnapshot())
+        this.page.reportFailure(this.runSnapshot())
       },
       changeClientId: settings.changeClientId,
-      showFailure: (error) => {
-        this.page.showFailure(error)
+      reportFailure: (work) => {
+        this.page.reportFailure(work)
       },
     })
   }
 
   start(): void {
     this.page.show('connect', this.connectScreen.element)
-    this.reportFailure(this.connectScreen.showSavedConnections())
+    this.page.reportFailure(this.connectScreen.restoreConnections())
   }
 
   private newSnapshotScreen(): SnapshotScreen {
@@ -80,7 +80,7 @@ export class JobFlow {
         () => this.runSnapshot(),
       ),
       openReview: () => {
-        this.reportFailure(this.openReview())
+        this.page.reportFailure(this.openReview())
       },
       snapshot: () => this.browserJob.snapshotJob.snapshot(),
     })
@@ -100,7 +100,7 @@ export class JobFlow {
   private async openReview(): Promise<void> {
     const jobLibrary = await this.browserJob.jobLibrary()
     const reviewScreen = new ReviewScreen(jobLibrary, this.pageLanguage, (plan, likedOrder) => {
-      this.reportFailure(this.migrate({ job: plan, likedOrder }))
+      this.page.reportFailure(this.migrate({ job: plan, likedOrder }))
     })
     this.page.show('review', reviewScreen.element)
   }
@@ -150,17 +150,17 @@ export class JobFlow {
 
   private async showResult(report: FinalReport, chosenMigration: ChosenMigration): Promise<void> {
     const reviewUnprocessed = (): void => {
-      this.reportFailure(this.openReview())
+      this.page.reportFailure(this.openReview())
     }
     const resultScreen = new ResultScreen(report, this.pageLanguage, {
       reviewUnprocessed: hasUnprocessedItems(await this.browserJob.jobLibrary())
         ? reviewUnprocessed
         : null,
       retry: () => {
-        this.reportFailure(this.retry(chosenMigration))
+        this.page.reportFailure(this.retry(chosenMigration))
       },
       startNewJob: () => {
-        this.reportFailure(this.startNewJob())
+        this.page.reportFailure(this.startNewJob())
       },
     })
     this.page.show('result', resultScreen.element)
@@ -170,17 +170,11 @@ export class JobFlow {
     return {
       pause,
       resume: () => {
-        this.reportFailure(resume())
+        this.page.reportFailure(resume())
       },
       signIn: (role) => {
-        this.reportFailure(this.browserJob.accountConnections.signInAgain(role).then(resume))
+        this.page.reportFailure(this.browserJob.accountConnections.signInAgain(role).then(resume))
       },
     }
-  }
-
-  private reportFailure(work: Promise<void>): void {
-    work.catch((error: unknown) => {
-      this.page.showFailure(error)
-    })
   }
 }

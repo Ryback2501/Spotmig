@@ -9,7 +9,7 @@ import { screenPanel } from './screen-panel.ts'
 interface ConnectActions {
   startSnapshot(): void
   changeClientId: (() => void) | null
-  showFailure(error: unknown): void
+  reportFailure(work: Promise<void>): void
 }
 
 export class ConnectScreen {
@@ -22,12 +22,12 @@ export class ConnectScreen {
   constructor(
     pageLanguage: PageLanguage,
     accountConnections: AccountConnections,
-    { startSnapshot, changeClientId, showFailure }: ConnectActions,
+    { startSnapshot, changeClientId, reportFailure }: ConnectActions,
   ) {
     this.accountConnections = accountConnections
     const accountCard = (role: Role): AccountCard =>
       new AccountCard(role, pageLanguage, () => {
-        this.connect(role).catch(showFailure)
+        reportFailure(this.connect(role))
       })
     this.cardByRole = { SOURCE: accountCard('SOURCE'), DESTINATION: accountCard('DESTINATION') }
     this.startButton = mainButton('snapshot.start', pageLanguage, startSnapshot)
@@ -47,9 +47,12 @@ export class ConnectScreen {
     this.allowNextActions()
   }
 
-  async showSavedConnections(): Promise<void> {
-    await this.showConnection('SOURCE', this.accountConnections.savedConnection('SOURCE'))
-    await this.showConnection('DESTINATION', this.accountConnections.savedConnection('DESTINATION'))
+  async restoreConnections(): Promise<void> {
+    await this.showConnection('SOURCE', this.accountConnections.restoreConnection('SOURCE'))
+    await this.showConnection(
+      'DESTINATION',
+      this.accountConnections.restoreConnection('DESTINATION'),
+    )
   }
 
   private async connect(role: Role): Promise<void> {

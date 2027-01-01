@@ -13,7 +13,7 @@ function jsonOrText(text: string): unknown {
   }
 }
 
-async function completeResponse(url: string, request: RequestInit): Promise<HttpResponse> {
+async function receiveResponse(url: string, request: RequestInit): Promise<HttpResponse> {
   const response = await fetch(url, {
     ...request,
     cache: 'no-store',
@@ -25,9 +25,9 @@ async function completeResponse(url: string, request: RequestInit): Promise<Http
   return retryAfter === null ? { status, body } : { status, body, retryAfter }
 }
 
-export async function fetchedResponse(url: string, request: RequestInit): Promise<HttpResponse> {
+export async function sendRequest(url: string, request: RequestInit): Promise<HttpResponse> {
   try {
-    return await completeResponse(url, request)
+    return await receiveResponse(url, request)
   } catch (error) {
     if (error instanceof TypeError || error instanceof DOMException) {
       throw new NetworkError(`no answer from ${new URL(url).host}: ${error.message}`, {

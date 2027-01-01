@@ -1,4 +1,4 @@
-export class SessionRecord<Value> {
+export class SessionValueStorage<Value> {
   private readonly key: string
   private readonly webStorage: Storage
 

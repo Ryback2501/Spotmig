@@ -26,17 +26,17 @@ export class AccountConnections {
 
   async connect(role: Role): Promise<AccountConnection> {
     await this.signInAgain(role)
-    return this.checkedConnection(role)
+    return this.checkConnection(role)
   }
 
-  async savedConnection(role: Role): Promise<AccountConnection | null> {
+  async restoreConnection(role: Role): Promise<AccountConnection | null> {
     const tokens = await this.tokenStorageByRole[role].tokens()
     if (tokens === null) {
       return null
     }
     const { accountIds, displayName } = tokens
     return accountIds === undefined || displayName === undefined
-      ? this.checkedConnection(role)
+      ? this.checkConnection(role)
       : { status: 'connected', accountProfile: { accountIds, displayName } }
   }
 
@@ -44,8 +44,8 @@ export class AccountConnections {
     await this.tokenStorageByRole[role].saveTokens(await this.signIn(role))
   }
 
-  private async checkedConnection(role: Role): Promise<AccountConnection> {
-    const accountProfile = await this.profileOfNewSignIn(role)
+  private async checkConnection(role: Role): Promise<AccountConnection> {
+    const accountProfile = await this.readNewProfile(role)
     const otherTokens = await this.tokenStorageByRole[otherRole(role)].tokens()
     if (otherTokens?.accountIds?.accountId === accountProfile.accountIds.accountId) {
       await this.tokenStorageByRole[role].deleteTokens()
@@ -55,7 +55,7 @@ export class AccountConnections {
     return { status: 'connected', accountProfile }
   }
 
-  private async profileOfNewSignIn(role: Role): Promise<AccountProfile> {
+  private async readNewProfile(role: Role): Promise<AccountProfile> {
     try {
       return await this.accountIdsReaderByRole[role].accountProfile()
     } catch (error) {

@@ -16,6 +16,7 @@ import {
   openSpotifyServer,
   OTHER_CLIENT_ID,
   signInToBothAccounts,
+  storedContents,
 } from './spotify-parts.ts'
 
 const PAGE_ADDRESS = 'http://127.0.0.1:4173/'
@@ -273,34 +274,7 @@ test('the tokens are only in the session storage of the tab', async ({ page, con
   await expectBothConnected(page)
   await takeWholeSnapshot(page)
 
-  const stored = await page.evaluate(async () => {
-    const databases = await indexedDB.databases()
-    const contents = await Promise.all(
-      databases.map(
-        ({ name = '' }) =>
-          new Promise<string>((resolve) => {
-            const opening = indexedDB.open(name)
-            opening.addEventListener('success', () => {
-              const objectStoreNames = [...opening.result.objectStoreNames]
-              const reading = opening.result
-                .transaction(objectStoreNames)
-                .objectStore(objectStoreNames[0] ?? '')
-                .getAll()
-              reading.addEventListener('success', () => {
-                resolve(JSON.stringify(reading.result))
-              })
-            })
-          }),
-      ),
-    )
-    return {
-      database: contents.join(''),
-      local: JSON.stringify({ ...localStorage }),
-      session: JSON.stringify({ ...sessionStorage }),
-      sessionKeys: Object.keys(sessionStorage),
-      cookies: document.cookie,
-    }
-  })
+  const stored = await storedContents(page)
 
   expect(stored.session).toContain('fake-token-access-source')
   expect(stored.session).toContain('fake-token-refresh-destination')

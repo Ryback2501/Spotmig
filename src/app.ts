@@ -5,14 +5,14 @@ import type { SpotifyAccess } from './browser-job.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
 import { JobFlow } from './job-flow.ts'
 import { loopbackPageAddress, redirectUri } from './page-address.ts'
-import { SingleTabDatabase } from './single-tab-database.ts'
+import { SingleTabDatabaseOpener } from './single-tab-database-opener.ts'
 import { RedirectSignIn } from './spotify/redirect-sign-in.ts'
 import type { SignInAttempt } from './spotify/sign-in-attempt.ts'
 import { addressWithoutSignIn, type SignInReturn, signInReturn } from './spotify/sign-in-return.ts'
 import { SystemClock } from './spotify/system-clock.ts'
 import { DATABASE_NAME, type JobDatabase } from './storage/job-database.ts'
 import { LocalTextStorage } from './storage/local-text-storage.ts'
-import { SessionRecord } from './storage/session-record.ts'
+import { SessionValueStorage } from './storage/session-value-storage.ts'
 import { SessionTokenStorage } from './storage/session-token-storage.ts'
 import type { Page } from './ui/page.ts'
 import { setupScreen } from './ui/setup-screen.ts'
@@ -23,9 +23,9 @@ const REQUEST_GAP_MILLISECONDS = 100
 class App {
   private readonly page: Page
   private readonly pageLanguage: PageLanguage
-  private readonly singleTabDatabase: SingleTabDatabase
+  private readonly databaseOpener: SingleTabDatabaseOpener
   private readonly clientIdStorage = new LocalTextStorage('spotmig:client-id', () => localStorage)
-  private readonly attemptStorage = new SessionRecord<SignInAttempt>(
+  private readonly attemptStorage = new SessionValueStorage<SignInAttempt>(
     'spotmig:sign-in',
     sessionStorage,
   )
@@ -33,7 +33,7 @@ class App {
     SOURCE: new SessionTokenStorage('SOURCE', sessionStorage),
     DESTINATION: new SessionTokenStorage('DESTINATION', sessionStorage),
   }
-  private readonly signInsClientIdStorage = new SessionRecord<string>(
+  private readonly signInsClientIdStorage = new SessionValueStorage<string>(
     'spotmig:sign-ins-client-id',
     sessionStorage,
   )
@@ -43,7 +43,7 @@ class App {
   constructor(page: Page, pageLanguage: PageLanguage) {
     this.page = page
     this.pageLanguage = pageLanguage
-    this.singleTabDatabase = new SingleTabDatabase(page, pageLanguage, {
+    this.databaseOpener = new SingleTabDatabaseOpener(page, pageLanguage, {
       databaseName: DATABASE_NAME,
       locks: 'locks' in navigator ? navigator.locks : null,
     })
@@ -65,7 +65,10 @@ class App {
     if (spotifyReturn.status === 'refused') {
       throw new Error(`Spotify did not complete the sign-in: ${spotifyReturn.error}`)
     }
-    const redirectSignIn = this.redirectSignIn(this.clientId ?? '')
+    if (this.clientId === null) {
+      throw new Error('this sign-in was not started in this tab: it has no Client ID')
+    }
+    const redirectSignIn = this.redirectSignIn(this.clientId)
     const { role, tokens } = await redirectSignIn.finish(spotifyReturn)
     await this.tokenStorageByRole[role].saveTokens(tokens)
   }
@@ -81,7 +84,7 @@ class App {
       savedClientId: { clientId: this.clientId, hasSignIns: await this.hasSignIns() },
     }
     const acceptClientId = (clientId: string): void => {
-      this.reportFailure(this.useClientId(clientId))
+      this.page.reportFailure(this.useClientId(clientId))
     }
     this.page.show('setup', setupScreen(this.pageLanguage, setupValues, acceptClientId))
   }
@@ -98,13 +101,13 @@ class App {
   }
 
   private async showConnectStep(clientId: string): Promise<void> {
-    this.pendingDatabase ??= this.singleTabDatabase.openEmpty()
+    this.pendingDatabase ??= this.databaseOpener.openEmpty()
     const jobFlow = new JobFlow(this.page, this.pageLanguage, {
       jobDatabase: await this.pendingDatabase,
       spotifyAccess: this.spotifyAccess(clientId),
       screenWakeLock: new ScreenWakeLock('wakeLock' in navigator ? navigator.wakeLock : null),
       changeClientId: () => {
-        this.reportFailure(this.showSetup())
+        this.page.reportFailure(this.showSetup())
       },
     })
     jobFlow.start()
@@ -136,15 +139,9 @@ class App {
       },
     })
   }
-
-  private reportFailure(work: Promise<void>): void {
-    work.catch((error: unknown) => {
-      this.page.showFailure(error)
-    })
-  }
 }
 
-function takenSignInReturn(): SignInReturn | null {
+function takeSignInReturn(): SignInReturn | null {
   const spotifyReturn = signInReturn(location.href)
   if (spotifyReturn !== null) {
     history.replaceState(null, '', addressWithoutSignIn(location.href))
@@ -167,5 +164,5 @@ export async function startApp(page: Page, pageLanguage: PageLanguage): Promise<
     return
   }
   reloadWhenShownAgain()
-  await new App(page, pageLanguage).start(takenSignInReturn())
+  await new App(page, pageLanguage).start(takeSignInReturn())
 }

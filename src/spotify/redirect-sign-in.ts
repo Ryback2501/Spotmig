@@ -12,7 +12,7 @@ import type { Role } from './spotify-request.ts'
 import { TOKEN_URL } from './token-refresh.ts'
 import type { AccountTokens } from './token-storage.ts'
 
-export interface SignInAttemptStorage {
+interface SignInAttemptStorage {
   value(): SignInAttempt | null
   save(attempt: SignInAttempt): void
   delete(): void
@@ -24,7 +24,7 @@ interface RedirectSignInDependencies {
   readonly openAddress: (address: string) => void
 }
 
-export interface RoleTokens {
+interface RoleTokens {
   readonly role: Role
   readonly tokens: AccountTokens
 }
@@ -56,10 +56,10 @@ export class RedirectSignIn {
       throw new Error('this sign-in was not started in this tab')
     }
     this.attemptStorage.delete()
-    return { role: attempt.role, tokens: await this.exchangedTokens(code, attempt) }
+    return { role: attempt.role, tokens: await this.exchangeCode(code, attempt) }
   }
 
-  private async exchangedTokens(
+  private async exchangeCode(
     code: string,
     { role, codeVerifier }: SignInAttempt,
   ): Promise<AccountTokens> {

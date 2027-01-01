@@ -46,12 +46,12 @@ describe('AccountConnections', () => {
     await accountConnections.connect('SOURCE')
     const send = vi.spyOn(demoSpotify.httpClient, 'send')
 
-    expect(await accountConnections.savedConnection('SOURCE')).toEqual({
+    expect(await accountConnections.restoreConnection('SOURCE')).toEqual({
       status: 'connected',
       accountProfile: DEMO_SOURCE,
     })
 
-    expect(await accountConnections.savedConnection('DESTINATION')).toBeNull()
+    expect(await accountConnections.restoreConnection('DESTINATION')).toBeNull()
     expect(send).not.toHaveBeenCalled()
   })
 
@@ -60,7 +60,7 @@ describe('AccountConnections', () => {
     await accountConnections.connect('SOURCE')
     await tokenStorageByRole.DESTINATION.saveTokens(demoSpotify.signIn('DESTINATION'))
 
-    expect(await accountConnections.savedConnection('DESTINATION')).toEqual({
+    expect(await accountConnections.restoreConnection('DESTINATION')).toEqual({
       status: 'connected',
       accountProfile: DEMO_DESTINATION,
     })
@@ -73,11 +73,11 @@ describe('AccountConnections', () => {
     await accountConnections.connect('SOURCE')
     await tokenStorageByRole.DESTINATION.saveTokens(demoSpotify.signIn('DESTINATION'))
 
-    expect(await accountConnections.savedConnection('DESTINATION')).toMatchObject({
+    expect(await accountConnections.restoreConnection('DESTINATION')).toMatchObject({
       status: 'same-account',
     })
 
-    expect(await accountConnections.savedConnection('DESTINATION')).toBeNull()
+    expect(await accountConnections.restoreConnection('DESTINATION')).toBeNull()
   })
 
   it('forgets new tokens when Spotify does not say who signed in', async () => {
@@ -86,12 +86,12 @@ describe('AccountConnections', () => {
     await tokenStorageByRole.DESTINATION.saveTokens(demoSpotify.signIn('DESTINATION'))
     vi.spyOn(demoSpotify.httpClient, 'send').mockResolvedValue({ status: 403, body: null })
 
-    await expect(accountConnections.savedConnection('DESTINATION')).rejects.toThrow(
+    await expect(accountConnections.restoreConnection('DESTINATION')).rejects.toThrow(
       'GET /me failed with status 403',
     )
 
-    expect(await accountConnections.savedConnection('DESTINATION')).toBeNull()
-    expect(await accountConnections.savedConnection('SOURCE')).not.toBeNull()
+    expect(await accountConnections.restoreConnection('DESTINATION')).toBeNull()
+    expect(await accountConnections.restoreConnection('SOURCE')).not.toBeNull()
   })
 
   it.each([429, 503])(
@@ -101,12 +101,12 @@ describe('AccountConnections', () => {
       await tokenStorageByRole.SOURCE.saveTokens(demoSpotify.signIn('SOURCE'))
       const send = vi.spyOn(demoSpotify.httpClient, 'send')
       send.mockResolvedValue({ status, body: null })
-      await expect(accountConnections.savedConnection('SOURCE')).rejects.toThrow(
+      await expect(accountConnections.restoreConnection('SOURCE')).rejects.toThrow(
         `GET /me failed with status ${status}`,
       )
       send.mockRestore()
 
-      expect(await accountConnections.savedConnection('SOURCE')).toEqual({
+      expect(await accountConnections.restoreConnection('SOURCE')).toEqual({
         status: 'connected',
         accountProfile: DEMO_SOURCE,
       })
@@ -118,7 +118,7 @@ describe('AccountConnections', () => {
     await tokenStorageByRole.SOURCE.saveTokens(demoSpotify.signIn('SOURCE'))
     vi.spyOn(demoSpotify.httpClient, 'send').mockRejectedValue(new NetworkError('offline'))
 
-    await expect(accountConnections.savedConnection('SOURCE')).rejects.toThrow('offline')
+    await expect(accountConnections.restoreConnection('SOURCE')).rejects.toThrow('offline')
 
     expect(await tokenStorageByRole.SOURCE.tokens()).not.toBeNull()
   })

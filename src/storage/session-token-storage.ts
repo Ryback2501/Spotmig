@@ -1,25 +1,25 @@
 import type { Role } from '../spotify/spotify-request.ts'
 import type { AccountTokens, TokenStorage } from '../spotify/token-storage.ts'
-import { SessionRecord } from './session-record.ts'
+import { SessionValueStorage } from './session-value-storage.ts'
 
 export class SessionTokenStorage implements TokenStorage {
   readonly role: Role
-  private readonly sessionRecord: SessionRecord<AccountTokens>
+  private readonly valueStorage: SessionValueStorage<AccountTokens>
 
   constructor(role: Role, webStorage: Storage) {
     this.role = role
-    this.sessionRecord = new SessionRecord(`spotmig:tokens:${role}`, webStorage)
+    this.valueStorage = new SessionValueStorage(`spotmig:tokens:${role}`, webStorage)
   }
 
   async tokens(): Promise<AccountTokens | null> {
-    return this.sessionRecord.value()
+    return this.valueStorage.value()
   }
 
   async saveTokens(tokens: AccountTokens): Promise<void> {
-    this.sessionRecord.save(tokens)
+    this.valueStorage.save(tokens)
   }
 
   async deleteTokens(): Promise<void> {
-    this.sessionRecord.delete()
+    this.valueStorage.delete()
   }
 }

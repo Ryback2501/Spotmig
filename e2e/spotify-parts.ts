@@ -60,7 +60,7 @@ function respond(route: Route, { status, body }: HttpResponse): Promise<void> {
   })
 }
 
-export class SpotifyServer {
+class SpotifyServer {
   readonly authorizations: URLSearchParams[] = []
   readonly forms: URLSearchParams[] = []
   readonly apiRequests: SentRequest[] = []
@@ -132,7 +132,7 @@ export class SpotifyServer {
     this.forms.push(form)
     const response =
       form.get('grant_type') === 'authorization_code'
-        ? this.exchangedTokens(form)
+        ? this.exchangeCode(form)
         : await this.tokenEndpoint.post({
             url: route.request().url(),
             form: Object.fromEntries(form),
@@ -140,7 +140,7 @@ export class SpotifyServer {
     await respond(route, response)
   }
 
-  private exchangedTokens(form: URLSearchParams): HttpResponse {
+  private exchangeCode(form: URLSearchParams): HttpResponse {
     const code = form.get('code') ?? ''
     const givenCode = this.codes.get(code)
     this.codes.delete(code)
@@ -197,4 +197,43 @@ export async function signInToBothAccounts(page: Page): Promise<void> {
   await chooseAccount(page, 'Demo Source')
   await button(page, DESTINATION_BUTTON).click()
   await chooseAccount(page, 'Demo Destination')
+}
+
+interface StoredContents {
+  readonly database: string
+  readonly local: string
+  readonly session: string
+  readonly sessionKeys: readonly string[]
+  readonly cookies: string
+}
+
+export function storedContents(page: Page): Promise<StoredContents> {
+  return page.evaluate(async () => {
+    const databases = await indexedDB.databases()
+    const contents = await Promise.all(
+      databases.map(
+        ({ name = '' }) =>
+          new Promise<string>((resolve) => {
+            const opening = indexedDB.open(name)
+            opening.addEventListener('success', () => {
+              const objectStoreNames = [...opening.result.objectStoreNames]
+              const reading = opening.result
+                .transaction(objectStoreNames)
+                .objectStore(objectStoreNames[0] ?? '')
+                .getAll()
+              reading.addEventListener('success', () => {
+                resolve(JSON.stringify(reading.result))
+              })
+            })
+          }),
+      ),
+    )
+    return {
+      database: contents.join(''),
+      local: JSON.stringify({ ...localStorage }),
+      session: JSON.stringify({ ...sessionStorage }),
+      sessionKeys: Object.keys(sessionStorage),
+      cookies: document.cookie,
+    }
+  })
 }
