@@ -5,7 +5,8 @@ import { figuresText } from './figures-text.ts'
 import { localizedElement } from './localized-element.ts'
 import { resultActionArea, type ResultActions } from './result-actions.ts'
 import { migratedRows, unmigratedRows } from './result-rows.ts'
-import { rowList } from './row-contents.ts'
+import { plainOrLongList } from './long-list.ts'
+import { plainList } from './row-contents.ts'
 import { screenPanel } from './screen-panel.ts'
 
 const APP_ACCESS_URL = 'https://www.spotify.com/account/apps/'
@@ -22,8 +23,8 @@ export class ResultScreen {
     this.element.append(
       this.totalLine(),
       resultActionArea(report, pageLanguage, resultActions),
-      this.rowSection('result.migrated', migratedRows),
-      this.rowSection('result.unmigrated', unmigratedRows),
+      this.rowSection('result.migrated', migratedRows, plainList),
+      this.rowSection('result.unmigrated', unmigratedRows, plainOrLongList),
       this.reminders(),
     )
   }
@@ -37,15 +38,18 @@ export class ResultScreen {
     return totalLine
   }
 
-  private rowSection(headingKey: TextKey, rowsOf: typeof migratedRows): HTMLElement {
-    const list = rowList([])
+  private rowSection(
+    headingKey: TextKey,
+    rowsOf: typeof migratedRows,
+    listOf: typeof plainOrLongList,
+  ): HTMLElement {
+    const listArea = document.createElement('div')
     const section = document.createElement('div')
-    section.append(localizedElement('h3', headingKey, this.pageLanguage), list)
+    section.append(localizedElement('h3', headingKey, this.pageLanguage), listArea)
     this.pageLanguage.follow(() => {
-      const rows = rowsOf(this.report, this.pageLanguage)
-      list.ariaLabel = this.pageLanguage.text(headingKey)
-      list.replaceChildren(...rows)
-      section.hidden = rows.length === 0
+      const rowBuilders = rowsOf(this.report, this.pageLanguage)
+      listArea.replaceChildren(listOf(this.pageLanguage.text(headingKey), rowBuilders))
+      section.hidden = rowBuilders.length === 0
     })
     return section
   }
