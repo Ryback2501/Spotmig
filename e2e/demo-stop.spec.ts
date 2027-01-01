@@ -47,6 +47,7 @@ test('a lost connection is explained, and Resume finishes the migration', async 
   await startMigration(page, './?demo&problem=connection')
 
   await expect(migrationState(page)).toContainText('no connection to Spotify', FINISH_TIMEOUT)
+  await expect(migrationState(page)).toContainText('or Spotify is not working')
   await expect(runningRow(page)).toHaveCount(0)
   await expectSpanish(page, 'no hay conexión con Spotify', 'Reanudar')
   await pressNextButton(page, RESUME_BUTTON)
@@ -86,7 +87,7 @@ test('another error shows its number, and Resume finishes the migration', async 
   await startMigration(page, './?demo&problem=error')
 
   await expect(migrationState(page)).toContainText('error 400', FINISH_TIMEOUT)
-  await expectSpanish(page, 'error 400', 'Reanudar')
+  await expectSpanish(page, 'con el error 400', 'Reanudar')
   await pressNextButton(page, RESUME_BUTTON)
 
   await expectSameResult(page)
