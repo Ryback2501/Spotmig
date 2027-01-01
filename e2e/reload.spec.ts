@@ -9,7 +9,7 @@ import {
 } from './demo-parts.ts'
 import { RESUME_BUTTON } from './migration-parts.ts'
 import { CONFIRM_BUTTON, discardButton, expectStoppedJob, storedKeys } from './reload-parts.ts'
-import { openSpotifyServer, signInToBothAccounts } from './spotify-parts.ts'
+import { chooseAccount, openSpotifyServer, signInToBothAccounts } from './spotify-parts.ts'
 
 const CHANGE_CLIENT_ID_BUTTON = 'Change the Client ID'
 
@@ -92,6 +92,21 @@ test('a sign-in that fails does not offer another Client ID while a job is unfin
   await expect(button(page, CHANGE_CLIENT_ID_BUTTON)).toHaveCount(0)
   await button(page, 'Try again').click()
   await expectStoppedJob(page)
+})
+
+test('a job that needed a sign-in goes on after it', async ({ page, context }) => {
+  const spotifyServer = await openSpotifyServer(context)
+  await startSnapshot(page)
+  spotifyServer.refuseRequests(401)
+  await expect(button(page, 'Sign in')).toBeVisible()
+  spotifyServer.acceptRequests()
+
+  await button(page, 'Sign in').click()
+  await chooseAccount(page, 'Demo Source')
+
+  await expectStoppedJob(page)
+  await button(page, RESUME_BUTTON).click()
+  await expect(button(page, REVIEW_BUTTON)).toBeVisible(SNAPSHOT_TIMEOUT)
 })
 
 test('a job that a newer version saved is left as it is', async ({ page, context }) => {

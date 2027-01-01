@@ -147,10 +147,18 @@ describe('JobDatabase', () => {
   it('says that the browser cannot keep data when it refuses to read', async () => {
     const jobStorage = new IndexedDbJobStorage(await JobDatabase.open(newIndexedDb()))
     vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(() => {
-      throw new Error('the disk is full')
+      throw new DOMException('the disk is full', 'QuotaExceededError')
     })
 
     await expect(jobStorage.pause()).rejects.toThrow(StorageError)
+  })
+
+  it('does not blame the browser for a mistake in the app', async () => {
+    const database = await JobDatabase.open(newIndexedDb())
+    const mistake = new TypeError('entries is undefined')
+
+    await expect(database.read(() => Promise.reject(mistake))).rejects.toBe(mistake)
+    await expect(database.change(() => Promise.reject(mistake))).rejects.toBe(mistake)
   })
 
   it('keeps the writes and the struck problems of the demo until its job is discarded', async () => {

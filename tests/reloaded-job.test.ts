@@ -179,6 +179,19 @@ describe('a migration when the browser cannot keep data', () => {
     await expectOneCopyOfEach(kept)
   })
 
+  it('keeps a write of the demo that could not be stored at first', async () => {
+    const kept = await demoWithSnapshot()
+    const { resume, start } = await openedDemo(kept)
+    const storageError = new StorageError(new Error('the disk is full'))
+    vi.spyOn(kept.demoStorage, 'saveWrite').mockRejectedValueOnce(storageError)
+
+    expect(await start()).toEqual({ status: 'paused', pause: { state: 'paused-storage' } })
+    expect(await resume()).toEqual({ status: 'finished' })
+
+    await expectOneCopyOfEach(kept)
+    expect(await (await openedDemo(kept)).stage()).toBe('result')
+  })
+
   it('keeps the figures on the page while it can neither read nor write', async () => {
     const kept = await demoWithSnapshot()
     const { latestUpdate, start, updates } = await openedDemo(kept)
@@ -235,6 +248,15 @@ describe('a demo problem after a reload', () => {
     await retry()
 
     expect((await report()).figures).toMatchObject({ failedCount: 2 })
+  })
+
+  it('opens a job that had copied the item before the problem was chosen', async () => {
+    const kept = await demoWithSnapshot()
+    await (await openedDemo(kept)).start()
+
+    const { stage } = await openedDemo(kept, { problem: 'refused-item' })
+
+    expect(await stage()).toBe('result')
   })
 
   it('strikes a new job after the earlier one was discarded', async () => {

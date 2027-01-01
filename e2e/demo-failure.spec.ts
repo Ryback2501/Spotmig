@@ -16,7 +16,7 @@ async function breakStorage(page: Page): Promise<void> {
   await page.evaluate(() => {
     Object.assign(IDBDatabase.prototype, {
       transaction: () => {
-        throw new Error('the disk is full')
+        throw new DOMException('the disk is full', 'QuotaExceededError')
       },
     })
   })
@@ -36,6 +36,22 @@ test('a browser that refuses to store is reported, in both languages', async ({ 
   await expect(page.getByRole('alert')).toContainText('storage is blocked')
   await languageButton(page, 'Español').click()
   await expect(page.getByRole('alert')).toContainText('Este navegador no puede guardar datos')
+})
+
+test('another failure is reported as something that went wrong, in both languages', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.assign(LockManager.prototype, {
+      request: () => Promise.reject(new Error('the lock is broken')),
+    })
+  })
+  await page.goto('./?demo')
+
+  await expect(page.getByRole('alert')).toContainText('Something went wrong')
+  await expect(page.getByRole('alert')).toContainText('the lock is broken')
+  await languageButton(page, 'Español').click()
+  await expect(page.getByRole('alert')).toContainText('Algo ha fallado')
 })
 
 test('an account that fails to connect is reported', async ({ page }) => {

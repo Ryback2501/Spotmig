@@ -12,6 +12,7 @@ import {
   expectCompleteMigration,
   FINISH_TIMEOUT,
   migrationState,
+  PAUSE_BUTTON,
   RESUME_BUTTON,
   startMigration,
   stepRows,
@@ -123,6 +124,25 @@ test('Discard asks first, and then forgets the job but not the sign-ins', async 
   expect(await storedKeys(page)).toEqual([])
   await page.reload()
   await expect(button(page, SOURCE_BUTTON)).toBeEnabled()
+})
+
+test('Discard is hidden as soon as a job starts or goes on', async ({ page }) => {
+  await openReview(page)
+  await page.reload()
+  await changeTimeSpeed(page, 1)
+  await button(page, START_BUTTON).click()
+  await expect(button(page, PAUSE_BUTTON)).toBeVisible()
+  expect(await discardButton(page).isVisible()).toBe(false)
+  await changeTimeSpeed(page, 20)
+  await waitForMigrated(page, 0)
+  await page.reload()
+  await expectStoppedJob(page)
+  await changeTimeSpeed(page, 1)
+
+  await button(page, RESUME_BUTTON).click()
+
+  expect(await discardButton(page).isVisible()).toBe(false)
+  await expect(page.getByText('Resuming…')).toBeVisible()
 })
 
 test('a migration after a discarded one is complete, also with a reload', async ({ page }) => {
