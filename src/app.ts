@@ -109,7 +109,11 @@ class App {
     })
   }
 
-  private async saveSignIn(spotifyReturn: SignInReturn): Promise<void> {
+  private saveSignIn(spotifyReturn: SignInReturn): Promise<void> {
+    return this.runningJobs.markDuring(this.finishSignIn(spotifyReturn))
+  }
+
+  private async finishSignIn(spotifyReturn: SignInReturn): Promise<void> {
     if (spotifyReturn.status === 'refused') {
       throw refusedSignInError(spotifyReturn.error)
     }
