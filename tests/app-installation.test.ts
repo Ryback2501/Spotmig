@@ -66,15 +66,15 @@ it('uses an offer only once', async () => {
 it('is no longer offered once the app is installed', () => {
   const browserWindow = new FakeWindow('browser')
   const appInstallation = new AppInstallation(COMPUTER, browserWindow)
-  const offers: boolean[] = []
+  const offeredStates: boolean[] = []
   appInstallation.onChange(() => {
-    offers.push(appInstallation.isOffered())
+    offeredStates.push(appInstallation.isOffered())
   })
 
   browserWindow.offerInstalling()
   browserWindow.dispatchEvent(new Event('appinstalled'))
 
-  expect(offers).toEqual([true, false])
+  expect(offeredStates).toEqual([true, false])
 })
 
 it('is not offered in the installed app', () => {
