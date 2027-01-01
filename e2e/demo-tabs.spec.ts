@@ -12,6 +12,7 @@ import {
 } from './migration-parts.ts'
 import { languageButton, overflowingElements } from './page-parts.ts'
 import { changeTimeSpeed } from './time-parts.ts'
+import { hidePage, showPage } from './visibility-parts.ts'
 
 const BUSY_HEADING = 'Open in another tab'
 const USE_TAB_BUTTON = 'Use this tab'
@@ -117,6 +118,24 @@ test('the screen is kept on only while the snapshot or the migration runs', asyn
     ...['kept on', 'let go', 'kept on', 'let go'],
     ...['kept on', 'let go'],
   ])
+})
+
+test('the screen is kept on again when I come back', async ({ page }) => {
+  await recordScreen(page)
+  await startMigration(page)
+  await changeTimeSpeed(page, 1)
+  expect(await screenChanges(page)).toEqual(['kept on', 'let go', 'kept on'])
+
+  await hidePage(page)
+  await showPage(page)
+
+  expect(await screenChanges(page)).toEqual(['kept on', 'let go', 'kept on', 'kept on'])
+  await button(page, PAUSE_BUTTON).click()
+  await expect(migrationState(page)).toHaveText('Paused')
+  await expect.poll(() => screenChanges(page)).toHaveLength(6)
+  await hidePage(page)
+  await showPage(page)
+  expect(await screenChanges(page)).toHaveLength(6)
 })
 
 test('the screen is let go while an exhausted quota waits for me', async ({ page }) => {
