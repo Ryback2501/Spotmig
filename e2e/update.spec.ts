@@ -18,10 +18,11 @@ import { hidePage, showPage } from './visibility-parts.ts'
 
 const OLD_TEXT = 'This app is not affiliated with Spotify.'
 const NEW_TEXT = 'This is the new version.'
-const READY = 'A new version is ready.'
+const READY = 'A new version is ready. Updating reloads every open tab of this app.'
 const WAITING =
   'A new version is ready. You can update when the job that is running is paused or finished.'
-const SPANISH_READY = 'Hay una versión nueva.'
+const SPANISH_READY =
+  'Hay una versión nueva. Al actualizar se recargan todas las pestañas abiertas de esta app.'
 const SPANISH_WAITING =
   'Hay una versión nueva. Podrás actualizar cuando el trabajo en marcha esté en pausa o terminado.'
 

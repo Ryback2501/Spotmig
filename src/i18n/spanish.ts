@@ -61,7 +61,8 @@ export const SPANISH: Dictionary = {
   'install.refused': 'El navegador no pudo instalar Spotmig. Busca la opción en su menú.',
   'install.instructions':
     'Para instalar Spotmig, toca Compartir y después «Añadir a pantalla de inicio». Hazlo antes de empezar una migración: la app instalada no ve un trabajo empezado en el navegador.',
-  'update.ready': 'Hay una versión nueva.',
+  'update.ready':
+    'Hay una versión nueva. Al actualizar se recargan todas las pestañas abiertas de esta app.',
   'update.waiting':
     'Hay una versión nueva. Podrás actualizar cuando el trabajo en marcha esté en pausa o terminado.',
   'update.button': 'Actualizar',
