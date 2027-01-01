@@ -24,7 +24,7 @@ export class PauseButton {
       }
     })
     this.element.addEventListener('keydown', (event) => {
-      if (event.repeat) {
+      if (event.repeat && event.key === 'Enter') {
         event.preventDefault()
       }
     })
