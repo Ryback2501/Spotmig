@@ -35,6 +35,9 @@ another tab does not touch them. A different Client ID forgets them too. Without
 30 seconds, a request counts as a network error. The job is kept in the IndexedDB database `spotmig`, which for now is
 emptied each time the connect step opens in a newly loaded page.
 
+When a sign-in fails, the page explains why and offers to try again. It never shows the text of an error that comes in
+its address.
+
 The page is in Spanish when that is the browser's preferred language, and in English otherwise. The language
 chosen in its header is kept in `localStorage`, under `spotmig:language`. Every text is in both `src/i18n/english.ts`
 and `src/i18n/spanish.ts`, and `npm run lint` fails when the Spanish one lacks a text.

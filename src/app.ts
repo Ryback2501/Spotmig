@@ -8,7 +8,13 @@ import { loopbackPageAddress, redirectUri } from './page-address.ts'
 import { SingleTabDatabaseOpener } from './single-tab-database-opener.ts'
 import { RedirectSignIn } from './spotify/redirect-sign-in.ts'
 import type { SignInAttempt } from './spotify/sign-in-attempt.ts'
-import { addressWithoutSignIn, type SignInReturn, signInReturn } from './spotify/sign-in-return.ts'
+import { SignInError } from './spotify/sign-in-failure.ts'
+import {
+  addressWithoutSignIn,
+  refusedSignInError,
+  type SignInReturn,
+  signInReturn,
+} from './spotify/sign-in-return.ts'
 import { SystemClock } from './spotify/system-clock.ts'
 import { DATABASE_NAME, type JobDatabase } from './storage/job-database.ts'
 import { LocalTextStorage } from './storage/local-text-storage.ts'
@@ -52,25 +58,35 @@ class App {
   async start(spotifyReturn: SignInReturn | null): Promise<void> {
     if (spotifyReturn !== null) {
       this.page.show('connect', connectingScreen(this.pageLanguage))
-      await this.finishSignIn(spotifyReturn)
-    }
-    if (this.clientId !== null && (await this.hasSignIns())) {
-      await this.showConnectStep(this.clientId)
+      this.page.reportSignIn(this.finishSignIn(spotifyReturn), () => {
+        this.page.reportFailure(this.continueSignIn())
+      })
+    } else if (await this.hasSignIns()) {
+      await this.continueSignIn()
     } else {
       await this.showSetup()
     }
   }
 
+  private async continueSignIn(): Promise<void> {
+    if (this.clientId === null) {
+      await this.showSetup()
+    } else {
+      await this.showConnectStep(this.clientId)
+    }
+  }
+
   private async finishSignIn(spotifyReturn: SignInReturn): Promise<void> {
     if (spotifyReturn.status === 'refused') {
-      throw new Error(`Spotify did not complete the sign-in: ${spotifyReturn.error}`)
+      throw refusedSignInError(spotifyReturn.error)
     }
     if (this.clientId === null) {
-      throw new Error('this sign-in was not started in this tab: it has no Client ID')
+      throw new SignInError('not-started-here', 'this browser has no Client ID')
     }
     const redirectSignIn = this.redirectSignIn(this.clientId)
     const { role, tokens } = await redirectSignIn.finish(spotifyReturn)
     await this.tokenStorageByRole[role].saveTokens(tokens)
+    await this.showConnectStep(this.clientId)
   }
 
   private async hasSignIns(): Promise<boolean> {

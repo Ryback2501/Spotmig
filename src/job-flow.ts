@@ -60,15 +60,21 @@ export class JobFlow {
         this.page.reportFailure(this.runSnapshot())
       },
       changeClientId: settings.changeClientId,
-      reportFailure: (work) => {
-        this.page.reportFailure(work)
+      reportSignIn: (work) => {
+        this.reportSignIn(work)
       },
     })
   }
 
   start(): void {
     this.page.show('connect', this.connectScreen.element)
-    this.page.reportFailure(this.connectScreen.restoreConnections())
+    this.reportSignIn(this.connectScreen.restoreConnections())
+  }
+
+  private reportSignIn(work: Promise<void>): void {
+    this.page.reportSignIn(work, () => {
+      this.start()
+    })
   }
 
   private newSnapshotScreen(): SnapshotScreen {

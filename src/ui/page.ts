@@ -1,8 +1,10 @@
 import { APP_NAME } from '../app-name.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
+import { signInFailure } from '../spotify/sign-in-failure.ts'
 import { failureScreen } from './failure-screen.ts'
 import { languageSelector } from './language-selector.ts'
 import { localizedElement } from './localized-element.ts'
+import { signInFailureScreen } from './sign-in-failure-screen.ts'
 import { type PageStep, StepList } from './step-list.ts'
 
 export class Page {
@@ -47,6 +49,17 @@ export class Page {
     work.catch((error: unknown) => {
       this.replaceScreen(failureScreen(String(error), this.pageLanguage))
     })
+  }
+
+  reportSignIn(work: Promise<void>, tryAgain: () => void): void {
+    const explainFailure = (error: unknown): void => {
+      const failure = signInFailure(error)
+      if (failure === null) {
+        throw error
+      }
+      this.show('connect', signInFailureScreen(failure, this.pageLanguage, tryAgain))
+    }
+    this.reportFailure(work.catch(explainFailure))
   }
 
   private replaceScreen(screen: HTMLElement): void {
