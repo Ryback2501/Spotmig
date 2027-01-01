@@ -1,6 +1,7 @@
 import type { AdditionProgress } from './addition-progress.ts'
 import type { CategoryResult } from './category-result.ts'
 import type { JobStep } from './job-step.ts'
+import type { LatestRun } from './latest-run.ts'
 import type { MigrationProgress } from './migration-progress.ts'
 import type { MigrationStorage } from './migration-storage.ts'
 import type { PlaylistVerification } from './playlist-verification.ts'
@@ -115,5 +116,17 @@ export class ObservedMigrationStorage implements MigrationStorage {
 
   saveJobSteps(steps: readonly JobStep[]): Promise<void> {
     return this.migrationStorage.saveJobSteps(steps)
+  }
+
+  latestRun(): Promise<LatestRun | null> {
+    return this.migrationStorage.latestRun()
+  }
+
+  startRun(run: LatestRun, steps: readonly JobStep[]): Promise<void> {
+    return this.migrationStorage.startRun(run, steps)
+  }
+
+  endRun(): Promise<void> {
+    return this.migrationStorage.endRun()
   }
 }
