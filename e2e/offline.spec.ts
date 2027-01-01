@@ -148,6 +148,20 @@ test('only the old files of this app are deleted', async ({ page }) => {
   expect(names).toHaveLength(2)
 })
 
+test('files that another site deleted are saved again at the next visit', async ({ page }) => {
+  await page.goto('./')
+  await waitUntilSaved(page)
+  await page.evaluate(async () => {
+    await Promise.all((await caches.keys()).map((name) => caches.delete(name)))
+  })
+
+  await page.reload()
+
+  await expect.poll(() => savedAddresses(page)).toHaveLength(3)
+  await reloadOffline(page)
+  await expect(page.getByRole('textbox')).toBeVisible()
+})
+
 test('a page that is not of this build is not saved', async ({ page, context }) => {
   await context.route('**/Spotmig/index.html', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<title>an older build</title>' }),
