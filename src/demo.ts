@@ -94,7 +94,7 @@ class Demo {
       migrationScreen.showUpdate(update)
     })
     const resume = async (): Promise<void> => {
-      this.demoEngine.endLimit()
+      this.demoEngine.endProblem()
       checkOutcome('migration', await migrationRun.resume(job, likedOrder))
     }
     const migrationScreen = new MigrationScreen(this.pageLanguage, {

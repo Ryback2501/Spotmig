@@ -60,7 +60,7 @@ export class DemoEngine {
     return new MigrationRun(jobEngine, this.migrationStorage, migrationProgress)
   }
 
-  endLimit(): void {
-    this.demoSpotify.endLimit()
+  endProblem(): void {
+    this.demoSpotify.endProblem()
   }
 }
