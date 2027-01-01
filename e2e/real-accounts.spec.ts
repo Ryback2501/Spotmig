@@ -2,12 +2,12 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { demoAccount } from '../src/fake/demo-account.ts'
 import type { FakePlaylist } from '../src/fake/fake-account.ts'
-import { button, REVIEW_BUTTON, SNAPSHOT_BUTTON, SNAPSHOT_TIMEOUT } from './demo-parts.ts'
+import { button } from './demo-parts.ts'
 import { FINISH_TIMEOUT, RESUME_BUTTON, waitForEnd } from './migration-parts.ts'
 import { expectStoppedJob } from './reload-parts.ts'
 import { REST_BUTTON } from './result-parts.ts'
 import { choice, planTotal, skippedRows, START_BUTTON, SUGGESTION_BUTTON } from './review-parts.ts'
-import { openSpotifyServer, signInToBothAccounts } from './spotify-parts.ts'
+import { openRealReview, openSpotifyServer } from './spotify-parts.ts'
 
 const PODCAST_URIS = demoAccount().library.shows.map(({ show }) => show.uri)
 
@@ -25,12 +25,6 @@ function sourceUris(playlistName: string): readonly string[] {
   return demoAccount()
     .playlists.filter(({ name }) => name === playlistName)
     .flatMap(copiedUris)
-}
-
-async function openRealReview(page: Page): Promise<void> {
-  await signInToBothAccounts(page)
-  await button(page, SNAPSHOT_BUTTON).click()
-  await button(page, REVIEW_BUTTON).click(SNAPSHOT_TIMEOUT)
 }
 
 async function startOnly(page: Page, name: string): Promise<void> {

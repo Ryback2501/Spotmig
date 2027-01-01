@@ -9,7 +9,12 @@ import {
 } from './demo-parts.ts'
 import { RESUME_BUTTON } from './migration-parts.ts'
 import { CONFIRM_BUTTON, discardButton, expectStoppedJob, storedKeys } from './reload-parts.ts'
-import { chooseAccount, openSpotifyServer, signInToBothAccounts } from './spotify-parts.ts'
+import {
+  chooseAccount,
+  openSpotifyServer,
+  signInToBothAccounts,
+  SOURCE_SIGN_IN_BUTTON,
+} from './spotify-parts.ts'
 
 const CHANGE_CLIENT_ID_BUTTON = 'Change the Client ID'
 
@@ -79,7 +84,7 @@ test('after Discard both accounts stay connected, and the Client ID can be chang
   await expect(currentStep(page)).toHaveText(['Setup'])
 })
 
-test('a sign-in that fails does not offer another Client ID while a job is unfinished', async ({
+test('a sign-in that fails is explained at the unfinished job, with no other Client ID offered', async ({
   page,
   context,
 }) => {
@@ -89,23 +94,21 @@ test('a sign-in that fails does not offer another Client ID while a job is unfin
   await page.goto('./?error=access_denied&state=y')
 
   await expect(page.getByText('You did not give permission')).toBeVisible()
+  await expect(currentStep(page)).toHaveText(['Snapshot'])
   await expect(button(page, CHANGE_CLIENT_ID_BUTTON)).toHaveCount(0)
-  await button(page, 'Try again').click()
   await expectStoppedJob(page)
 })
 
-test('a job that needed a sign-in goes on after it', async ({ page, context }) => {
+test('a snapshot that needed a sign-in goes on by itself after it', async ({ page, context }) => {
   const spotifyServer = await openSpotifyServer(context)
   await startSnapshot(page)
   spotifyServer.refuseRequests(401)
-  await expect(button(page, 'Sign in')).toBeVisible()
+  await expect(button(page, SOURCE_SIGN_IN_BUTTON)).toBeVisible()
   spotifyServer.acceptRequests()
 
-  await button(page, 'Sign in').click()
+  await button(page, SOURCE_SIGN_IN_BUTTON).click()
   await chooseAccount(page, 'Demo Source')
 
-  await expectStoppedJob(page)
-  await button(page, RESUME_BUTTON).click()
   await expect(button(page, REVIEW_BUTTON)).toBeVisible(SNAPSHOT_TIMEOUT)
 })
 
