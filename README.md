@@ -66,8 +66,8 @@ add, and signing in again ends it. Resuming the migration ends all the other pro
 
 `problem=suspended` behaves like a phone that stops the app in the background: the second add is applied, but its
 answer never comes. Leaving the page and coming back makes the migration check what was copied and go on. With real
-accounts, a request is given up in the same way when it still has no answer 30 seconds after it was sent, counting the
-time in the background, and at least 3 seconds after the page is shown again.
+accounts, a request with no answer is given up and checked in the same way after 30 seconds, without counting the time
+that the phone keeps the app stopped.
 
 Three others show in the result, and do not stop the migration. `problem=regional` makes the first 3 tracks of
 "Road trip" come back as other regional versions. `problem=refused-item` makes Spotify refuse the entry at position

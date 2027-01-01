@@ -1,5 +1,5 @@
 import { type HttpResponse, NetworkError } from '../spotify/http-client.ts'
-import type { AnswerDeadline } from './answer-deadline.ts'
+import { withActiveTimeout } from './active-timeout.ts'
 
 function jsonOrText(text: string): unknown {
   try {
@@ -20,15 +20,9 @@ async function receiveResponse(url: string, request: RequestInit): Promise<HttpR
   return retryAfter === null ? { status, body } : { status, body, retryAfter }
 }
 
-export async function sendRequest(
-  url: string,
-  request: RequestInit,
-  answerDeadline: AnswerDeadline,
-): Promise<HttpResponse> {
+export async function sendRequest(url: string, request: RequestInit): Promise<HttpResponse> {
   try {
-    return await answerDeadline.answerFrom(url, (signal) =>
-      receiveResponse(url, { ...request, signal }),
-    )
+    return await withActiveTimeout((signal) => receiveResponse(url, { ...request, signal }))
   } catch (error) {
     if (error instanceof TypeError || error instanceof DOMException) {
       throw new NetworkError(`no answer from ${new URL(url).host}: ${error.message}`, {

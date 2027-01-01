@@ -4,10 +4,6 @@ export class HideablePage implements VisiblePage {
   visibilityState: 'hidden' | 'visible' = 'visible'
   private readonly listeners = new Set<() => void>()
 
-  get listenerCount(): number {
-    return this.listeners.size
-  }
-
   addEventListener(_type: 'visibilitychange', listener: () => void): void {
     this.listeners.add(listener)
   }

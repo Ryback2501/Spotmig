@@ -1,4 +1,3 @@
-import { AnswerDeadline } from './browser/answer-deadline.ts'
 import { FetchFormClient } from './browser/fetch-form-client.ts'
 import { FetchHttpClient } from './browser/fetch-http-client.ts'
 import { PageVisibility } from './browser/page-visibility.ts'
@@ -48,7 +47,6 @@ class App {
     sessionStorage,
   )
   private readonly pageVisibility = new PageVisibility(document)
-  private readonly answerDeadline = new AnswerDeadline(this.pageVisibility)
   private readonly changeClientId = (): void => {
     this.page.reportFailure(this.showSetup())
   }
@@ -169,8 +167,8 @@ class App {
   private spotifyAccess(clientId: string): SpotifyAccess {
     const redirectSignIn = this.redirectSignIn(clientId)
     return {
-      httpClient: new FetchHttpClient(this.answerDeadline),
-      formClient: new FetchFormClient(this.answerDeadline),
+      httpClient: new FetchHttpClient(),
+      formClient: new FetchFormClient(),
       clientId,
       requestGapMilliseconds: REQUEST_GAP_MILLISECONDS,
       tokenStorageByRole: this.tokenStorageByRole,
@@ -185,7 +183,7 @@ class App {
   private redirectSignIn(clientId: string): RedirectSignIn {
     const spotifyApp = { clientId, redirectUri: redirectUri(location.href) }
     return new RedirectSignIn(spotifyApp, this.attemptStorage, {
-      formClient: new FetchFormClient(this.answerDeadline),
+      formClient: new FetchFormClient(),
       clock: new SystemClock(),
       openAddress: (address) => {
         location.assign(address)
