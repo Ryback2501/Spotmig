@@ -7,10 +7,10 @@ const notAllowed = (): Promise<boolean> => Promise.reject(new TypeError('not all
 it.each([
   ['agrees', true, 'granted'],
   ['refuses', false, 'refused'],
-] as const)('passes on the answer when the browser %s', async (_case, isKept, answer) => {
+] as const)('passes on the answer when the browser %s', async (_case, hasAgreed, answer) => {
   const storagePersistence = new StoragePersistence({
     persisted: () => Promise.resolve(false),
-    persist: () => Promise.resolve(isKept),
+    persist: () => Promise.resolve(hasAgreed),
   })
 
   expect(await storagePersistence.request()).toBe(answer)

@@ -15,7 +15,7 @@ export class Page {
   private readonly main = document.createElement('main')
   private readonly stepList: StepList
   private readonly screenArea = document.createElement('div')
-  private persistenceWarning: HTMLElement | null = null
+  private persistenceWarningBox: HTMLElement | null = null
 
   constructor(pageLanguage: PageLanguage) {
     this.pageLanguage = pageLanguage
@@ -45,17 +45,17 @@ export class Page {
 
   showPersistenceWarning(onClose: () => void): void {
     this.removePersistenceWarning()
-    this.persistenceWarning = persistenceWarningBox(this.pageLanguage, () => {
+    this.persistenceWarningBox = persistenceWarningBox(this.pageLanguage, () => {
       this.removePersistenceWarning()
       this.focusHeading()
       onClose()
     })
-    this.main.prepend(this.persistenceWarning)
+    this.main.prepend(this.persistenceWarningBox)
   }
 
   removePersistenceWarning(): void {
-    this.persistenceWarning?.remove()
-    this.persistenceWarning = null
+    this.persistenceWarningBox?.remove()
+    this.persistenceWarningBox = null
   }
 
   show(pageStep: PageStep, screen: HTMLElement): void {

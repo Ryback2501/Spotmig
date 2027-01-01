@@ -21,24 +21,24 @@ async function ignoreStorageError(change: Promise<void>): Promise<void> {
 export class PersistenceWarning {
   private readonly page: WarningPage
   private readonly storagePersistence: StoragePersistence
-  private readonly warningStorage: PersistenceWarningStorage
+  private readonly persistenceWarningStorage: PersistenceWarningStorage
   private latestRequest: Promise<PersistenceAnswer> | null = null
 
   constructor(
     page: WarningPage,
     storagePersistence: StoragePersistence,
-    warningStorage: PersistenceWarningStorage,
+    persistenceWarningStorage: PersistenceWarningStorage,
   ) {
     this.page = page
     this.storagePersistence = storagePersistence
-    this.warningStorage = warningStorage
+    this.persistenceWarningStorage = persistenceWarningStorage
   }
 
-  async showUnlessGranted(): Promise<void> {
+  async askBrowserOrWarn(): Promise<void> {
     if (await this.storagePersistence.isGranted()) {
       return
     }
-    await ignoreStorageError(this.warningStorage.saveOpenWarning())
+    await ignoreStorageError(this.persistenceWarningStorage.saveOpenWarning())
     const request = this.storagePersistence.request()
     this.latestRequest = request
     const answer = await request
@@ -46,7 +46,7 @@ export class PersistenceWarning {
       return
     }
     if (answer === 'granted') {
-      await ignoreStorageError(this.warningStorage.deleteOpenWarning())
+      await ignoreStorageError(this.persistenceWarningStorage.deleteOpenWarning())
     } else {
       this.show()
     }
@@ -54,7 +54,7 @@ export class PersistenceWarning {
 
   async showIfOpen(): Promise<void> {
     if (
-      (await this.warningStorage.hasOpenWarning()) &&
+      (await this.persistenceWarningStorage.hasOpenWarning()) &&
       !(await this.storagePersistence.isGranted())
     ) {
       this.show()
@@ -68,7 +68,9 @@ export class PersistenceWarning {
 
   private show(): void {
     this.page.showPersistenceWarning(() => {
-      this.page.reportFailure(ignoreStorageError(this.warningStorage.deleteOpenWarning()))
+      this.page.reportFailure(
+        ignoreStorageError(this.persistenceWarningStorage.deleteOpenWarning()),
+      )
     })
   }
 }

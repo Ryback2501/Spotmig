@@ -38,8 +38,12 @@ function warningOnPage(jobDatabase: JobDatabase, { isKept, answer }: Browser) {
     },
   })
   const page = new FakePage()
-  const warningStorage = new PersistenceWarningStorage(jobDatabase)
-  const persistenceWarning = new PersistenceWarning(page, storagePersistence, warningStorage)
+  const persistenceWarningStorage = new PersistenceWarningStorage(jobDatabase)
+  const persistenceWarning = new PersistenceWarning(
+    page,
+    storagePersistence,
+    persistenceWarningStorage,
+  )
   return { page, persistenceWarning, requests }
 }
 
@@ -52,7 +56,7 @@ it('asks the browser once and warns when it refuses', async () => {
   const jobDatabase = await JobDatabase.open(newIndexedDb())
   const { page, persistenceWarning, requests } = warningOnPage(jobDatabase, REFUSING)
 
-  await persistenceWarning.showUnlessGranted()
+  await persistenceWarning.askBrowserOrWarn()
 
   expect(requests).toEqual(['keep the data'])
   expect(page.closeWarning).not.toBeNull()
@@ -62,7 +66,7 @@ it('does not warn when the browser agrees, also after a reload', async () => {
   const jobDatabase = await JobDatabase.open(newIndexedDb())
   const { page, persistenceWarning } = warningOnPage(jobDatabase, AGREEING)
 
-  await persistenceWarning.showUnlessGranted()
+  await persistenceWarning.askBrowserOrWarn()
   await persistenceWarning.showIfOpen()
 
   expect(page.closeWarning).toBeNull()
@@ -72,7 +76,7 @@ it('asks nothing when the browser already keeps the data', async () => {
   const jobDatabase = await JobDatabase.open(newIndexedDb())
   const { page, persistenceWarning, requests } = warningOnPage(jobDatabase, KEEPING)
 
-  await persistenceWarning.showUnlessGranted()
+  await persistenceWarning.askBrowserOrWarn()
 
   expect(requests).toEqual([])
   expect(page.closeWarning).toBeNull()
@@ -80,7 +84,7 @@ it('asks nothing when the browser already keeps the data', async () => {
 
 it('shows an open warning again after a reload, without asking again', async () => {
   const jobDatabase = await JobDatabase.open(newIndexedDb())
-  await warningOnPage(jobDatabase, REFUSING).persistenceWarning.showUnlessGranted()
+  await warningOnPage(jobDatabase, REFUSING).persistenceWarning.askBrowserOrWarn()
   const { page, persistenceWarning, requests } = warningOnPage(jobDatabase, REFUSING)
 
   await persistenceWarning.showIfOpen()
@@ -92,7 +96,7 @@ it('shows an open warning again after a reload, without asking again', async () 
 it('warns after a reload when the browser got no answer', async () => {
   const jobDatabase = await JobDatabase.open(newIndexedDb())
   const unanswered = warningOnPage(jobDatabase, UNANSWERED)
-  void unanswered.persistenceWarning.showUnlessGranted()
+  void unanswered.persistenceWarning.askBrowserOrWarn()
   await expect.poll(() => unanswered.requests).toEqual(['keep the data'])
   expect(unanswered.page.closeWarning).toBeNull()
   const { page, persistenceWarning } = warningOnPage(jobDatabase, REFUSING)
@@ -105,7 +109,7 @@ it('warns after a reload when the browser got no answer', async () => {
 it('does not show a closed warning again', async () => {
   const jobDatabase = await JobDatabase.open(newIndexedDb())
   const closed = warningOnPage(jobDatabase, REFUSING)
-  await closed.persistenceWarning.showUnlessGranted()
+  await closed.persistenceWarning.askBrowserOrWarn()
   closed.page.closeWarning?.()
   await closed.page.closing
   const { page, persistenceWarning } = warningOnPage(jobDatabase, REFUSING)
@@ -118,7 +122,7 @@ it('does not show a closed warning again', async () => {
 it('forgets the warning when the job is discarded', async () => {
   const jobDatabase = await JobDatabase.open(newIndexedDb())
   const { page, persistenceWarning } = warningOnPage(jobDatabase, REFUSING)
-  await persistenceWarning.showUnlessGranted()
+  await persistenceWarning.askBrowserOrWarn()
 
   await jobDatabase.discardJob()
   persistenceWarning.forget()
@@ -132,7 +136,7 @@ it('warns even when the browser cannot save that the warning is open', async () 
   const { page, persistenceWarning } = warningOnPage(jobDatabase, REFUSING)
   jobDatabase.close()
 
-  await persistenceWarning.showUnlessGranted()
+  await persistenceWarning.askBrowserOrWarn()
 
   expect(page.closeWarning).not.toBeNull()
 })
@@ -140,7 +144,7 @@ it('warns even when the browser cannot save that the warning is open', async () 
 it('reports no failure when the browser cannot save that the warning is closed', async () => {
   const jobDatabase = await JobDatabase.open(newIndexedDb())
   const { page, persistenceWarning } = warningOnPage(jobDatabase, REFUSING)
-  await persistenceWarning.showUnlessGranted()
+  await persistenceWarning.askBrowserOrWarn()
   jobDatabase.close()
 
   page.closeWarning?.()
@@ -150,7 +154,7 @@ it('reports no failure when the browser cannot save that the warning is closed',
 
 it('does not show an open warning again once the browser keeps the data', async () => {
   const jobDatabase = await JobDatabase.open(newIndexedDb())
-  await warningOnPage(jobDatabase, REFUSING).persistenceWarning.showUnlessGranted()
+  await warningOnPage(jobDatabase, REFUSING).persistenceWarning.askBrowserOrWarn()
   const { page, persistenceWarning } = warningOnPage(jobDatabase, KEEPING)
 
   await persistenceWarning.showIfOpen()
@@ -167,7 +171,7 @@ it('ignores a refusal that comes after the job is discarded', async () => {
   })
   const jobDatabase = await JobDatabase.open(newIndexedDb())
   const asked = warningOnPage(jobDatabase, { isKept: false, answer })
-  const pendingWarning = asked.persistenceWarning.showUnlessGranted()
+  const pendingWarning = asked.persistenceWarning.askBrowserOrWarn()
   await expect.poll(() => asked.requests).toEqual(['keep the data'])
 
   asked.persistenceWarning.forget()

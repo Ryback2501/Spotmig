@@ -149,7 +149,7 @@ export class JobFlow {
     return new ConnectScreen(this.pageLanguage, this.browserJob.accountConnections, {
       startSnapshot: () => {
         this.page.show('snapshot', this.snapshotScreen.element)
-        this.page.reportFailure(this.persistenceWarning.showUnlessGranted())
+        this.page.reportFailure(this.persistenceWarning.askBrowserOrWarn())
         this.page.reportFailure(this.runSnapshot())
       },
       changeClientId: this.settings.changeClientId,
