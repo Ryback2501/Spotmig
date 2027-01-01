@@ -106,6 +106,19 @@ test('a different destination account is refused with both names, and the right 
   await expectCompleteCopies(page, spotifyServer)
 })
 
+test('on a wide screen the explanation has the room it needs', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await startRealMigration(page, context)
+  await deleteDestinationTokens(page)
+
+  await signInAsDestination(page, 'Cancel')
+
+  const explanation = page.getByText('You did not give permission on Spotify’s page.')
+  await expect(explanation).toBeVisible()
+  expect((await explanation.boundingBox())?.width).toBeGreaterThan(300)
+  expect((await migrationState(page).boundingBox())?.width).toBeGreaterThan(300)
+})
+
 test('a sign-in that is lost in the middle is asked for, and the migration goes on by itself', async ({
   page,
   context,
