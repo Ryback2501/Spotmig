@@ -23,7 +23,9 @@ export async function migratedCount(page: Page): Promise<number> {
 }
 
 export async function waitForMigrated(page: Page, count: number): Promise<void> {
-  await expect.poll(() => migratedCount(page), FINISH_TIMEOUT).toBeGreaterThan(count)
+  await expect
+    .poll(() => migratedCount(page), { ...FINISH_TIMEOUT, intervals: [100] })
+    .toBeGreaterThan(count)
 }
 
 export async function expectStoppedJob(page: Page): Promise<void> {

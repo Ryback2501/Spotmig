@@ -33,9 +33,10 @@ import { changeTimeSpeed, speedUpTime } from './time-parts.ts'
 test.setTimeout(90_000)
 
 async function reloadDuringMigration(page: Page, address = './?demo'): Promise<number> {
-  await startMigration(page, address)
-  await waitForMigrated(page, 0)
+  await openReview(page, address)
   await changeTimeSpeed(page, 3)
+  await button(page, START_BUTTON).click()
+  await waitForMigrated(page, 0)
   const countBefore = await migratedCount(page)
   await page.reload()
   await expectStoppedJob(page)
@@ -79,10 +80,10 @@ test('a reload in the middle of the snapshot goes on from there', async ({ page 
 test('ten reloads during one migration still end with everything migrated', async ({ page }) => {
   await reloadDuringMigration(page)
   for (let reloadCount = 1; reloadCount < 10; reloadCount += 1) {
-    await changeTimeSpeed(page, 5)
+    await changeTimeSpeed(page, 2)
     await button(page, RESUME_BUTTON).click()
     await expect(migrationState(page)).toHaveText('Running')
-    await page.waitForTimeout(200)
+    await page.waitForTimeout(800)
     await page.reload()
     await expectStoppedJob(page)
   }
