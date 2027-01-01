@@ -4,6 +4,8 @@ import { join, relative, sep } from 'node:path'
 
 import { build } from 'vite'
 
+import type { BuiltFile } from '../src/sw/app-files.ts'
+
 const OUTPUT_DIRECTORY = 'dist'
 const SERVICE_WORKER_NAME = 'service-worker.js'
 const BUILD_ID_LENGTH = 16
@@ -17,20 +19,21 @@ function appFileNames(): readonly string[] {
     .toSorted()
 }
 
-function buildId(fileNames: readonly string[]): string {
-  const hash = createHash('sha256')
-  for (const name of fileNames) {
-    hash.update(name).update(readFileSync(join(OUTPUT_DIRECTORY, name)))
-  }
-  return hash.digest('hex').slice(0, BUILD_ID_LENGTH)
+function sha256(contents: string | Buffer): Buffer {
+  return createHash('sha256').update(contents).digest()
 }
 
-const fileNames = appFileNames()
+function builtFile(name: string): BuiltFile {
+  const contents = readFileSync(join(OUTPUT_DIRECTORY, name))
+  return { name, integrity: `sha256-${sha256(contents).toString('base64')}` }
+}
+
+const appFiles = JSON.stringify(appFileNames().map(builtFile))
 await build({
   configFile: false,
   define: {
-    APP_FILE_NAMES: JSON.stringify(fileNames),
-    APP_BUILD_ID: JSON.stringify(buildId(fileNames)),
+    APP_FILES: appFiles,
+    APP_BUILD_ID: JSON.stringify(sha256(appFiles).toString('hex').slice(0, BUILD_ID_LENGTH)),
   },
   build: {
     outDir: OUTPUT_DIRECTORY,

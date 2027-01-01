@@ -10,7 +10,10 @@ function newAppFiles(fileCaches: MemoryFileCaches, buildId = 'new') {
     Promise.resolve(new Response(`fetched ${request.url}`))
   return new AppFiles(fileCaches, fetchFile, {
     folderAddress: FOLDER,
-    fileNames: ['assets/index-1a.js', 'index.html'],
+    files: [
+      { name: 'assets/index-1a.js', integrity: 'sha256-c2NyaXB0' },
+      { name: 'index.html', integrity: 'sha256-cGFnZQ==' },
+    ],
     buildId,
   })
 }
@@ -21,15 +24,15 @@ async function savedAppFiles(): Promise<AppFiles> {
   return appFiles
 }
 
-it('saves the files of its build, and asks the server for each one again', async () => {
+it('asks the server for each file of its build again, and accepts no other contents', async () => {
   const fileCaches = new MemoryFileCaches()
 
   await newAppFiles(fileCaches).save()
 
   const { requests } = await fileCaches.open('spotmig:app:new')
-  expect(requests.map(({ url, cache }) => [url, cache])).toEqual([
-    ['https://someone.github.io/Spotmig/assets/index-1a.js', 'reload'],
-    ['https://someone.github.io/Spotmig/index.html', 'reload'],
+  expect(requests.map(({ url, cache, integrity }) => [url, cache, integrity])).toEqual([
+    ['https://someone.github.io/Spotmig/assets/index-1a.js', 'reload', 'sha256-c2NyaXB0'],
+    ['https://someone.github.io/Spotmig/index.html', 'reload', 'sha256-cGFnZQ=='],
   ])
 })
 

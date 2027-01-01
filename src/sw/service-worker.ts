@@ -1,12 +1,12 @@
-import { AppFiles } from './app-files.ts'
+import { AppFiles, type BuiltFile } from './app-files.ts'
 
 declare const self: ServiceWorkerGlobalScope
-declare const APP_FILE_NAMES: readonly string[]
+declare const APP_FILES: readonly BuiltFile[]
 declare const APP_BUILD_ID: string
 
 const appFiles = new AppFiles(caches, (request) => fetch(request), {
   folderAddress: self.registration.scope,
-  fileNames: APP_FILE_NAMES,
+  files: APP_FILES,
   buildId: APP_BUILD_ID,
 })
 

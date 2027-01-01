@@ -11,9 +11,14 @@ interface FileCaches {
   delete(name: string): Promise<boolean>
 }
 
+export interface BuiltFile {
+  readonly name: string
+  readonly integrity: string
+}
+
 interface AppBuild {
   readonly folderAddress: string
-  readonly fileNames: readonly string[]
+  readonly files: readonly BuiltFile[]
   readonly buildId: string
 }
 
@@ -21,25 +26,29 @@ export class AppFiles {
   private readonly fileCaches: FileCaches
   private readonly fetchFile: (request: Request) => Promise<Response>
   private readonly folderAddress: string
-  private readonly fileAddresses: readonly string[]
+  private readonly integrityByAddress: ReadonlyMap<string, string>
   private readonly cacheName: string
 
   constructor(
     fileCaches: FileCaches,
     fetchFile: (request: Request) => Promise<Response>,
-    { folderAddress, fileNames, buildId }: AppBuild,
+    { folderAddress, files, buildId }: AppBuild,
   ) {
     this.fileCaches = fileCaches
     this.fetchFile = fetchFile
     this.folderAddress = folderAddress
-    this.fileAddresses = fileNames.map((name) => new URL(name, folderAddress).href)
+    this.integrityByAddress = new Map(
+      files.map(({ name, integrity }) => [new URL(name, folderAddress).href, integrity]),
+    )
     this.cacheName = `${CACHE_PREFIX}app:${buildId}`
   }
 
   async save(): Promise<void> {
     const fileCache = await this.fileCaches.open(this.cacheName)
     await fileCache.addAll(
-      this.fileAddresses.map((address) => new Request(address, { cache: 'reload' })),
+      [...this.integrityByAddress].map(
+        ([address, integrity]) => new Request(address, { cache: 'reload', integrity }),
+      ),
     )
   }
 
@@ -53,7 +62,7 @@ export class AppFiles {
 
   response(request: Request): Promise<Response> | null {
     const fileAddress = this.fileAddress(request.url)
-    return request.method === 'GET' && this.fileAddresses.includes(fileAddress)
+    return request.method === 'GET' && this.integrityByAddress.has(fileAddress)
       ? this.savedOrFetchedFile(fileAddress, request)
       : null
   }
