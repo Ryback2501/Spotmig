@@ -22,8 +22,20 @@ async function withStorageError<Result>(use: () => Promise<Result>): Promise<Res
   try {
     return await use()
   } catch (error) {
-    throw error instanceof SavedByNewerVersionError ? error : new StorageError(error)
+    throw error instanceof DOMException ? new StorageError(error) : error
   }
+}
+
+async function openedDatabase(
+  environment: IndexedDbEnvironment,
+  databaseName: string,
+): Promise<IDBDatabase> {
+  const request = environment.indexedDB.open(databaseName)
+  request.addEventListener('upgradeneeded', () => {
+    const objectStore = request.result.createObjectStore(OBJECT_STORE_NAME)
+    objectStore.createIndex(VERSION_INDEX_NAME, VERSION_INDEX_NAME)
+  })
+  return requestResult(request)
 }
 
 function transactionEnd(transaction: IDBTransaction): Promise<void> {
@@ -32,7 +44,10 @@ function transactionEnd(transaction: IDBTransaction): Promise<void> {
       resolve()
     })
     transaction.addEventListener('abort', () => {
-      reject(transaction.error ?? new Error('a change of the stored job was undone'))
+      reject(
+        transaction.error ??
+          new DOMException('a change of the stored job was undone', 'AbortError'),
+      )
     })
   })
 }
@@ -46,19 +61,16 @@ export class JobDatabase {
     this.keyRange = keyRange
   }
 
-  static open(
+  static async open(
     environment: IndexedDbEnvironment,
     databaseName = DATABASE_NAME,
   ): Promise<JobDatabase> {
-    return withStorageError(async () => {
-      const { indexedDB, IDBKeyRange } = environment
-      const request = indexedDB.open(databaseName)
-      request.addEventListener('upgradeneeded', () => {
-        const objectStore = request.result.createObjectStore(OBJECT_STORE_NAME)
-        objectStore.createIndex(VERSION_INDEX_NAME, VERSION_INDEX_NAME)
-      })
-      return new JobDatabase(await requestResult(request), IDBKeyRange)
-    })
+    try {
+      const database = await openedDatabase(environment, databaseName)
+      return new JobDatabase(database, environment.IDBKeyRange)
+    } catch (error) {
+      throw new StorageError(error)
+    }
   }
 
   read<Result>(work: RecordsWork<Result>): Promise<Result> {
