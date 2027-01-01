@@ -84,7 +84,7 @@ export const ENGLISH = {
   'migration.figures': '{migrated}, {skipped}, {failed} of {total}',
   'migration.announcement': '{percentage} of the migration',
   'migration.list.label': 'Playlists and categories',
-  'jobStep.done': 'Done',
+  'jobStep.processed': 'Done',
   'jobStep.running': 'Running',
   'jobStep.waiting': 'Waiting',
   'jobStep.skipped': 'Skipped',

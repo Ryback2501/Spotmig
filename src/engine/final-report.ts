@@ -148,8 +148,8 @@ async function endedJob(
   { playlists, categories }: MigrationJob,
   migrationStorage: MigrationStorage,
 ): Promise<MigrationJob> {
-  const savedSteps = await migrationStorage.jobSteps()
-  const steps = await Promise.all(savedSteps.map((step) => storedStep(step, migrationStorage)))
+  const storedSteps = await migrationStorage.jobSteps()
+  const steps = await Promise.all(storedSteps.map((step) => storedStep(step, migrationStorage)))
   const unprocessedStep = steps.find(({ isProcessed }) => !isProcessed)
   if (unprocessedStep !== undefined) {
     throw new Error(`the job has not ended: "${unprocessedStep.container.name}" is not processed`)

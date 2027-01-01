@@ -78,7 +78,7 @@ class Demo {
 
   private async migrate(job: MigrationJob, likedOrder: LikedOrder): Promise<void> {
     this.page.show('migrate', this.migrationScreen.element)
-    const { status } = await this.demoEngine.migrationRun.start(job, likedOrder)
+    const { status } = await this.demoEngine.migrationRun.run(job, likedOrder)
     if (status !== 'finished') {
       throw new Error(`the migration did not finish: ${status}`)
     }

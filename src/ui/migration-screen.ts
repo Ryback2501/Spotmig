@@ -9,7 +9,7 @@ import { localizedElement } from './localized-element.ts'
 import { screenPanel } from './screen-panel.ts'
 import { stepName } from './step-name.ts'
 
-const ANNOUNCED_PERCENTAGE_STEP = 10
+const ANNOUNCEMENT_PERCENTAGE_INTERVAL = 10
 
 function liveRegion(className: string): HTMLElement {
   const region = document.createElement('p')
@@ -88,7 +88,10 @@ export class MigrationScreen {
   }
 
   private announce(jobPercentage: number): void {
-    if (jobPercentage - (jobPercentage % ANNOUNCED_PERCENTAGE_STEP) > this.announcedPercentage) {
+    if (
+      jobPercentage - (jobPercentage % ANNOUNCEMENT_PERCENTAGE_INTERVAL) >
+      this.announcedPercentage
+    ) {
       this.announcedPercentage = jobPercentage
     }
     if (this.announcedPercentage > 0) {

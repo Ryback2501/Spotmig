@@ -305,12 +305,12 @@ button[aria-disabled='true'] {
   content: '';
 }
 
-.is-done .step-mark {
+.is-processed .step-mark {
   border-color: var(--accent);
   background: var(--accent);
 }
 
-.is-done .step-mark::before {
+.is-processed .step-mark::before {
   content: '✓' / '';
 }
 

@@ -18,8 +18,8 @@ export const DEMO_PROBLEMS = ['same-account', 'changing', 'unavailable'] as cons
 
 export const DEMO_LIBRARY_NAMES = ['large'] as const
 
-export type DemoProblem = (typeof DEMO_PROBLEMS)[number]
-export type DemoLibraryName = (typeof DEMO_LIBRARY_NAMES)[number]
+type DemoProblem = (typeof DEMO_PROBLEMS)[number]
+type DemoLibraryName = (typeof DEMO_LIBRARY_NAMES)[number]
 
 export interface DemoOptions {
   readonly problem: DemoProblem | null

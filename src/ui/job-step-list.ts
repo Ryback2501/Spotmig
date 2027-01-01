@@ -22,15 +22,15 @@ export class JobStepList {
   show(steps: readonly JobStep[]): void {
     const running = runningStep(steps)
     for (const step of steps) {
-      this.rowOf(step.container).show(step, step === running)
+      this.findOrAddRow(step.container).show(step, step === running)
     }
   }
 
-  private rowOf(container: StepContainer): JobStepRow {
-    return this.rowByContainerKey.get(containerKey(container)) ?? this.newRow(container)
+  private findOrAddRow(container: StepContainer): JobStepRow {
+    return this.rowByContainerKey.get(containerKey(container)) ?? this.addRow(container)
   }
 
-  private newRow(container: StepContainer): JobStepRow {
+  private addRow(container: StepContainer): JobStepRow {
     const row = new JobStepRow(container, this.pageLanguage)
     this.rowByContainerKey.set(containerKey(container), row)
     this.element.append(row.element)

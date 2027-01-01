@@ -23,7 +23,7 @@ import type { MigrationEngine } from './migration-parts.ts'
 import { PausableJob } from './pausable-job.ts'
 import { type JobProgress, rateLimitListener, ReportedJob } from './reported-job.ts'
 
-export interface JobEngineDependencies {
+interface JobEngineDependencies {
   readonly httpClient: HttpClient
   readonly formClient: FormClient
   readonly clientId: string

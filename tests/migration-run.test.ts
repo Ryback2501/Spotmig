@@ -16,7 +16,7 @@ async function finishedMigration() {
   await snapshotJob.run()
   const plan = migrationPlan(await snapshotJob.snapshot(), EVERYTHING)
   const startTime = clock.now()
-  const outcome = await migrationRun.start(plan, 'fast')
+  const outcome = await migrationRun.run(plan, 'fast')
   return {
     outcome,
     elapsedMilliseconds: clock.now() - startTime,

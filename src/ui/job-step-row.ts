@@ -3,14 +3,14 @@ import type { PageLanguage } from '../i18n/page-language.ts'
 import { rowTexts, spotifyName } from './row-contents.ts'
 import { stepName } from './step-name.ts'
 
-type ShownState = 'done' | 'running' | 'waiting' | 'skipped'
+type ShownState = 'processed' | 'running' | 'waiting' | 'skipped'
 
 function shownState({ container, isProcessed }: JobStep, isRunning: boolean): ShownState {
   if (container.kind === 'skipped-playlist') {
     return 'skipped'
   }
   if (isProcessed) {
-    return 'done'
+    return 'processed'
   }
   return isRunning ? 'running' : 'waiting'
 }

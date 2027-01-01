@@ -87,7 +87,7 @@ export const SPANISH: Dictionary = {
   'migration.figures': '{migrated}, {skipped}, {failed} de {total}',
   'migration.announcement': '{percentage} de la migración',
   'migration.list.label': 'Playlists y categorías',
-  'jobStep.done': 'Hecho',
+  'jobStep.processed': 'Hecho',
   'jobStep.running': 'En marcha',
   'jobStep.waiting': 'En espera',
   'jobStep.skipped': 'Omitida',

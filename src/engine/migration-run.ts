@@ -28,7 +28,7 @@ export class MigrationRun {
     this.migration = migration
   }
 
-  async start(job: MigrationJob, likedOrder: LikedOrder): Promise<JobOutcome> {
+  async run(job: MigrationJob, likedOrder: LikedOrder): Promise<JobOutcome> {
     await this.migrationProgress.start(job)
     return this.jobEngine.reportedJob.run(() => this.migration.run(job, likedOrder))
   }
