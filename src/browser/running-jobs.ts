@@ -5,7 +5,7 @@ interface SharedLocks {
   query(): Promise<LockManagerSnapshot>
 }
 
-async function settled(work: Iterable<Promise<unknown>>): Promise<void> {
+async function waitUntilSettled(work: Iterable<Promise<unknown>>): Promise<void> {
   await Promise.allSettled(work)
 }
 
@@ -36,10 +36,18 @@ export class RunningJobs {
   }
 
   waitForThisTab(): Promise<void> {
-    return settled(this.jobsOfThisTab)
+    return waitUntilSettled(this.jobsOfThisTab)
   }
 
   private async holdLockDuring(work: Promise<unknown>): Promise<void> {
-    await this.locks?.request(RUNNING_JOB_LOCK, { mode: 'shared' }, () => settled([work]))
+    try {
+      await this.locks?.request(RUNNING_JOB_LOCK, { mode: 'shared' }, () =>
+        waitUntilSettled([work]),
+      )
+    } catch (error) {
+      if (!(error instanceof DOMException)) {
+        throw error
+      }
+    }
   }
 }
