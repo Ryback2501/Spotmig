@@ -169,6 +169,34 @@ test('the snapshot does not wait for my answer to the browser', async ({ page, c
   await expect(warning(page)).toBeVisible()
 })
 
+test('a refusal that comes after I discard the job does not warn me', async ({ page, context }) => {
+  await openSpotifyServer(context)
+  await page.addInitScript(() => {
+    const persist = (): Promise<boolean> =>
+      new Promise((resolve) => {
+        Object.assign(window, {
+          refuseRequest: () => {
+            resolve(false)
+          },
+        })
+      })
+    Object.defineProperty(navigator, 'storage', {
+      value: { persisted: () => Promise.resolve(false), persist },
+    })
+  })
+  await openRealReview(page)
+  await discardButton(page).click()
+  await button(page, CONFIRM_BUTTON).click()
+  await expect(currentStep(page)).toHaveText(['Connect'])
+
+  await page.evaluate(() => {
+    Reflect.apply(Reflect.get(window, 'refuseRequest'), undefined, [])
+  })
+
+  await page.waitForTimeout(500)
+  await expect(warning(page)).toHaveCount(0)
+})
+
 test('the warning is announced, translated, fits at 320 px and closes with the keyboard', async ({
   page,
 }) => {

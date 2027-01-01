@@ -122,3 +122,34 @@ it('forgets the warning when the job is discarded', async () => {
 
   expect(page.closeWarning).toBeNull()
 })
+
+it('warns even when the browser cannot save that the warning is open', async () => {
+  const jobDatabase = await JobDatabase.open(newIndexedDb())
+  const { page, persistenceWarning } = warningOnPage(jobDatabase, REFUSING)
+  jobDatabase.close()
+
+  await persistenceWarning.showUnlessGranted()
+
+  expect(page.closeWarning).not.toBeNull()
+})
+
+it('reports no failure when the browser cannot save that the warning is closed', async () => {
+  const jobDatabase = await JobDatabase.open(newIndexedDb())
+  const { page, persistenceWarning } = warningOnPage(jobDatabase, REFUSING)
+  await persistenceWarning.showUnlessGranted()
+  jobDatabase.close()
+
+  page.closeWarning?.()
+
+  await expect(page.closing).resolves.toBeUndefined()
+})
+
+it('does not show an open warning again once the browser keeps the data', async () => {
+  const jobDatabase = await JobDatabase.open(newIndexedDb())
+  await warningOnPage(jobDatabase, REFUSING).persistenceWarning.showUnlessGranted()
+  const { page, persistenceWarning } = warningOnPage(jobDatabase, KEEPING)
+
+  await persistenceWarning.showIfOpen()
+
+  expect(page.closeWarning).toBeNull()
+})
