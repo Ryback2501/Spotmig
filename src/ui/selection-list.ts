@@ -6,6 +6,7 @@ import { CATEGORY_NAMES, type CategoryName } from '../engine/source-snapshot.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { SelectionRow } from './selection-row.ts'
 import { entryCounts } from './entry-counts.ts'
+import { EntryDialog } from './entry-dialog.ts'
 import { localizedElement } from './localized-element.ts'
 import { rowList, spotifyName } from './row-contents.ts'
 
@@ -18,12 +19,14 @@ function selectedKeys<Key>(rowByKey: ReadonlyMap<Key, SelectionRow>): ReadonlySe
 export class SelectionList {
   readonly element = document.createElement('fieldset')
   private readonly pageLanguage: PageLanguage
+  private readonly entryDialog: EntryDialog
   private readonly allPlaylistsRow: SelectionRow
   private readonly playlistRowById: ReadonlyMap<string, SelectionRow>
   private readonly categoryRowByName: ReadonlyMap<CategoryName, SelectionRow>
 
   constructor(jobLibrary: JobLibrary, pageLanguage: PageLanguage, changed: () => void) {
     this.pageLanguage = pageLanguage
+    this.entryDialog = new EntryDialog(pageLanguage)
     const ownedPlaylists = jobLibrary.snapshot.playlists.filter(
       (playlist) => playlist.kind !== 'to-follow',
     )
@@ -45,6 +48,7 @@ export class SelectionList {
     this.element.append(
       localizedElement('legend', 'review.choices', pageLanguage),
       this.nestedRowList(),
+      this.entryDialog.element,
     )
     this.element.addEventListener('change', ({ target }) => {
       if (target === this.allPlaylistsRow.checkbox) {
@@ -119,45 +123,68 @@ export class SelectionList {
     const entries = countedPlaylists.flatMap((owned) =>
       owned.kind === 'to-copy' ? owned.entries : [],
     )
-    return new SelectionRow({
-      title: localizedElement('div', 'review.allPlaylists', this.pageLanguage),
-      coverUrl: null,
-      isSelectable: unprocessedPlaylists.length > 0,
-      details: () =>
-        areAllProcessed ? this.processedDetails(entries) : this.unprocessedDetails(entries),
-    })
+    return new SelectionRow(
+      {
+        title: localizedElement('div', 'review.allPlaylists', this.pageLanguage),
+        coverUrl: null,
+        isSelectable: unprocessedPlaylists.length > 0,
+        open: null,
+        details: () =>
+          areAllProcessed ? this.processedDetails(entries) : this.unprocessedDetails(entries),
+      },
+      this.pageLanguage,
+    )
   }
 
   private newPlaylistRow(owned: OwnedPlaylist, isUnprocessed: boolean): SelectionRow {
-    return new SelectionRow({
-      title: spotifyName(owned.playlist.name),
-      coverUrl: owned.playlist.coverUrl,
-      isSelectable: isUnprocessed,
-      details: () => {
-        if (owned.kind === 'skipped') {
-          return [this.pageLanguage.text(`reason.${owned.reason}`)]
-        }
-        return isUnprocessed
-          ? this.unprocessedDetails(owned.entries)
-          : this.processedDetails(owned.entries)
+    return new SelectionRow(
+      {
+        title: spotifyName(owned.playlist.name),
+        coverUrl: owned.playlist.coverUrl,
+        isSelectable: isUnprocessed,
+        open: this.opening(
+          () => owned.playlist.name,
+          owned.kind === 'to-copy' ? owned.entries : [],
+        ),
+        details: () => {
+          if (owned.kind === 'skipped') {
+            return [this.pageLanguage.text(`reason.${owned.reason}`)]
+          }
+          return isUnprocessed
+            ? this.unprocessedDetails(owned.entries)
+            : this.processedDetails(owned.entries)
+        },
       },
-    })
+      this.pageLanguage,
+    )
   }
 
   private newCategoryRow(name: CategoryName, { snapshot, unprocessed }: JobLibrary): SelectionRow {
     const { status, entries } = snapshot.categories[name]
     const isUnprocessed = unprocessed.categoryNames.has(name)
-    return new SelectionRow({
-      title: localizedElement('div', `category.${name}`, this.pageLanguage),
-      coverUrl: null,
-      isSelectable: isUnprocessed && status === 'complete',
-      details: () => {
-        if (status === 'unavailable') {
-          return [this.pageLanguage.text('review.unavailable')]
-        }
-        return isUnprocessed ? this.unprocessedDetails(entries) : this.processedDetails(entries)
+    return new SelectionRow(
+      {
+        title: localizedElement('div', `category.${name}`, this.pageLanguage),
+        coverUrl: null,
+        isSelectable: isUnprocessed && status === 'complete',
+        open: this.opening(() => this.pageLanguage.text(`category.${name}`), entries),
+        details: () => {
+          if (status === 'unavailable') {
+            return [this.pageLanguage.text('review.unavailable')]
+          }
+          return isUnprocessed ? this.unprocessedDetails(entries) : this.processedDetails(entries)
+        },
       },
-    })
+      this.pageLanguage,
+    )
+  }
+
+  private opening(name: () => string, entries: readonly SnapshotEntry[]): (() => void) | null {
+    return entries.length === 0
+      ? null
+      : () => {
+          this.entryDialog.show(name(), entries)
+        }
   }
 
   private unprocessedDetails(entries: readonly SnapshotEntry[]): readonly string[] {
