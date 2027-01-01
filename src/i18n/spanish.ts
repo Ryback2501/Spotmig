@@ -57,6 +57,7 @@ export const SPANISH: Dictionary = {
   'freeTab.use': 'Usar esta pestaña',
   'unlockedTabs.warning':
     'Usa solo una pestaña: este navegador no puede evitar que dos pestañas cambien la misma migración.',
+  'install.button': 'Instalar',
   'offline.notice':
     'No hay conexión. Puedes ver lo que está guardado en este navegador, pero para continuar necesitas conexión.',
   'persistenceWarning.explanation':

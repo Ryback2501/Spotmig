@@ -1,4 +1,5 @@
 import { startApp } from './app.ts'
+import { AppInstallation } from './browser/app-installation.ts'
 import { NetworkStatus } from './browser/network-status.ts'
 import { startDemo } from './demo.ts'
 import { demoAddress } from './demo-address.ts'
@@ -16,7 +17,11 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 const languageStorage = new LanguageStorage(() => localStorage)
 const firstLanguage = languageStorage.language() ?? preferredLanguage(navigator.languages)
 const pageLanguage = new PageLanguage(firstLanguage, languageStorage)
-const page = new Page(pageLanguage, new NetworkStatus(navigator, window))
+const page = new Page(
+  pageLanguage,
+  new NetworkStatus(navigator, window),
+  new AppInstallation(window),
+)
 const address = demoAddress(new URLSearchParams(location.search))
 if (address.kind !== 'no-demo') {
   page.markAsDemo()

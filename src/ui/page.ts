@@ -1,9 +1,11 @@
 import { APP_NAME } from '../app-name.ts'
+import type { AppInstallation } from '../browser/app-installation.ts'
 import type { NetworkStatus } from '../browser/network-status.ts'
 import { StorageError } from '../engine/storage-error.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { signInFailure } from '../spotify/sign-in-failure.ts'
 import { failureScreen } from './failure-screen.ts'
+import { installButton } from './install-button.ts'
 import { languageSelector } from './language-selector.ts'
 import { localizedElement } from './localized-element.ts'
 import { offlineNotice } from './offline-notice.ts'
@@ -19,14 +21,18 @@ export class Page {
   private readonly screenArea = document.createElement('div')
   private persistenceWarningBox: HTMLElement | null = null
 
-  constructor(pageLanguage: PageLanguage, networkStatus: NetworkStatus) {
+  constructor(
+    pageLanguage: PageLanguage,
+    networkStatus: NetworkStatus,
+    appInstallation: AppInstallation,
+  ) {
     this.pageLanguage = pageLanguage
     this.stepList = new StepList(pageLanguage)
     this.main.append(this.stepList.element, this.screenArea)
     const footer = document.createElement('footer')
     footer.append(localizedElement('p', 'affiliation.notice', pageLanguage))
     const notice = offlineNotice(pageLanguage, networkStatus)
-    document.body.append(this.header(), notice, this.main, footer)
+    document.body.append(this.header(appInstallation), notice, this.main, footer)
     pageLanguage.follow(() => {
       document.title = pageLanguage.text('page.title')
       document.documentElement.lang = pageLanguage.language()
@@ -100,13 +106,21 @@ export class Page {
     }
   }
 
-  private header(): HTMLElement {
+  private header(appInstallation: AppInstallation): HTMLElement {
     const header = document.createElement('header')
     const heading = document.createElement('h1')
     heading.textContent = APP_NAME
     this.appName.className = 'app-name'
     this.appName.append(heading)
-    header.append(this.appName, languageSelector(this.pageLanguage))
+    const install = (): void => {
+      void appInstallation.start()
+      this.focusHeading()
+    }
+    header.append(
+      this.appName,
+      installButton(this.pageLanguage, appInstallation, install),
+      languageSelector(this.pageLanguage),
+    )
     return header
   }
 }
