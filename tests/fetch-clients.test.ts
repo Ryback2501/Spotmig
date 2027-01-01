@@ -43,7 +43,23 @@ async function recordingServer(responseText = '{"id":"source"}') {
   return { address, requests }
 }
 
+async function unfinishedServer(firstText: string) {
+  const connectionClosed = vi.fn()
+  let noteArrival: () => void = () => undefined
+  const arrival = new Promise<void>((resolve) => {
+    noteArrival = resolve
+  })
+  const address = await serverAddress((request, response) => {
+    request.socket.on('close', connectionClosed)
+    response.write(firstText)
+    response.flushHeaders()
+    setTimeout(noteArrival, 50)
+  })
+  return { address, arrival, connectionClosed }
+}
+
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   for (const server of servers.splice(0)) {
     server.closeAllConnections()
@@ -127,21 +143,40 @@ describe('FetchHttpClient', () => {
     ['there is no answer', ''],
     ['the answer stops halfway', '{"id":'],
   ])('has a network error when %s for 30 seconds', async (_name, firstText) => {
-    const time = new AbortController()
-    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(time.signal)
-    const address = await serverAddress((_request, response) => {
-      response.write(firstText)
-      response.flushHeaders()
-      setTimeout(() => {
-        time.abort(new DOMException('too late', 'TimeoutError'))
-      }, 50)
+    const { address, arrival } = await unfinishedServer(firstText)
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const failed = vi.fn()
+    const answer = new FetchHttpClient()
+      .send({ method: 'GET', url: address, accessToken: 'access-1' })
+      .catch(failed)
+    await arrival
+
+    await vi.advanceTimersByTimeAsync(29_999)
+    expect(failed).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    await answer
+
+    expect(failed).toHaveBeenCalledWith(expect.any(NetworkError))
+  })
+
+  it('closes the connection of a request that it gives up, and names the server', async () => {
+    const { address, arrival, connectionClosed } = await unfinishedServer('')
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const answer = new FetchHttpClient().send({
+      method: 'POST',
+      url: address,
+      accessToken: 'access-1',
     })
+    const failure = expect(answer).rejects.toThrow('127.0.0.1')
+    await arrival
 
-    await expect(
-      new FetchHttpClient().send({ method: 'GET', url: address, accessToken: 'access-1' }),
-    ).rejects.toBeInstanceOf(NetworkError)
+    await vi.advanceTimersByTimeAsync(30_000)
+    await failure
+    vi.useRealTimers()
 
-    expect(timeout).toHaveBeenCalledWith(30_000)
+    await vi.waitFor(() => {
+      expect(connectionClosed).toHaveBeenCalled()
+    })
   })
 })
 
@@ -164,5 +199,17 @@ describe('FetchFormClient', () => {
         body: 'grant_type=refresh_token&refresh_token=a%2Bb%26c',
       },
     ])
+  })
+
+  it('has a network error when there is no answer for 30 seconds', async () => {
+    const { address, arrival } = await unfinishedServer('')
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const answer = new FetchFormClient().post({ url: address, form: {} })
+    const failure = expect(answer).rejects.toBeInstanceOf(NetworkError)
+    await arrival
+
+    await vi.advanceTimersByTimeAsync(30_000)
+
+    await failure
   })
 })

@@ -103,4 +103,8 @@ export class DemoSpotify {
   endProblem(): void {
     this.demoServer.endProblem()
   }
+
+  loseAnswer(): void {
+    this.demoServer.loseAnswer()
+  }
 }

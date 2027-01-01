@@ -19,6 +19,7 @@ it.each([
   ['?demo&problem=connection', { kind: 'demo', problem: 'connection', libraryName: null }],
   ['?demo&problem=forbidden', { kind: 'demo', problem: 'forbidden', libraryName: null }],
   ['?demo&problem=sign-in', { kind: 'demo', problem: 'sign-in', libraryName: null }],
+  ['?demo&problem=suspended', { kind: 'demo', problem: 'suspended', libraryName: null }],
   ['?demo&problem=error', { kind: 'demo', problem: 'error', libraryName: null }],
   ['?demo&problem=regional', { kind: 'demo', problem: 'regional', libraryName: null }],
   ['?demo&problem=refused-item', { kind: 'demo', problem: 'refused-item', libraryName: null }],

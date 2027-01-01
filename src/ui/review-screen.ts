@@ -4,6 +4,7 @@ import { type MigrationPlan, migrationPlan } from '../engine/migration-plan.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { SelectionList } from './selection-list.ts'
 import { LikedOrderOptions } from './liked-order-options.ts'
+import { migrationAdvice } from './migration-advice.ts'
 import { PlanSummary } from './plan-summary.ts'
 import { playlistSuggestion } from './playlist-suggestion.ts'
 import { screenPanel } from './screen-panel.ts'
@@ -48,6 +49,7 @@ export class ReviewScreen {
       ...this.suggestions(),
       this.selectionList.element,
       this.likedOrderOptions.element,
+      migrationAdvice(pageLanguage),
       this.planSummary.element,
       this.skippedList.element,
       actions,
