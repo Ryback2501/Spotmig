@@ -5,11 +5,11 @@ const UNAVAILABLE_LIKED_SONG = 30
 const NEWEST_DATE = Date.UTC(2026, 5, 1, 12)
 const DAY_MILLISECONDS = 86_400_000
 
-function numbersTo(count: number): readonly number[] {
+export function numbersTo(count: number): readonly number[] {
   return Array.from({ length: count }, (_, number) => number)
 }
 
-function addedAt(number: number): string {
+export function addedAt(number: number): string {
   const date = new Date(NEWEST_DATE - number * DAY_MILLISECONDS)
   return date.toISOString().replace('.000Z', 'Z')
 }

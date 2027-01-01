@@ -46,8 +46,14 @@ export async function printRecords({ jobStorages, print }: SimulatedRun): Promis
 }
 
 function progressPrinter(print: Print): ProgressListener {
+  let earlierText = ''
   return (update) => {
-    progressLines(update).forEach(print)
+    const lines = progressLines(update)
+    const text = lines.join('\n')
+    if (text !== earlierText) {
+      lines.forEach(print)
+    }
+    earlierText = text
   }
 }
 

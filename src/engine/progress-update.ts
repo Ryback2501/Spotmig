@@ -7,6 +7,7 @@ export interface MigrationUpdate {
   readonly phase: 'migration'
   readonly state: JobState
   readonly jobFigures: Figures
+  readonly steps: readonly JobStep[]
   readonly step: JobStep | null
 }
 

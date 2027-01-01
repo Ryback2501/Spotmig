@@ -61,6 +61,7 @@ const STEP: JobStep = {
   container: { kind: 'category', name: 'albums' },
   migratableCount: 1,
   figures: { migratedCount: 0, skippedCount: 0, failedCount: 0, totalCount: 1 },
+  isProcessed: false,
 }
 
 describe.each([

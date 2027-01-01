@@ -1,12 +1,12 @@
 import { DestinationPlaylists } from '../../src/engine/destination-playlists.ts'
 import { DestinationWrites } from '../../src/engine/destination-writes.ts'
 import { JobAccounts } from '../../src/engine/job-accounts.ts'
+import type { MigrationEngine } from '../../src/engine/migration-parts.ts'
 import { PausableJob } from '../../src/engine/pausable-job.ts'
 import { type JobProgress, rateLimitListener, ReportedJob } from '../../src/engine/reported-job.ts'
 import { DEMO_CLIENT_ID } from '../../src/fake/demo-spotify.ts'
 import { AccountIdsReader } from '../../src/spotify/account-ids.ts'
 import { Backoff } from '../../src/spotify/backoff.ts'
-import type { Clock } from '../../src/spotify/clock.ts'
 import { DestinationClient } from '../../src/spotify/destination-client.ts'
 import type { AccountHttpClient } from '../../src/spotify/http-client.ts'
 import { PausableClock } from '../../src/spotify/pausable-clock.ts'
@@ -27,13 +27,9 @@ import type { SimulatedRun } from './simulated-run.ts'
 
 type HttpClientByRole = Readonly<Record<Role, AccountHttpClient>>
 
-export interface SimulatedEngine {
+export interface SimulatedEngine extends MigrationEngine {
   readonly sourceClient: SourceClient
-  readonly destinationClient: DestinationClient
   readonly reportedJob: ReportedJob
-  readonly destinationPlaylists: DestinationPlaylists
-  readonly destinationWrites: DestinationWrites
-  readonly clock: Clock
 }
 
 export function signedInAccount(

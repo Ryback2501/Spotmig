@@ -8,9 +8,9 @@ import type {
   FakeTrack,
 } from './fake-account.ts'
 
-const SOURCE_OWNER = { id: 'source', display_name: 'Demo Source' }
+export const SOURCE_OWNER = { id: 'source', display_name: 'Demo Source' }
 
-function trackEntries(count: number): readonly FakeEntry[] {
+export function trackEntries(count: number): readonly FakeEntry[] {
   return Array.from({ length: count }, (_, number) => ({
     is_local: false,
     item: demoTrack(number),
@@ -40,11 +40,17 @@ function roadTripEntries(): readonly FakeEntry[] {
     .with(249, { is_local: false, item: episode })
 }
 
+export const PLAYLIST_DEFAULTS = {
+  description: '',
+  public: true,
+  collaborative: false,
+  images: [],
+}
+
 function demoPlaylists(): readonly FakePlaylist[] {
-  const defaults = { description: '', public: true, collaborative: false, images: [] }
   return [
     {
-      ...defaults,
+      ...PLAYLIST_DEFAULTS,
       id: 'road-trip',
       name: 'Road trip',
       description: 'Everything we sang on the way',
@@ -52,14 +58,14 @@ function demoPlaylists(): readonly FakePlaylist[] {
       entries: roadTripEntries(),
     },
     {
-      ...defaults,
+      ...PLAYLIST_DEFAULTS,
       id: 'short-list',
       name: 'Short list',
       owner: SOURCE_OWNER,
       entries: trackEntries(5),
     },
     {
-      ...defaults,
+      ...PLAYLIST_DEFAULTS,
       id: 'focus',
       name: 'Focus',
       description: 'Rock &amp; roll',
@@ -69,14 +75,14 @@ function demoPlaylists(): readonly FakePlaylist[] {
       entries: trackEntries(12),
     },
     {
-      ...defaults,
+      ...PLAYLIST_DEFAULTS,
       id: 'friends-mix',
       name: "Friends' mix",
       owner: { id: 'friend', display_name: 'Demo Friend' },
       entries: trackEntries(30),
     },
     {
-      ...defaults,
+      ...PLAYLIST_DEFAULTS,
       id: 'team-jams',
       name: 'Team jams',
       public: false,

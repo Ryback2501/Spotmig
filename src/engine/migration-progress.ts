@@ -6,10 +6,11 @@ import { processedCount, totalFigures } from './progress-figures.ts'
 import type { ProgressListener } from './progress-update.ts'
 import type { JobProgress } from './reported-job.ts'
 import type { CategoryName } from './source-snapshot.ts'
-import { isStepProcessed, storedFigures } from './step-figures.ts'
+import { storedStep } from './step-figures.ts'
 
-function hasSameFigures(one: JobStep, other: JobStep): boolean {
+function hasSameProgress(one: JobStep, other: JobStep): boolean {
   return (
+    one.isProcessed === other.isProcessed &&
     one.figures.migratedCount === other.figures.migratedCount &&
     one.figures.skippedCount === other.figures.skippedCount &&
     one.figures.failedCount === other.figures.failedCount
@@ -26,11 +27,10 @@ export class MigrationProgress implements JobProgress {
   }
 
   async start(job: MigrationJob): Promise<void> {
-    const steps = unprocessedSteps(job)
-    const areProcessed = await Promise.all(
-      steps.map((step) => isStepProcessed(step, this.migrationStorage)),
+    const steps = await Promise.all(
+      unprocessedSteps(job).map((step) => storedStep(step, this.migrationStorage)),
     )
-    await this.migrationStorage.saveJobSteps(steps.filter((_step, index) => !areProcessed[index]))
+    await this.migrationStorage.saveJobSteps(steps.filter(({ isProcessed }) => !isProcessed))
   }
 
   async startRetry(retryableJob: MigrationJob): Promise<void> {
@@ -69,7 +69,7 @@ export class MigrationProgress implements JobProgress {
     }
     const step = await this.currentStep(earlierStep)
     const hasNothingToCount = step.figures.totalCount === 0
-    if (hasNothingToCount || !hasSameFigures(step, earlierStep)) {
+    if (hasNothingToCount || !hasSameProgress(step, earlierStep)) {
       const currentSteps = steps.with(index, step)
       await this.migrationStorage.saveJobSteps(currentSteps)
       this.publish({ state: 'running' }, currentSteps, step)
@@ -77,13 +77,13 @@ export class MigrationProgress implements JobProgress {
   }
 
   private async currentStep(step: JobStep): Promise<JobStep> {
-    const figures = await storedFigures(step, this.migrationStorage)
+    const { figures, isProcessed } = await storedStep(step, this.migrationStorage)
     const goesBackwards = processedCount(figures) < processedCount(step.figures)
-    return goesBackwards ? step : { ...step, figures }
+    return { ...step, isProcessed, figures: goesBackwards ? step.figures : figures }
   }
 
   private publish(state: JobState, steps: readonly JobStep[], step: JobStep | null): void {
     const jobFigures = totalFigures(steps.map(({ figures }) => figures))
-    this.progressListener({ phase: 'migration', state, jobFigures, step })
+    this.progressListener({ phase: 'migration', state, jobFigures, steps, step })
   }
 }

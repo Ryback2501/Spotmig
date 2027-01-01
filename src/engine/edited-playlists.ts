@@ -3,7 +3,7 @@ import type { MigrationStorage } from './migration-storage.ts'
 import { storedProgress } from './playlist-copy.ts'
 import type { UncopiedEntry } from './playlist-verification.ts'
 import { inSourceOrder, migratableEntries } from './snapshot-entries.ts'
-import type { PlaylistToCopy, SnapshotPlaylist } from './snapshot-playlists.ts'
+import { inCopyOrder, type PlaylistToCopy, type SnapshotPlaylist } from './snapshot-playlists.ts'
 
 export type EditChoice = 'skip' | 'fresh-copy'
 
@@ -28,7 +28,7 @@ export class EditedPlaylists {
     playlists: readonly SnapshotPlaylist[],
   ): Promise<readonly PlaylistToCopy[]> {
     const waitingPlaylists: PlaylistToCopy[] = []
-    for (const snapshotPlaylist of playlists.toReversed()) {
+    for (const snapshotPlaylist of inCopyOrder(playlists)) {
       const verification = await this.migrationStorage.playlistVerification(
         snapshotPlaylist.playlist.id,
       )

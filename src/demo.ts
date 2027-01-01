@@ -1,18 +1,20 @@
 import { DemoEngine } from './demo-engine.ts'
+import type { LikedOrder } from './engine/library-migration.ts'
+import type { MigrationJob } from './engine/migration.ts'
 import { snapshotFileName, snapshotFileText } from './engine/snapshot-file.ts'
-import type { DemoProblem } from './fake/demo-spotify.ts'
+import type { DemoOptions } from './fake/demo-spotify.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
 import { DEMO_DATABASE_NAME, JobDatabase } from './storage/job-database.ts'
 import { ConnectScreen } from './ui/connect-screen.ts'
 import { downloadJson } from './ui/file-download.ts'
+import { MigrationScreen } from './ui/migration-screen.ts'
 import type { Page } from './ui/page.ts'
 import { ReviewScreen } from './ui/review-screen.ts'
 import { SnapshotScreen } from './ui/snapshot-screen.ts'
-import { migrationScreen } from './ui/text-screens.ts'
 
 interface DemoSettings {
   readonly jobDatabase: JobDatabase
-  readonly problem: DemoProblem | null
+  readonly options: DemoOptions
 }
 
 class Demo {
@@ -20,8 +22,9 @@ class Demo {
   private readonly pageLanguage: PageLanguage
   private readonly demoEngine: DemoEngine
   private readonly snapshotScreen: SnapshotScreen
+  private readonly migrationScreen: MigrationScreen
 
-  constructor(page: Page, pageLanguage: PageLanguage, { jobDatabase, problem }: DemoSettings) {
+  constructor(page: Page, pageLanguage: PageLanguage, { jobDatabase, options }: DemoSettings) {
     this.page = page
     this.pageLanguage = pageLanguage
     this.snapshotScreen = new SnapshotScreen(pageLanguage, {
@@ -30,9 +33,12 @@ class Demo {
       },
       download: () => this.downloadSnapshot(),
     })
-    this.demoEngine = new DemoEngine(jobDatabase, problem, (update) => {
+    this.migrationScreen = new MigrationScreen(pageLanguage)
+    this.demoEngine = new DemoEngine(jobDatabase, options, (update) => {
       if (update.phase === 'snapshot') {
         this.snapshotScreen.showUpdate(update)
+      } else {
+        this.migrationScreen.showUpdate(update)
       }
     })
   }
@@ -64,10 +70,18 @@ class Demo {
 
   private async openReview(): Promise<void> {
     const snapshot = await this.demoEngine.snapshotJob.snapshot()
-    const reviewScreen = new ReviewScreen(snapshot, this.pageLanguage, () => {
-      this.page.show('migrate', migrationScreen(this.pageLanguage))
+    const reviewScreen = new ReviewScreen(snapshot, this.pageLanguage, (plan, likedOrder) => {
+      this.reportFailure(this.migrate(plan, likedOrder))
     })
     this.page.show('review', reviewScreen.element)
+  }
+
+  private async migrate(job: MigrationJob, likedOrder: LikedOrder): Promise<void> {
+    this.page.show('migrate', this.migrationScreen.element)
+    const { status } = await this.demoEngine.migrationRun.run(job, likedOrder)
+    if (status !== 'finished') {
+      throw new Error(`the migration did not finish: ${status}`)
+    }
   }
 
   private reportFailure(work: Promise<void>): void {
@@ -80,9 +94,9 @@ class Demo {
 export async function startDemo(
   page: Page,
   pageLanguage: PageLanguage,
-  problem: DemoProblem | null,
+  options: DemoOptions,
 ): Promise<void> {
   const jobDatabase = await JobDatabase.open(window, DEMO_DATABASE_NAME)
   await jobDatabase.discardJob()
-  new Demo(page, pageLanguage, { jobDatabase, problem }).start()
+  new Demo(page, pageLanguage, { jobDatabase, options }).start()
 }

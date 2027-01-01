@@ -78,7 +78,7 @@ function canShow(shownName: string, fakeSpotify: FakeSpotify): boolean {
   )
 }
 
-interface MigrationRun {
+interface SimulatedMigrationRun {
   readonly run: SimulatedRun
   readonly simulatedJob: SimulatedJob
 }
@@ -86,7 +86,7 @@ interface MigrationRun {
 async function migrate(
   snapshot: SourceSnapshot,
   options: MigrateOptions,
-  { run, simulatedJob }: MigrationRun,
+  { run, simulatedJob }: SimulatedMigrationRun,
 ): Promise<SimulatedOutcome> {
   const { selections, likedOrder, editChoice, retryOptions, reportOptions, shownName } = options
   const { spotify, print } = run

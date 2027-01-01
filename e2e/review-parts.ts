@@ -15,8 +15,9 @@ export async function openReview(page: Page, address = './?demo'): Promise<void>
   await page.addInitScript(() => {
     const originalSetTimeout = window.setTimeout.bind(window)
     Object.assign(window, {
+      timerSpeed: 20,
       setTimeout: (handler: () => void, milliseconds = 0) =>
-        originalSetTimeout(handler, milliseconds / 20),
+        originalSetTimeout(handler, milliseconds / Number(Reflect.get(window, 'timerSpeed'))),
     })
   })
   await page.goto(address)
@@ -25,6 +26,12 @@ export async function openReview(page: Page, address = './?demo'): Promise<void>
   await expect(button(page, REVIEW_BUTTON)).toBeVisible(SNAPSHOT_TIMEOUT)
   await button(page, REVIEW_BUTTON).click()
   await expect(page.getByRole('heading', { name: 'Choose what to migrate' })).toBeVisible()
+}
+
+export async function changeTimerSpeed(page: Page, timerSpeed: number): Promise<void> {
+  await page.evaluate((speed) => {
+    Object.assign(window, { timerSpeed: speed })
+  }, timerSpeed)
 }
 
 export function choice(page: Page, name: string): Locator {

@@ -1,20 +1,24 @@
-import { DEMO_PROBLEMS, type DemoProblem } from './fake/demo-spotify.ts'
+import { DEMO_LIBRARY_NAMES, DEMO_PROBLEMS, type DemoOptions } from './fake/demo-spotify.ts'
 
 export type DemoAddress =
   | { readonly kind: 'no-demo' }
-  | { readonly kind: 'demo'; readonly problem: DemoProblem | null }
+  | ({ readonly kind: 'demo' } & DemoOptions)
   | { readonly kind: 'unknown-problem'; readonly problemName: string }
+  | { readonly kind: 'unknown-library'; readonly libraryName: string }
 
 export function demoAddress(searchParams: URLSearchParams): DemoAddress {
   if (!searchParams.has('demo')) {
     return { kind: 'no-demo' }
   }
   const problemName = searchParams.get('problem')
-  if (problemName === null) {
-    return { kind: 'demo', problem: null }
+  const problem = DEMO_PROBLEMS.find((demoProblem) => demoProblem === problemName) ?? null
+  if (problemName !== null && problem === null) {
+    return { kind: 'unknown-problem', problemName }
   }
-  const problem = DEMO_PROBLEMS.find((demoProblem) => demoProblem === problemName)
-  return problem === undefined
-    ? { kind: 'unknown-problem', problemName }
-    : { kind: 'demo', problem }
+  const requestedName = searchParams.get('library')
+  const libraryName = DEMO_LIBRARY_NAMES.find((name) => name === requestedName) ?? null
+  if (requestedName !== null && libraryName === null) {
+    return { kind: 'unknown-library', libraryName: requestedName }
+  }
+  return { kind: 'demo', problem, libraryName }
 }
