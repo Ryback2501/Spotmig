@@ -15,7 +15,13 @@ self.addEventListener('install', (event) => {
 })
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(appFiles.deleteOldBuilds())
+  event.waitUntil(Promise.all([appFiles.deleteOldBuilds(), self.clients.claim()]))
+})
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'activate') {
+    event.waitUntil(self.skipWaiting())
+  }
 })
 
 self.addEventListener('fetch', (event) => {
