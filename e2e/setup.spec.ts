@@ -164,6 +164,39 @@ test('the setup works in Spanish, at 320 px and only with the keyboard', async (
   expect(await overflowingElements(page)).toEqual([])
 })
 
+test('every control of the setup shows its focus, and works with Enter', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('./')
+  const focusedControl = page.locator(':focus-visible')
+  await languageButton(page, 'English').focus()
+
+  for (const role of ['link', 'button', 'textbox', 'button'] as const) {
+    await page.keyboard.press('Tab')
+    await expect(focusedControl).toHaveRole(role)
+    await expect(focusedControl).toHaveCSS('outline', '3px solid rgb(71, 193, 255)')
+  }
+  await button(page, 'Copy the Redirect URI').press('Enter')
+  await expect(page.getByText('Copied', { exact: true })).toBeVisible()
+  await clientIdField(page).fill(CLIENT_ID)
+  await clientIdField(page).press('Enter')
+  await button(page, 'Change the Client ID').press('Enter')
+
+  await expect(clientIdField(page)).toHaveValue(CLIENT_ID)
+})
+
+test('the localhost page is translated and fits at 320 px', async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  await page.goto('http://localhost:4173/')
+
+  await languageButton(page, 'Español').press('Enter')
+
+  await expect(page.getByText('Spotify no acepta')).toBeVisible()
+  expect(await overflowingElements(page)).toEqual([])
+})
+
 test('the demo has no setup step', async ({ page }) => {
   await page.goto('./?demo')
 
