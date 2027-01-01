@@ -138,11 +138,13 @@ class Demo {
   }
 
   private async showResult(report: FinalReport, chosenMigration: ChosenMigration): Promise<void> {
-    const reviewRest = (): void => {
+    const reviewUnprocessed = (): void => {
       this.reportFailure(this.openReview())
     }
     const resultScreen = new ResultScreen(report, this.pageLanguage, {
-      reviewRest: hasUnprocessedItems(await this.demoEngine.jobLibrary()) ? reviewRest : null,
+      reviewUnprocessed: hasUnprocessedItems(await this.demoEngine.jobLibrary())
+        ? reviewUnprocessed
+        : null,
       retry: () => {
         this.reportFailure(this.retry(chosenMigration))
       },

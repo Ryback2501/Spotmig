@@ -5,7 +5,7 @@ import { DownloadButton } from './download-button.ts'
 import { warningDialog } from './warning-dialog.ts'
 
 export interface ResultActions {
-  readonly reviewRest: (() => void) | null
+  readonly reviewUnprocessed: (() => void) | null
   retry(): void
   startNewJob(): void
 }
@@ -15,23 +15,23 @@ function reportDownload(report: FinalReport, pageLanguage: PageLanguage): readon
   return [downloadButton.element, downloadButton.failureLine]
 }
 
-function restElements(
+function unprocessedElements(
   report: FinalReport,
   pageLanguage: PageLanguage,
-  reviewRest: () => void,
+  reviewUnprocessed: () => void,
 ): readonly HTMLElement[] {
   if (!report.canRetry) {
-    return [mainButton('result.rest', pageLanguage, reviewRest)]
+    return [mainButton('result.rest', pageLanguage, reviewUnprocessed)]
   }
   const warning = warningDialog(pageLanguage, {
     name: 'retryWarning',
     extraElements: reportDownload(report, pageLanguage),
-    confirm: reviewRest,
+    confirm: reviewUnprocessed,
   })
-  const restButton = textButton('result.rest', pageLanguage, () => {
+  const unprocessedButton = textButton('result.rest', pageLanguage, () => {
     warning.showModal()
   })
-  return [restButton, warning]
+  return [unprocessedButton, warning]
 }
 
 function newJobElements(
@@ -52,13 +52,15 @@ function newJobElements(
 export function resultActionArea(
   report: FinalReport,
   pageLanguage: PageLanguage,
-  { reviewRest, retry, startNewJob }: ResultActions,
+  { reviewUnprocessed, retry, startNewJob }: ResultActions,
 ): HTMLElement {
   const actionArea = document.createElement('div')
   actionArea.className = 'actions'
   actionArea.append(
     ...(report.canRetry ? [mainButton('result.retry', pageLanguage, retry)] : []),
-    ...(reviewRest === null ? [] : restElements(report, pageLanguage, reviewRest)),
+    ...(reviewUnprocessed === null
+      ? []
+      : unprocessedElements(report, pageLanguage, reviewUnprocessed)),
     ...reportDownload(report, pageLanguage),
     ...newJobElements(pageLanguage, startNewJob),
   )
