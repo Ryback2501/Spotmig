@@ -125,6 +125,21 @@ describe('FetchHttpClient', () => {
     ).toEqual({ status: 429, body: { error: { status: 429 } }, retryAfter: '7' })
   })
 
+  it('works in a browser that cannot join abort signals', async () => {
+    vi.spyOn(AbortSignal, 'any').mockImplementation(() => {
+      throw new TypeError('AbortSignal.any is not a function')
+    })
+    const { address } = await recordingServer()
+
+    expect(
+      await new FetchHttpClient(answerDeadline).send({
+        method: 'GET',
+        url: address,
+        accessToken: 'access-1',
+      }),
+    ).toMatchObject({ status: 200 })
+  })
+
   it('has a network error when the connection is lost', async () => {
     const address = await serverAddress((request) => {
       request.socket.destroy()
@@ -185,10 +200,11 @@ describe('FetchHttpClient when the page is shown again', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     page.hide()
     page.show()
-    vi.advanceTimersByTime(10_000)
+    vi.advanceTimersByTime(30_000)
     vi.useRealTimers()
 
     await failure
+    await expect(answer).rejects.toThrow('127.0.0.1')
     await vi.waitFor(() => {
       expect(connectionClosed).toHaveBeenCalled()
     })

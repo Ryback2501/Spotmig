@@ -70,6 +70,20 @@ test('a migration that I paused before leaving is paused when I come back', asyn
   await expectCompleteMigration(page)
 })
 
+test('a migration that waits for me still waits when I come back', async ({ page }) => {
+  await startMigration(page, './?demo&problem=quota-unknown')
+  await expect(migrationState(page)).toContainText('quota', FINISH_TIMEOUT)
+  const stoppedCount = await migratedCount(page)
+
+  await suspendPage(page, 1000)
+  await page.waitForTimeout(1000)
+
+  await expect(migrationState(page)).toContainText('quota')
+  expect(await migratedCount(page)).toBe(stoppedCount)
+  await button(page, RESUME_BUTTON).click()
+  await expectCompleteMigration(page)
+})
+
 test('a migration that waits for its answer can be reloaded and resumed', async ({ page }) => {
   const stoppedCount = await startSuspendedMigration(page)
 

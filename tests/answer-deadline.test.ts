@@ -85,14 +85,14 @@ it('accepts an answer that comes soon after the page is shown again', async () =
   expect(isCanceled()).toBe(false)
 })
 
-it('gives a request 10 seconds from its sending when the page was hidden only for a moment', async () => {
+it('gives a request its usual 30 seconds when the page was hidden only for a moment', async () => {
   const { outcomes, page } = pendingRequest()
   await vi.advanceTimersByTimeAsync(500)
   page.hide()
   await vi.advanceTimersByTimeAsync(500)
 
   page.show()
-  await vi.advanceTimersByTimeAsync(8999)
+  await vi.advanceTimersByTimeAsync(28_999)
   expect(outcomes).toEqual([])
   await vi.advanceTimersByTimeAsync(1)
 
