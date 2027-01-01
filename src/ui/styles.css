@@ -175,6 +175,10 @@ button[aria-disabled='true'] {
   background: var(--raised-surface);
 }
 
+.account-card button:not(.main-button, :hover) {
+  background: var(--panel);
+}
+
 .account-status:empty {
   display: none;
 }

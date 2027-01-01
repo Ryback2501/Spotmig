@@ -1,66 +1,89 @@
-import type { AccountConnections } from '../engine/account-connections.ts'
+import type { AccountConnection, AccountConnections } from '../engine/account-connections.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import type { Role } from '../spotify/spotify-request.ts'
 import { AccountCard } from './account-card.ts'
-import { mainButton } from './buttons.ts'
+import { mainButton, textButton } from './buttons.ts'
+import { localizedElement } from './localized-element.ts'
 import { screenPanel } from './screen-panel.ts'
 
 interface ConnectActions {
   startSnapshot(): void
-  showFailure(error: unknown): void
+  changeClientId: (() => void) | null
+  reportFailure(work: Promise<void>): void
 }
 
 export class ConnectScreen {
   readonly element: HTMLElement
   private readonly accountConnections: AccountConnections
-  private readonly sourceCard: AccountCard
-  private readonly destinationCard: AccountCard
+  private readonly cardByRole: Readonly<Record<Role, AccountCard>>
   private readonly startButton: HTMLButtonElement
+  private readonly changeClientIdButton: HTMLButtonElement | null = null
 
   constructor(
     pageLanguage: PageLanguage,
     accountConnections: AccountConnections,
-    { startSnapshot, showFailure }: ConnectActions,
+    { startSnapshot, changeClientId, reportFailure }: ConnectActions,
   ) {
     this.accountConnections = accountConnections
+    const accountCard = (role: Role): AccountCard =>
+      new AccountCard(role, pageLanguage, () => {
+        reportFailure(this.connect(role))
+      })
+    this.cardByRole = { SOURCE: accountCard('SOURCE'), DESTINATION: accountCard('DESTINATION') }
     this.startButton = mainButton('snapshot.start', pageLanguage, startSnapshot)
-    this.startButton.disabled = true
-    this.sourceCard = new AccountCard('SOURCE', pageLanguage, () => {
-      this.connectSource().catch(showFailure)
-    })
-    this.destinationCard = new AccountCard('DESTINATION', pageLanguage, () => {
-      this.connectDestination().catch(showFailure)
-    })
-    this.destinationCard.connectButton.disabled = true
     const accountCards = document.createElement('div')
     accountCards.className = 'account-cards'
-    accountCards.append(this.sourceCard.element, this.destinationCard.element)
+    accountCards.append(this.cardByRole.SOURCE.element, this.cardByRole.DESTINATION.element)
     const actions = document.createElement('div')
     actions.className = 'actions'
     actions.append(this.startButton)
     this.element = screenPanel('connect.heading', pageLanguage)
-    this.element.append(accountCards, actions)
-  }
-
-  private connectSource(): Promise<void> {
-    return this.connect('SOURCE', this.sourceCard, this.destinationCard.connectButton)
-  }
-
-  private connectDestination(): Promise<void> {
-    return this.connect('DESTINATION', this.destinationCard, this.startButton)
-  }
-
-  private async connect(
-    role: Role,
-    accountCard: AccountCard,
-    nextButton: HTMLButtonElement,
-  ): Promise<void> {
-    accountCard.show({ status: 'connecting' })
-    const accountConnection = await this.accountConnections.connect(role)
-    accountCard.show(accountConnection)
-    if (accountConnection.status === 'connected') {
-      nextButton.disabled = false
-      nextButton.focus()
+    if (changeClientId !== null) {
+      this.element.append(localizedElement('p', 'connect.accountChoice', pageLanguage))
+      this.changeClientIdButton = textButton('clientId.change', pageLanguage, changeClientId)
+      actions.append(this.changeClientIdButton)
     }
+    this.element.append(accountCards, actions)
+    this.allowNextActions()
+  }
+
+  async restoreConnections(): Promise<void> {
+    await this.showConnection('SOURCE', this.accountConnections.restoreConnection('SOURCE'))
+    await this.showConnection(
+      'DESTINATION',
+      this.accountConnections.restoreConnection('DESTINATION'),
+    )
+  }
+
+  private async connect(role: Role): Promise<void> {
+    await this.showConnection(role, this.accountConnections.connect(role))
+    if (this.cardByRole[role].isConnected()) {
+      this.nextButton().focus()
+    }
+  }
+
+  private async showConnection(
+    role: Role,
+    pendingConnection: Promise<AccountConnection | null>,
+  ): Promise<void> {
+    const accountCard = this.cardByRole[role]
+    accountCard.show({ status: 'connecting' })
+    this.allowNextActions()
+    accountCard.show((await pendingConnection) ?? { status: 'not-connected' })
+    this.allowNextActions()
+  }
+
+  private allowNextActions(): void {
+    const { SOURCE: sourceCard, DESTINATION: destinationCard } = this.cardByRole
+    destinationCard.connectButton.disabled = !sourceCard.isConnected()
+    this.startButton.disabled = !sourceCard.isConnected() || !destinationCard.isConnected()
+    if (this.changeClientIdButton !== null) {
+      this.changeClientIdButton.disabled =
+        sourceCard.isConnecting() || destinationCard.isConnecting()
+    }
+  }
+
+  private nextButton(): HTMLButtonElement {
+    return this.startButton.disabled ? this.cardByRole.DESTINATION.connectButton : this.startButton
   }
 }

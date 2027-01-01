@@ -38,6 +38,7 @@ export const SPANISH: Dictionary = {
   'clientId.invalid':
     'Esto no es un Client ID. Tiene exactamente 32 caracteres: cifras del 0 al 9 y letras minúsculas de la a a la f.',
   'clientId.change': 'Cambiar el Client ID',
+  'clientId.signInsNote': 'Con otro Client ID tendrás que volver a iniciar sesión en tus cuentas.',
   'localhost.heading': 'Abre esta página en otra dirección',
   'localhost.explanation':
     'Spotify no acepta «localhost» como dirección de una app. La misma página está aquí:',
@@ -57,17 +58,19 @@ export const SPANISH: Dictionary = {
   'unlockedTabs.warning':
     'Usa solo una pestaña: este navegador no puede evitar que dos pestañas cambien la misma migración.',
   'connect.heading': 'Conecta tus dos cuentas',
-  'connect.signInMissing':
-    'El Client ID tiene la forma correcta. Todavía no se puede iniciar sesión en tus cuentas.',
+  'connect.accountChoice':
+    'La página de Spotify pregunta qué cuenta usar. Si muestra la que no es, elige allí «¿No eres tú?» e inicia sesión con la otra.',
   'connect.source.heading': 'Cuenta de origen',
   'connect.source.purpose': 'Tu biblioteca se copia desde aquí. Solo se lee, nunca se modifica.',
   'connect.source.button': 'Conectar la cuenta de origen',
+  'connect.source.change': 'Cambiar la cuenta de origen',
   'connect.destination.heading': 'Cuenta de destino',
   'connect.destination.purpose': 'Tu biblioteca se copia aquí.',
   'connect.destination.button': 'Conectar la cuenta de destino',
+  'connect.destination.change': 'Cambiar la cuenta de destino',
   'connect.connecting': 'Conectando…',
   'connect.connected': 'Conectada: {name} ({id})',
-  'connect.sameAccount': 'Las dos son la misma cuenta. Conecta otra distinta como destino.',
+  'connect.sameAccount': 'Las dos son la misma cuenta: {name} ({id}). Conecta otra distinta.',
   'snapshot.heading': 'Lectura de tu biblioteca',
   'snapshot.start': 'Leer la biblioteca',
   'snapshot.reading': 'Leyendo tu biblioteca. No se modifica nada en la cuenta de origen.',

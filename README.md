@@ -28,6 +28,13 @@ The setup step explains how to create your own Spotify app and takes its Client 
 folder of the page, so `index.html`, `?` and `#` never change it. On `localhost` the page only links to the same page on
 `127.0.0.1`. The Client ID is kept in `localStorage`, under `spotmig:client-id`. The Client Secret is never needed.
 
+The connect step opens Spotify's own page for each account, with PKCE. The source account is asked only for permission to
+read. The tokens are kept in `sessionStorage`, under `spotmig:tokens:SOURCE` and `spotmig:tokens:DESTINATION`, so a reload
+keeps both sign-ins and closing the tab forgets them. The Client ID they use stays next to them, so changing it in
+another tab does not touch them. A different Client ID forgets them too. Without a complete answer in
+30 seconds, a request counts as a network error. The job is kept in the IndexedDB database `spotmig`, which for now is
+emptied each time the connect step opens in a newly loaded page.
+
 The page is in Spanish when that is the browser's preferred language, and in English otherwise. The language
 chosen in its header is kept in `localStorage`, under `spotmig:language`. Every text is in both `src/i18n/english.ts`
 and `src/i18n/spanish.ts`, and `npm run lint` fails when the Spanish one lacks a text.

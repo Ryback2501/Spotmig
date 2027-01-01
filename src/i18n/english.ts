@@ -36,6 +36,8 @@ export const ENGLISH = {
   'clientId.invalid':
     'This is not a Client ID. It has exactly 32 characters: digits from 0 to 9 and small letters from a to f.',
   'clientId.change': 'Change the Client ID',
+  'clientId.signInsNote':
+    'With a different Client ID you will have to sign in to your accounts again.',
   'localhost.heading': 'Open this page at another address',
   'localhost.explanation':
     'Spotify does not accept “localhost” as the address of an app. The same page is here:',
@@ -55,17 +57,19 @@ export const ENGLISH = {
   'unlockedTabs.warning':
     'Use only one tab: this browser cannot stop two tabs from changing the same migration.',
   'connect.heading': 'Connect your two accounts',
-  'connect.signInMissing':
-    'The Client ID has the right form. Signing in to your accounts is not ready yet.',
+  'connect.accountChoice':
+    'Spotify’s page asks which account to use. If it shows the wrong one, choose “Not you?” there and sign in with the other one.',
   'connect.source.heading': 'Source account',
   'connect.source.purpose': 'Your library is copied from here. It is only read, never changed.',
   'connect.source.button': 'Connect the source account',
+  'connect.source.change': 'Change the source account',
   'connect.destination.heading': 'Destination account',
   'connect.destination.purpose': 'Your library is copied to here.',
   'connect.destination.button': 'Connect the destination account',
+  'connect.destination.change': 'Change the destination account',
   'connect.connecting': 'Connecting…',
   'connect.connected': 'Connected: {name} ({id})',
-  'connect.sameAccount': 'Both are the same account. Connect a different one as the destination.',
+  'connect.sameAccount': 'Both are the same account: {name} ({id}). Connect a different one.',
   'snapshot.heading': 'Snapshot of your library',
   'snapshot.start': 'Take the snapshot',
   'snapshot.reading': 'Reading your library. Nothing is changed in the source account.',

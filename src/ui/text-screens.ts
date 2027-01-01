@@ -1,6 +1,5 @@
 import type { TextKey } from '../i18n/dictionary.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
-import { textButton } from './buttons.ts'
 import { localizedElement } from './localized-element.ts'
 import { screenPanel } from './screen-panel.ts'
 
@@ -26,15 +25,9 @@ export function localhostScreen(
   return screen
 }
 
-export function signInMissingScreen(
-  pageLanguage: PageLanguage,
-  changeClientId: () => void,
-): HTMLElement {
+export function connectingScreen(pageLanguage: PageLanguage): HTMLElement {
   const screen = screenPanel('connect.heading', pageLanguage)
-  const actions = document.createElement('div')
-  actions.className = 'actions'
-  actions.append(textButton('clientId.change', pageLanguage, changeClientId))
-  screen.append(localizedElement('p', 'connect.signInMissing', pageLanguage), actions)
+  screen.append(localizedElement('p', 'connect.connecting', pageLanguage))
   return screen
 }
 

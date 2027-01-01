@@ -1,5 +1,5 @@
 import type { PageLanguage } from '../i18n/page-language.ts'
-import { ClientIdForm } from './client-id-form.ts'
+import { ClientIdForm, type SavedClientId } from './client-id-form.ts'
 import { RedirectUriCopyButton } from './redirect-uri-copy-button.ts'
 import { localizedElement } from './localized-element.ts'
 import { introductionScreen } from './text-screens.ts'
@@ -8,7 +8,7 @@ const DASHBOARD_URL = 'https://developer.spotify.com/dashboard'
 
 interface SetupValues {
   readonly redirectUri: string
-  readonly firstClientId: string
+  readonly savedClientId: SavedClientId
 }
 
 function dashboardLink(pageLanguage: PageLanguage): HTMLElement {
@@ -56,7 +56,7 @@ function instructionList(redirectUri: string, pageLanguage: PageLanguage): HTMLE
 
 export function setupScreen(
   pageLanguage: PageLanguage,
-  { redirectUri, firstClientId }: SetupValues,
+  { redirectUri, savedClientId }: SetupValues,
   acceptClientId: (clientId: string) => void,
 ): HTMLElement {
   const screen = introductionScreen(pageLanguage)
@@ -64,7 +64,7 @@ export function setupScreen(
     localizedElement('h3', 'instructions.heading', pageLanguage),
     localizedElement('p', 'instructions.purpose', pageLanguage),
     instructionList(redirectUri, pageLanguage),
-    new ClientIdForm(pageLanguage, firstClientId, acceptClientId).element,
+    new ClientIdForm(pageLanguage, savedClientId, acceptClientId).element,
   )
   return screen
 }

@@ -1,48 +1,44 @@
 import { AccountConnections } from './engine/account-connections.ts'
-import { type JobLibrary, jobLibrary } from './engine/job-library.ts'
 import { JobEngine, type JobEngineDependencies } from './engine/job-engine.ts'
+import { type JobLibrary, jobLibrary } from './engine/job-library.ts'
 import { MigrationProgress } from './engine/migration-progress.ts'
 import { MigrationRun } from './engine/migration-run.ts'
 import type { MigrationStorage } from './engine/migration-storage.ts'
 import type { MigrationUpdate, ProgressListener, SnapshotUpdate } from './engine/progress-update.ts'
 import { SnapshotJob } from './engine/snapshot-job.ts'
 import { SnapshotProgress } from './engine/snapshot-progress.ts'
-import { DEMO_CLIENT_ID, type DemoOptions, DemoSpotify } from './fake/demo-spotify.ts'
+import type { Role } from './spotify/spotify-request.ts'
 import { SystemClock } from './spotify/system-clock.ts'
+import type { AccountTokens } from './spotify/token-storage.ts'
 import { IndexedDbJobStorage } from './storage/indexed-db-job-storage.ts'
 import { IndexedDbMigrationStorage } from './storage/indexed-db-migration-storage.ts'
 import { IndexedDbSnapshotStorage } from './storage/indexed-db-snapshot-storage.ts'
 import type { JobDatabase } from './storage/job-database.ts'
-import { MemoryTokenStorage } from './storage/memory-token-storage.ts'
 
-export class DemoEngine {
+export interface SpotifyAccess extends Pick<
+  JobEngineDependencies,
+  'httpClient' | 'formClient' | 'clientId' | 'requestGapMilliseconds' | 'tokenStorageByRole'
+> {
+  signIn(role: Role): Promise<AccountTokens>
+}
+
+export class BrowserJob {
   readonly accountConnections: AccountConnections
   readonly snapshotJob: SnapshotJob
   private readonly jobDatabase: JobDatabase
-  private readonly demoSpotify: DemoSpotify
   private readonly jobEngineDependencies: JobEngineDependencies
   private readonly migrationStorage: MigrationStorage
 
   constructor(
     jobDatabase: JobDatabase,
-    options: DemoOptions,
+    spotifyAccess: SpotifyAccess,
     snapshotListener: ProgressListener<SnapshotUpdate>,
   ) {
     this.jobDatabase = jobDatabase
-    const clock = new SystemClock()
-    this.demoSpotify = new DemoSpotify(clock, options)
-    const tokenStorageByRole = {
-      SOURCE: new MemoryTokenStorage('SOURCE', null),
-      DESTINATION: new MemoryTokenStorage('DESTINATION', null),
-    }
     this.jobEngineDependencies = {
-      httpClient: this.demoSpotify.httpClient,
-      formClient: this.demoSpotify.formClient,
-      clientId: DEMO_CLIENT_ID,
-      requestGapMilliseconds: this.demoSpotify.requestGapMilliseconds,
-      clock,
+      ...spotifyAccess,
+      clock: new SystemClock(),
       random: Math.random,
-      tokenStorageByRole,
       jobStorage: new IndexedDbJobStorage(jobDatabase),
     }
     this.migrationStorage = new IndexedDbMigrationStorage(jobDatabase)
@@ -51,8 +47,8 @@ export class DemoEngine {
     const jobEngine = new JobEngine(this.jobEngineDependencies, snapshotProgress)
     this.snapshotJob = new SnapshotJob(jobEngine, snapshotStorage, snapshotProgress)
     this.accountConnections = new AccountConnections(
-      (role) => Promise.resolve(this.demoSpotify.signIn(role)),
-      tokenStorageByRole,
+      (role) => spotifyAccess.signIn(role),
+      spotifyAccess.tokenStorageByRole,
       jobEngine.accountIdsReaderByRole,
     )
   }
@@ -69,13 +65,5 @@ export class DemoEngine {
 
   discardJob(): Promise<void> {
     return this.jobDatabase.discardJob()
-  }
-
-  acceptRefusedItems(): void {
-    this.demoSpotify.acceptRefusedItems()
-  }
-
-  endProblem(): void {
-    this.demoSpotify.endProblem()
   }
 }
