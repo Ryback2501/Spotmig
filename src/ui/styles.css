@@ -426,6 +426,15 @@ button[aria-disabled='true'] {
   gap: 8px;
 }
 
+:root:has(.entry-dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.entry-dialog-header button {
+  flex-shrink: 0;
+}
+
 .entry-dialog-header {
   display: flex;
   align-items: center;
