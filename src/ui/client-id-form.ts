@@ -4,6 +4,12 @@ import { localizedElement } from './localized-element.ts'
 
 const FIELD_ID = 'client-id'
 const REFUSAL_ID = 'client-id-refusal'
+const SIGN_INS_NOTE_ID = 'client-id-sign-ins-note'
+
+export interface SavedClientId {
+  readonly clientId: string | null
+  readonly hasSignIns: boolean
+}
 
 export class ClientIdForm {
   readonly element = document.createElement('form')
@@ -15,12 +21,12 @@ export class ClientIdForm {
 
   constructor(
     pageLanguage: PageLanguage,
-    firstClientId: string,
+    { clientId, hasSignIns }: SavedClientId,
     acceptClientId: (clientId: string) => void,
   ) {
     this.pageLanguage = pageLanguage
     this.acceptClientId = acceptClientId
-    this.prepareField(firstClientId)
+    this.prepareField(clientId ?? '')
     this.refusalLine.id = REFUSAL_ID
     this.refusalLine.className = 'is-error'
     this.refusalLine.role = 'alert'
@@ -30,6 +36,9 @@ export class ClientIdForm {
     continueButton.className = 'main-button'
     this.element.className = 'client-id-form'
     this.element.append(label, this.field, this.refusalLine, continueButton)
+    if (hasSignIns) {
+      this.addSignInsNote()
+    }
     this.element.addEventListener('submit', (event) => {
       event.preventDefault()
       this.submit()
@@ -46,6 +55,13 @@ export class ClientIdForm {
     this.field.autocapitalize = 'none'
     this.field.spellcheck = false
     this.field.setAttribute('aria-describedby', REFUSAL_ID)
+  }
+
+  private addSignInsNote(): void {
+    const note = localizedElement('p', 'clientId.signInsNote', this.pageLanguage)
+    note.id = SIGN_INS_NOTE_ID
+    this.field.after(note)
+    this.field.setAttribute('aria-describedby', `${SIGN_INS_NOTE_ID} ${REFUSAL_ID}`)
   }
 
   private submit(): void {

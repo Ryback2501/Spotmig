@@ -1,8 +1,8 @@
+import { startApp } from './app.ts'
 import { startDemo } from './demo.ts'
 import { demoAddress } from './demo-address.ts'
 import { preferredLanguage } from './i18n/language.ts'
 import { PageLanguage } from './i18n/page-language.ts'
-import { startSetup } from './setup.ts'
 import { LanguageStorage } from './storage/language-storage.ts'
 import { Page } from './ui/page.ts'
 import { unknownNameScreen } from './ui/text-screens.ts'
@@ -17,7 +17,9 @@ if (address.kind !== 'no-demo') {
 }
 switch (address.kind) {
   case 'no-demo':
-    startSetup(page, pageLanguage)
+    startApp(page, pageLanguage).catch((error: unknown) => {
+      page.showFailure(error)
+    })
     break
   case 'unknown-problem':
     page.show(

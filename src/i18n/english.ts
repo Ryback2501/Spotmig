@@ -36,6 +36,8 @@ export const ENGLISH = {
   'clientId.invalid':
     'This is not a Client ID. It has exactly 32 characters: digits from 0 to 9 and small letters from a to f.',
   'clientId.change': 'Change the Client ID',
+  'clientId.signInsNote':
+    'With a different Client ID you will have to sign in to your accounts again.',
   'localhost.heading': 'Open this page at another address',
   'localhost.explanation':
     'Spotify does not accept “localhost” as the address of an app. The same page is here:',
@@ -55,8 +57,6 @@ export const ENGLISH = {
   'unlockedTabs.warning':
     'Use only one tab: this browser cannot stop two tabs from changing the same migration.',
   'connect.heading': 'Connect your two accounts',
-  'connect.signInMissing':
-    'The Client ID has the right form. Signing in to your accounts is not ready yet.',
   'connect.accountChoice':
     'Spotify’s page asks which account to use. If it shows the wrong one, choose “Not you?” there and sign in with the other one.',
   'connect.source.heading': 'Source account',
