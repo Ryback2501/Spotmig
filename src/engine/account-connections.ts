@@ -4,7 +4,7 @@ import type { AccountTokens, TokenStorage } from '../spotify/token-storage.ts'
 
 export type AccountConnection =
   | { readonly status: 'connected'; readonly accountProfile: AccountProfile }
-  | { readonly status: 'same-account' }
+  | { readonly status: 'same-account'; readonly accountProfile: AccountProfile }
 
 export class AccountConnections {
   private readonly signIn: (role: Role) => Promise<AccountTokens>
@@ -22,19 +22,51 @@ export class AccountConnections {
   }
 
   async connect(role: Role): Promise<AccountConnection> {
-    const tokenStorage = this.tokenStorageByRole[role]
-    await tokenStorage.saveTokens(await this.signIn(role))
-    const accountProfile = await this.accountIdsReaderByRole[role].accountProfile()
-    const otherTokens = await this.tokenStorageByRole[otherRole(role)].tokens()
-    if (otherTokens?.accountIds?.accountId === accountProfile.accountIds.accountId) {
-      await tokenStorage.deleteTokens()
-      return { status: 'same-account' }
+    await this.signInAgain(role)
+    return this.checkedConnection(role)
+  }
+
+  async savedConnection(role: Role): Promise<AccountConnection | null> {
+    const tokens = await this.tokenStorageByRole[role].tokens()
+    if (tokens === null) {
+      return null
     }
-    return { status: 'connected', accountProfile }
+    const { accountIds, displayName } = tokens
+    return accountIds === undefined || displayName === undefined
+      ? this.checkedConnection(role)
+      : { status: 'connected', accountProfile: { accountIds, displayName } }
   }
 
   async signInAgain(role: Role): Promise<void> {
     await this.tokenStorageByRole[role].saveTokens(await this.signIn(role))
+  }
+
+  private async checkedConnection(role: Role): Promise<AccountConnection> {
+    const accountProfile = await this.profileOfNewSignIn(role)
+    const otherTokens = await this.tokenStorageByRole[otherRole(role)].tokens()
+    if (otherTokens?.accountIds?.accountId === accountProfile.accountIds.accountId) {
+      await this.tokenStorageByRole[role].deleteTokens()
+      return { status: 'same-account', accountProfile }
+    }
+    await this.rememberName(role, accountProfile.displayName)
+    return { status: 'connected', accountProfile }
+  }
+
+  private async profileOfNewSignIn(role: Role): Promise<AccountProfile> {
+    try {
+      return await this.accountIdsReaderByRole[role].accountProfile()
+    } catch (error) {
+      await this.tokenStorageByRole[role].deleteTokens()
+      throw error
+    }
+  }
+
+  private async rememberName(role: Role, displayName: string): Promise<void> {
+    const tokenStorage = this.tokenStorageByRole[role]
+    const tokens = await tokenStorage.tokens()
+    if (tokens !== null) {
+      await tokenStorage.saveTokens({ ...tokens, displayName })
+    }
   }
 }
 

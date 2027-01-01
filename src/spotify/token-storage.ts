@@ -6,6 +6,7 @@ export interface AccountTokens {
   readonly expiresAt: number
   readonly refreshToken: string
   readonly accountIds?: AccountIds
+  readonly displayName?: string
 }
 
 export interface TokenStorage {
