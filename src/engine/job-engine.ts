@@ -1,4 +1,4 @@
-import { AccountIdsReader } from '../spotify/account-ids.ts'
+import { type AccountClient, AccountIdsReader } from '../spotify/account-ids.ts'
 import { Backoff } from '../spotify/backoff.ts'
 import type { Clock } from '../spotify/clock.ts'
 import { DestinationClient } from '../spotify/destination-client.ts'
@@ -43,6 +43,7 @@ export class JobEngine implements MigrationEngine {
   readonly destinationPlaylists: DestinationPlaylists
   readonly destinationWrites: DestinationWrites
   readonly accountIdsReaderByRole: Readonly<Record<Role, AccountIdsReader>>
+  readonly singleTryReaderByRole: Readonly<Record<Role, AccountIdsReader>>
   private readonly reportedJob: ReportedJob
   private readonly userPause = new UserPause()
 
@@ -50,14 +51,23 @@ export class JobEngine implements MigrationEngine {
     const { random, jobStorage, tokenStorageByRole } = dependencies
     const clock = new PausableClock(dependencies.clock, this.userPause)
     const storedWait = new StoredWait(clock, jobStorage, rateLimitListener(jobProgress))
-    const httpClientByRole = accountHttpClients(dependencies, storedWait, this.userPause)
+    const singleTryClientByRole = singleTryHttpClients(dependencies, storedWait, this.userPause)
+    const retryingClient = (role: Role): AccountHttpClient =>
+      new RetryingHttpClient(singleTryClientByRole[role], storedWait, random)
     this.clock = clock
-    this.sourceClient = new SourceClient(httpClientByRole.SOURCE)
-    this.destinationClient = new DestinationClient(httpClientByRole.DESTINATION)
-    this.accountIdsReaderByRole = {
-      SOURCE: new AccountIdsReader(this.sourceClient, tokenStorageByRole.SOURCE),
-      DESTINATION: new AccountIdsReader(this.destinationClient, tokenStorageByRole.DESTINATION),
-    }
+    this.sourceClient = new SourceClient(retryingClient('SOURCE'))
+    this.destinationClient = new DestinationClient(retryingClient('DESTINATION'))
+    this.accountIdsReaderByRole = accountIdsReaders(
+      { SOURCE: this.sourceClient, DESTINATION: this.destinationClient },
+      tokenStorageByRole,
+    )
+    this.singleTryReaderByRole = accountIdsReaders(
+      {
+        SOURCE: new SourceClient(singleTryClientByRole.SOURCE),
+        DESTINATION: new DestinationClient(singleTryClientByRole.DESTINATION),
+      },
+      tokenStorageByRole,
+    )
     this.destinationPlaylists = new DestinationPlaylists(
       this.destinationClient,
       this.accountIdsReaderByRole.DESTINATION,
@@ -86,7 +96,16 @@ export class JobEngine implements MigrationEngine {
   }
 }
 
-function accountHttpClients(
+function accountIdsReaders(
+  accountClientByRole: Readonly<Record<Role, AccountClient>>,
+  tokenStorageByRole: Readonly<Record<Role, TokenStorage>>,
+): Readonly<Record<Role, AccountIdsReader>> {
+  const accountIdsReader = (role: Role): AccountIdsReader =>
+    new AccountIdsReader(accountClientByRole[role], tokenStorageByRole[role])
+  return { SOURCE: accountIdsReader('SOURCE'), DESTINATION: accountIdsReader('DESTINATION') }
+}
+
+function singleTryHttpClients(
   dependencies: JobEngineDependencies,
   storedWait: StoredWait,
   userPause: UserPause,
@@ -98,12 +117,14 @@ function accountHttpClients(
     dependencies.requestGapMilliseconds,
   )
   const requestRetries = new RequestRetries(storedWait, random)
-  const accountHttpClient = (role: Role): AccountHttpClient => {
+  const singleTryHttpClient = (role: Role): AccountHttpClient => {
     const tokenRefresh = new TokenRefresh(formClient, clientId, requestRetries)
     const signedInAccount = new SignedInAccount(tokenStorageByRole[role], tokenRefresh, clock)
     const signedInHttpClient = new SignedInHttpClient(pacedHttpClient, signedInAccount)
-    const pausableHttpClient = new PausableHttpClient(signedInHttpClient, userPause)
-    return new RetryingHttpClient(pausableHttpClient, storedWait, random)
+    return new PausableHttpClient(signedInHttpClient, userPause)
   }
-  return { SOURCE: accountHttpClient('SOURCE'), DESTINATION: accountHttpClient('DESTINATION') }
+  return {
+    SOURCE: singleTryHttpClient('SOURCE'),
+    DESTINATION: singleTryHttpClient('DESTINATION'),
+  }
 }

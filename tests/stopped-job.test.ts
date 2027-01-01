@@ -28,14 +28,20 @@ const OTHER_TOKENS: AccountTokens = {
 }
 
 async function stoppedDemo(pause: JobPause | null) {
-  const { accountConnections, clock, demoSpotify, storedDemo, tokenStorageByRole } =
-    await connectedDemo()
+  const {
+    accountConnections,
+    clock,
+    demoSpotify,
+    singleTryConnections,
+    storedDemo,
+    tokenStorageByRole,
+  } = await connectedDemo()
   const { jobStorage } = storedDemo
   await jobStorage.saveAccountProfileByRole({ SOURCE: DEMO_SOURCE, DESTINATION: DEMO_DESTINATION })
   if (pause !== null) {
     await jobStorage.savePause(pause)
   }
-  const stoppedJob = new StoppedJob(jobStorage, accountConnections, clock)
+  const stoppedJob = new StoppedJob(jobStorage, singleTryConnections, clock)
   return { accountConnections, demoSpotify, jobStorage, stoppedJob, tokenStorageByRole }
 }
 

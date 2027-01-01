@@ -2,7 +2,7 @@ import type { AccountProfile } from '../spotify/account-ids.ts'
 import type { Clock } from '../spotify/clock.ts'
 import { type SignInFailure, signInFailure, type SignInResult } from '../spotify/sign-in-failure.ts'
 import type { Role } from '../spotify/spotify-request.ts'
-import type { AccountConnections } from './account-connections.ts'
+import { type AccountConnections, isTemporary } from './account-connections.ts'
 import { combinedRoles, type JobPause } from './job-pause.ts'
 import { storedPause } from './job-stage.ts'
 import type { JobStorage } from './job-storage.ts'
@@ -76,6 +76,9 @@ export class StoppedJob {
         ? null
         : { reason: 'different-account', role, jobAccount, usedAccount }
     } catch (error) {
+      if (isTemporary(error)) {
+        return null
+      }
       const failure = signInFailure(error)
       if (failure === null) {
         throw error

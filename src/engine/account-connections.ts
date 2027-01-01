@@ -91,7 +91,7 @@ export class AccountConnections {
   }
 }
 
-function isTemporary(error: unknown): boolean {
+export function isTemporary(error: unknown): boolean {
   return (
     error instanceof NetworkError ||
     (error instanceof SpotifyRequestError &&
