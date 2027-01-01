@@ -259,6 +259,18 @@ test('a long playlist name does not hide why an entry is skipped', async ({ page
   expect(await hiddenReasonCount(skippedList, LONG_NAME)).toBe(0)
 })
 
+test('text of twice the size does not hide why an entry is skipped', async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  const session = await page.context().newCDPSession(page)
+  await session.send('Page.setFontSizes', { fontSizes: { standard: 32 } })
+  const skippedList = await openReviewOfLocalEntries(page)
+  await expect(rowAt(skippedList, 1)).toBeAttached()
+
+  expect(await hiddenReasonCount(skippedList, LONG_NAME)).toBe(0)
+  await page.setViewportSize({ width: 700, height: 800 })
+  expect(await hiddenReasonCount(skippedList, LONG_NAME)).toBe(0)
+})
+
 test('the skipped entries stay in view after a choice, a new language and a new width', async ({
   page,
 }) => {
