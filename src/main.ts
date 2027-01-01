@@ -1,4 +1,5 @@
 import { startApp } from './app.ts'
+import { registerServiceWorker } from './browser/service-worker-registration.ts'
 import { startDemo } from './demo.ts'
 import { demoAddress } from './demo-address.ts'
 import { preferredLanguage } from './i18n/language.ts'
@@ -7,6 +8,9 @@ import { LanguageStorage } from './storage/language-storage.ts'
 import { Page } from './ui/page.ts'
 import { unknownNameScreen } from './ui/text-screens.ts'
 
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  void registerServiceWorker(navigator.serviceWorker)
+}
 const languageStorage = new LanguageStorage(() => localStorage)
 const firstLanguage = languageStorage.language() ?? preferredLanguage(navigator.languages)
 const pageLanguage = new PageLanguage(firstLanguage, languageStorage)
