@@ -1,0 +1,190 @@
+import { createHash, randomUUID } from 'node:crypto'
+
+import type { BrowserContext, Page, Route } from '@playwright/test'
+
+import { demoAccount } from '../src/fake/demo-account.ts'
+import { demoDestination } from '../src/fake/demo-destination.ts'
+import { demoOtherAccount } from '../src/fake/demo-other-account.ts'
+import type { FakeAccount } from '../src/fake/fake-account.ts'
+import { FakeSpotify } from '../src/fake/fake-spotify.ts'
+import { FakeTokenEndpoint } from '../src/fake/fake-token-endpoint.ts'
+import { FakeTokens } from '../src/fake/fake-tokens.ts'
+import { TokenCheckingHttpClient } from '../src/fake/token-checking-http-client.ts'
+import type { HttpMethod, HttpResponse } from '../src/spotify/http-client.ts'
+import type { Role } from '../src/spotify/spotify-request.ts'
+import { button, DESTINATION_BUTTON, SOURCE_BUTTON } from './demo-parts.ts'
+
+export const CLIENT_ID = '0123456789abcdef0123456789abcdef'
+export const OTHER_CLIENT_ID = 'fedcba9876543210fedcba9876543210'
+
+const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE'] as const satisfies readonly HttpMethod[]
+
+interface SentRequest {
+  readonly method: string
+  readonly accessToken: string
+}
+
+interface GivenCode {
+  readonly account: FakeAccount
+  readonly authorization: URLSearchParams
+}
+
+function httpMethod(name: string): HttpMethod {
+  const method = HTTP_METHODS.find((knownMethod) => knownMethod === name)
+  if (method === undefined) {
+    throw new Error(`the page sent a request with the method ${name}`)
+  }
+  return method
+}
+
+function roleIn(authorization: URLSearchParams): Role {
+  return authorization.get('scope')?.includes('modify') ? 'DESTINATION' : 'SOURCE'
+}
+
+function provesVerifier(authorization: URLSearchParams, form: URLSearchParams): boolean {
+  const challenge = createHash('sha256')
+    .update(form.get('code_verifier') ?? '')
+    .digest('base64url')
+  return (
+    authorization.get('code_challenge') === challenge &&
+    authorization.get('redirect_uri') === form.get('redirect_uri') &&
+    authorization.get('client_id') === form.get('client_id')
+  )
+}
+
+function respond(route: Route, { status, body }: HttpResponse): Promise<void> {
+  return route.fulfill({
+    status,
+    headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export class SpotifyServer {
+  readonly authorizations: URLSearchParams[] = []
+  readonly forms: URLSearchParams[] = []
+  readonly apiRequests: SentRequest[] = []
+  private passedMilliseconds = 0
+  private readonly codes = new Map<string, GivenCode>()
+  private readonly accounts = [demoAccount(), demoDestination(), demoOtherAccount()]
+  private readonly fakeTokens = new FakeTokens(
+    {
+      now: () => Date.now() + this.passedMilliseconds,
+      sleep: () => Promise.reject(new Error('this server never waits')),
+    },
+    'rotated',
+  )
+  private readonly tokenEndpoint = new FakeTokenEndpoint(this.fakeTokens)
+  private readonly httpClient = new TokenCheckingHttpClient(
+    new FakeSpotify(demoAccount()),
+    this.fakeTokens,
+  )
+
+  async answer(context: BrowserContext): Promise<void> {
+    await context.route('https://accounts.spotify.com/authorize?*', (route) =>
+      this.showAccounts(route),
+    )
+    await context.route('https://accounts.spotify.com/api/token', (route) => this.answerForm(route))
+    await context.route('https://api.spotify.com/**', (route) => this.answerRequest(route))
+  }
+
+  letTimePass(milliseconds: number): void {
+    this.passedMilliseconds += milliseconds
+  }
+
+  accessTokens(role: Role): readonly string[] {
+    return this.apiRequests
+      .map(({ accessToken }) => accessToken)
+      .filter((accessToken) => this.fakeTokens.accountRole(accessToken) === role)
+  }
+
+  private showAccounts(route: Route): Promise<void> {
+    const authorization = new URL(route.request().url()).searchParams
+    this.authorizations.push(authorization)
+    const returnAddress = (answer: Readonly<Record<string, string>>): string => {
+      const state = authorization.get('state') ?? ''
+      const query = new URLSearchParams({ ...answer, state }).toString()
+      return `${authorization.get('redirect_uri') ?? ''}?${query}`.replaceAll('&', '&amp;')
+    }
+    const accountLinks = this.accounts.map((account) => {
+      const code = randomUUID()
+      this.codes.set(code, { account, authorization })
+      return `<a href="${returnAddress({ code })}">${account.displayName}</a>`
+    })
+    const cancelLink = `<a href="${returnAddress({ error: 'access_denied' })}">Cancel</a>`
+    return route.fulfill({
+      contentType: 'text/html',
+      body: `<h1>Spotify</h1>${accountLinks.join(' ')} ${cancelLink}`,
+    })
+  }
+
+  private async answerForm(route: Route): Promise<void> {
+    const form = new URLSearchParams(route.request().postData() ?? '')
+    this.forms.push(form)
+    const response =
+      form.get('grant_type') === 'authorization_code'
+        ? this.exchangedTokens(form)
+        : await this.tokenEndpoint.post({
+            url: route.request().url(),
+            form: Object.fromEntries(form),
+          })
+    await respond(route, response)
+  }
+
+  private exchangedTokens(form: URLSearchParams): HttpResponse {
+    const code = form.get('code') ?? ''
+    const givenCode = this.codes.get(code)
+    this.codes.delete(code)
+    if (givenCode === undefined || !provesVerifier(givenCode.authorization, form)) {
+      return { status: 400, body: { error: 'invalid_grant' } }
+    }
+    const { account, authorization } = givenCode
+    const tokens = this.fakeTokens.signIn(roleIn(authorization), account.accessToken)
+    return {
+      status: 200,
+      body: {
+        access_token: tokens.accessToken,
+        token_type: 'Bearer',
+        expires_in: 3600,
+        refresh_token: tokens.refreshToken,
+      },
+    }
+  }
+
+  private async answerRequest(route: Route): Promise<void> {
+    const request = route.request()
+    const authorization = await request.headerValue('authorization')
+    const accessToken = authorization?.replace('Bearer ', '') ?? ''
+    const method = httpMethod(request.method())
+    this.apiRequests.push({ method, accessToken })
+    const body: unknown = request.postDataJSON()
+    await respond(
+      route,
+      await this.httpClient.send({ method, url: request.url(), accessToken, body }),
+    )
+  }
+}
+
+export async function openSpotifyServer(context: BrowserContext): Promise<SpotifyServer> {
+  const spotifyServer = new SpotifyServer()
+  await spotifyServer.answer(context)
+  return spotifyServer
+}
+
+export async function enterClientId(page: Page, clientId = CLIENT_ID): Promise<void> {
+  await page.getByRole('textbox').fill(clientId)
+  await button(page, 'Continue').click()
+}
+
+export async function chooseAccount(page: Page, accountName: string): Promise<void> {
+  await page.getByRole('link', { name: accountName }).click()
+}
+
+export async function signInToBothAccounts(page: Page): Promise<void> {
+  await page.goto('./')
+  await enterClientId(page)
+  await button(page, SOURCE_BUTTON).click()
+  await chooseAccount(page, 'Demo Source')
+  await button(page, DESTINATION_BUTTON).click()
+  await chooseAccount(page, 'Demo Destination')
+}
