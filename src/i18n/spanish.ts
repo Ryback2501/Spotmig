@@ -200,6 +200,17 @@ export const SPANISH: Dictionary = {
   'retryWarning.explanation':
     'Solo puedes reintentar los elementos fallidos antes de que empiece la siguiente migración, y desde la revisión no se puede volver a esta página. Si quieres reintentarlos, cancela y hazlo primero. El informe guarda la lista.',
   'retryWarning.confirm': 'Ir a la revisión',
+  'discard.button': 'Descartar',
+  'discardWarning.heading': '¿Descartar este trabajo?',
+  'discardWarning.explanation':
+    'Esta app olvidará el trabajo, con su lectura y su progreso. Lo que ya se ha copiado se queda en la cuenta de destino, así que copiarlo otra vez crearía duplicados.',
+  'discardWarning.confirm': 'Descartar el trabajo',
+  'newerJob.heading': 'Hay que actualizar la app',
+  'newerJob.explanation':
+    'Una versión más nueva de Spotmig guardó el trabajo en este navegador. Esta versión no puede continuarlo y lo deja como está. Cierra todas las pestañas de Spotmig y vuelve a abrirla para actualizarla.',
+  'storageFailure.heading': 'Este navegador no puede guardar datos',
+  'storageFailure.explanation':
+    'Spotmig guarda el trabajo en el navegador, así que no puede funcionar sin eso. Comprueba que no es una ventana privada, que el navegador deja que esta página guarde datos y que el disco no está lleno. Después, recarga la página.',
   'newJobWarning.heading': '¿Olvidar esta migración?',
   'newJobWarning.explanation':
     'Esta app olvidará esta migración y su lectura. Lo que se ha copiado se queda en la cuenta de destino, así que copiarlo otra vez crearía duplicados.',
