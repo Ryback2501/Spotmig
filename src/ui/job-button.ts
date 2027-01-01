@@ -1,10 +1,32 @@
 import { isPause, type JobState, resumeTime } from '../engine/job-state.ts'
 import type { TextKey } from '../i18n/dictionary.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
+import type { Role } from '../spotify/spotify-request.ts'
 
 export interface JobActions {
   pause(): void
   resume(): void
+  signIn(role: Role): void
+}
+
+type JobAction = keyof JobActions
+
+const TEXT_KEY_BY_ACTION: Readonly<Record<JobAction, TextKey>> = {
+  pause: 'pause.button',
+  resume: 'resume.button',
+  signIn: 'signIn.button',
+}
+const CHANGING_TEXT_KEY_BY_ACTION: Readonly<Record<JobAction, TextKey>> = {
+  pause: 'pause.pausing',
+  resume: 'resume.resuming',
+  signIn: 'signIn.signingIn',
+}
+
+function jobAction(jobState: JobState): JobAction {
+  if (jobState.state === 'sign-in-needed') {
+    return 'signIn'
+  }
+  return isPause(jobState) ? 'resume' : 'pause'
 }
 
 export class JobButton {
@@ -50,7 +72,9 @@ export class JobButton {
     }
     this.isChanging = true
     this.refresh()
-    if (isPause(this.jobState)) {
+    if (this.jobState.state === 'sign-in-needed') {
+      this.jobActions.signIn(this.jobState.role)
+    } else if (isPause(this.jobState)) {
       this.jobActions.resume()
     } else {
       this.jobActions.pause()
@@ -62,9 +86,7 @@ export class JobButton {
   }
 
   private textKey(): TextKey {
-    if (isPause(this.jobState)) {
-      return this.isChanging ? 'resume.resuming' : 'resume.button'
-    }
-    return this.isChanging ? 'pause.pausing' : 'pause.button'
+    const textKeyByAction = this.isChanging ? CHANGING_TEXT_KEY_BY_ACTION : TEXT_KEY_BY_ACTION
+    return textKeyByAction[jobAction(this.jobState)]
   }
 }
