@@ -16,12 +16,14 @@ import {
   loweredBars,
   migrationState,
   PAUSE_BUTTON,
+  processedRowCounts,
   RESUME_BUTTON,
   runningRow,
   shownBars,
   shownSeconds,
   startMigration,
   stepRows,
+  waitForEnd,
 } from './migration-parts.ts'
 import { isGreen, languageButton, overflowingElements, shownColours } from './page-parts.ts'
 import { changeTimeSpeed, speedUpTime } from './time-parts.ts'
@@ -66,7 +68,7 @@ test('a paused migration stands still, and goes on to the end when it is resumed
 
   await expectCompleteMigration(page)
   expect(loweredBars(await shownBars(page, JOB_BAR))).toEqual([])
-  await expect(stepRows(page).filter({ hasText: 'Done' })).toHaveCount(10)
+  expect((await processedRowCounts(page)).at(-1)).toBe(10)
 })
 
 test('a paused snapshot goes on to the end when it is resumed', async ({ page }) => {
@@ -258,7 +260,7 @@ test('another language during the countdown translates it, and it goes on', asyn
   await expect(countdown(page)).not.toHaveText(firstText ?? '')
   await expect(button(page, 'Pausar')).toBeVisible()
   await changeTimeSpeed(page, 20)
-  await expect(migrationState(page)).toHaveText('Terminada', FINISH_TIMEOUT)
+  await waitForEnd(page, 'Resultado')
   await expect(page.getByText('495 migrados, 3 omitidos, 0 fallidos de 498')).toBeVisible()
 })
 

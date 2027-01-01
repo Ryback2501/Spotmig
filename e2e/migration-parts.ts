@@ -37,8 +37,9 @@ export function runningRow(page: Page): Locator {
   return page.locator('[aria-current="true"]')
 }
 
-export async function waitForEnd(page: Page): Promise<void> {
-  await expect(migrationState(page)).toHaveText('Finished', FINISH_TIMEOUT)
+export async function waitForEnd(page: Page, resultHeading = 'Result'): Promise<void> {
+  const heading = page.getByRole('heading', { name: resultHeading, exact: true })
+  await expect(heading).toBeVisible(FINISH_TIMEOUT)
 }
 
 export function countdown(page: Page): Locator {
@@ -59,7 +60,12 @@ async function recordMigration(page: Page): Promise<void> {
     const announcements: string[] = []
     const rows: string[] = []
     const countdowns: string[] = []
-    Object.assign(window, { shownBars: bars, announcements, shownRows: rows, countdowns })
+    const processedRowCounts: number[] = []
+    const jobStates: string[] = []
+    Object.assign(window, {
+      ...{ shownBars: bars, announcements, shownRows: rows, countdowns },
+      ...{ processedRowCounts, jobStates },
+    })
     new MutationObserver(() => {
       for (const bar of document.querySelectorAll('[role="progressbar"]')) {
         bars.push({
@@ -79,6 +85,11 @@ async function recordMigration(page: Page): Promise<void> {
       const countdown = document.querySelector('[role="timer"]:not([hidden])')?.textContent ?? ''
       if (countdown !== '' && countdown !== countdowns.at(-1)) {
         countdowns.push(countdown)
+      }
+      const jobState = document.querySelector('.job-state')?.textContent ?? ''
+      if (jobState !== '') {
+        jobStates.push(jobState)
+        processedRowCounts.push(document.querySelectorAll('.job-step-row.is-processed').length)
       }
     }).observe(document.body, {
       subtree: true,
@@ -100,6 +111,14 @@ export function announcements(page: Page): Promise<readonly string[]> {
 
 export function runningRowTexts(page: Page): Promise<readonly string[]> {
   return page.evaluate((): readonly string[] => Reflect.get(window, 'shownRows'))
+}
+
+export function processedRowCounts(page: Page): Promise<readonly number[]> {
+  return page.evaluate((): readonly number[] => Reflect.get(window, 'processedRowCounts'))
+}
+
+export function shownJobStates(page: Page): Promise<readonly string[]> {
+  return page.evaluate((): readonly string[] => Reflect.get(window, 'jobStates'))
 }
 
 export async function shownSeconds(page: Page): Promise<readonly number[]> {
