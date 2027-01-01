@@ -8,14 +8,14 @@ import { SimulatedDatabase } from '../scripts/sim/simulated-database.ts'
 import { JobDatabase } from '../src/storage/job-database.ts'
 import { linesOf } from './printed-lines.ts'
 
-const ROAD_TRIP_POSITION = 'spotmig:addition-progress:road-trip'
+const ROAD_TRIP_PROGRESS_KEY = 'spotmig:addition-progress:road-trip'
 
 function withConfirmedCount(
   { typeByRecordName, records }: SavedJob,
   confirmedCount: number,
 ): SavedJob {
   const changedRecords = records.map(({ key, record }) =>
-    key === ROAD_TRIP_POSITION
+    key === ROAD_TRIP_PROGRESS_KEY
       ? { key, record: { ...record, value: { ...Object(record.value), confirmedCount } } }
       : { key, record },
   )
@@ -76,7 +76,7 @@ describe('sim save-interrupted-job', () => {
   it('stops in the middle of a playlist, after a batch that Spotify had applied', async () => {
     const { records } = await interruptedJob()
 
-    expect(records.find(({ key }) => key === ROAD_TRIP_POSITION)).toMatchObject({
+    expect(records.find(({ key }) => key === ROAD_TRIP_PROGRESS_KEY)).toMatchObject({
       record: { schemaVersion: 1, value: { confirmedCount: 100, pendingUris: { length: 100 } } },
     })
     expect(records.filter(({ key }) => String(key).includes('demo-write'))).not.toEqual([])

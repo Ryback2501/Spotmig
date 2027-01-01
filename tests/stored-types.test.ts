@@ -11,18 +11,18 @@ const currentTypes = storedTypeByRecordName()
 const { typeByRecordName: savedTypes } = await savedJob(SCHEMA_VERSION)
 const recordNames = [...new Set([...Object.keys(savedTypes), ...Object.keys(currentTypes)])]
 
-interface SourceChange {
+interface CodeChange {
   readonly path: string
   readonly text: string
   readonly newText: string
 }
 
-function typesAfter({ path, text, newText }: SourceChange): typeof currentTypes {
+function typesAfter({ path, text, newText }: CodeChange): typeof currentTypes {
   const compilerHost = ts.createCompilerHost({})
   const readFile = compilerHost.readFile.bind(compilerHost)
   compilerHost.readFile = (readPath) => {
-    const source = readFile(readPath)
-    return resolve(readPath) === resolve(path) ? source?.replace(text, newText) : source
+    const fileText = readFile(readPath)
+    return resolve(readPath) === resolve(path) ? fileText?.replace(text, newText) : fileText
   }
   return storedTypeByRecordName(compilerHost)
 }
@@ -86,7 +86,7 @@ describe('the types of the stored records', () => {
       },
       ['account-profile-by-role', 'snapshot-account-ids'],
     ],
-  ])('differ for the right records when %s', (_change, sourceChange, names) => {
-    expect(changedNames(typesAfter(sourceChange))).toEqual(names)
+  ])('differ for the right records when %s', (_change, codeChange, names) => {
+    expect(changedNames(typesAfter(codeChange))).toEqual(names)
   })
 })

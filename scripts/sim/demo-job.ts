@@ -16,7 +16,7 @@ import { outcomeLines } from './outcome-lines.ts'
 import { RunPhase } from './run-phase.ts'
 import { selectionFrom } from './selection-option.ts'
 
-const USUAL_DEMO = { problem: null, libraryName: null }
+const USUAL_DEMO_OPTIONS = { problem: null, libraryName: null }
 
 function checkFinished(outcome: JobOutcome): void {
   if (outcome.status !== 'finished') {
@@ -36,7 +36,10 @@ export class DemoJob {
   static async open(jobDatabase: JobDatabase, interruption?: Interruption): Promise<DemoJob> {
     const demoStorage = new IndexedDbDemoStorage(jobDatabase)
     const history = await demoStorage.history()
-    const demoSpotify = new DemoSpotify(new InstantClock(), USUAL_DEMO, { demoStorage, history })
+    const demoSpotify = new DemoSpotify(new InstantClock(), USUAL_DEMO_OPTIONS, {
+      demoStorage,
+      history,
+    })
     const spotifyAccess = {
       httpClient: new InterruptingHttpClient(
         demoSpotify.httpClient,
