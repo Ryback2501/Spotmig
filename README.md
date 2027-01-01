@@ -186,7 +186,8 @@ demo job that stopped halfway through "Road trip", with the writes its DESTINATI
 stored record changes, `npm run test:unit` fails and names the record. Before the first release,
 `save-interrupted-job` may then replace the file of version 1. After it, the files of earlier versions never change:
 the change needs a new `SCHEMA_VERSION`, code that upgrades the older records, and a new file from
-`save-interrupted-job`.
+`save-interrupted-job`. The saved jobs copy the usual demo library, so from then on its content stays the same too:
+new demo content goes in another library, as the large one does.
 
 `snapshot`, `plan` and `migrate` can also be told that a request fails. `<selector>` is the number of the
 request in the log, or `create:<n>`, `add:<n>` or `save:<n>` for the n-th playlist creation, add or library
