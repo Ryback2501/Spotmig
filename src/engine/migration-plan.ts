@@ -102,3 +102,7 @@ export function migrationPlan(snapshot: SourceSnapshot, selection: Selection): M
     suggestedPlaylist: suggestedPlaylist(playlistsToCopy),
   }
 }
+
+export function isEmptyPlan({ requestEstimate }: MigrationPlan): boolean {
+  return requestEstimate.fast === 0
+}

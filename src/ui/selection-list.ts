@@ -1,10 +1,8 @@
+import type { JobLibrary } from '../engine/job-library.ts'
 import type { Selection } from '../engine/selection.ts'
+import type { SnapshotEntry } from '../engine/snapshot-entries.ts'
 import type { SnapshotPlaylist } from '../engine/snapshot-playlists.ts'
-import {
-  CATEGORY_NAMES,
-  type CategoryName,
-  type SourceSnapshot,
-} from '../engine/source-snapshot.ts'
+import { CATEGORY_NAMES, type CategoryName } from '../engine/source-snapshot.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { SelectionRow } from './selection-row.ts'
 import { entryCounts } from './entry-counts.ts'
@@ -24,15 +22,24 @@ export class SelectionList {
   private readonly playlistRowById: ReadonlyMap<string, SelectionRow>
   private readonly categoryRowByName: ReadonlyMap<CategoryName, SelectionRow>
 
-  constructor(snapshot: SourceSnapshot, pageLanguage: PageLanguage, changed: () => void) {
+  constructor(jobLibrary: JobLibrary, pageLanguage: PageLanguage, changed: () => void) {
     this.pageLanguage = pageLanguage
-    const ownedPlaylists = snapshot.playlists.filter((playlist) => playlist.kind !== 'to-follow')
-    this.allPlaylistsRow = this.newAllPlaylistsRow(ownedPlaylists)
+    const ownedPlaylists = jobLibrary.snapshot.playlists.filter(
+      (playlist) => playlist.kind !== 'to-follow',
+    )
+    const { playlistIds } = jobLibrary.unprocessed
+    this.allPlaylistsRow = this.newAllPlaylistsRow(
+      ownedPlaylists,
+      ownedPlaylists.filter(({ playlist }) => playlistIds.has(playlist.id)),
+    )
     this.playlistRowById = new Map(
-      ownedPlaylists.map((owned) => [owned.playlist.id, this.newPlaylistRow(owned)]),
+      ownedPlaylists.map((owned) => [
+        owned.playlist.id,
+        this.newPlaylistRow(owned, playlistIds.has(owned.playlist.id)),
+      ]),
     )
     this.categoryRowByName = new Map(
-      CATEGORY_NAMES.map((name) => [name, this.newCategoryRow(name, snapshot)]),
+      CATEGORY_NAMES.map((name) => [name, this.newCategoryRow(name, jobLibrary)]),
     )
     this.element.className = 'option-group'
     this.element.append(
@@ -73,17 +80,18 @@ export class SelectionList {
 
   private selectPlaylists(isSelected: (playlistId: string) => boolean): void {
     for (const [playlistId, { checkbox }] of this.playlistRowById) {
-      checkbox.checked = isSelected(playlistId)
+      checkbox.checked = !checkbox.disabled && isSelected(playlistId)
     }
   }
 
   private refreshAllPlaylistsRow(): void {
     const { checkbox } = this.allPlaylistsRow
     const selectedCount = selectedKeys(this.playlistRowById).size
-    const playlistCount = this.playlistRowById.size
-    checkbox.disabled = playlistCount === 0
-    checkbox.checked = playlistCount > 0 && selectedCount === playlistCount
-    checkbox.indeterminate = selectedCount > 0 && selectedCount < playlistCount
+    const selectableCount = [...this.playlistRowById.values()].filter(
+      (row) => !row.checkbox.disabled,
+    ).length
+    checkbox.checked = selectableCount > 0 && selectedCount === selectableCount
+    checkbox.indeterminate = selectedCount > 0 && selectedCount < selectableCount
   }
 
   private rows(): readonly SelectionRow[] {
@@ -102,41 +110,64 @@ export class SelectionList {
     return rowList([this.allPlaylistsRow.element, ...categoryRows])
   }
 
-  private newAllPlaylistsRow(ownedPlaylists: readonly OwnedPlaylist[]): SelectionRow {
-    const entries = ownedPlaylists.flatMap((owned) =>
+  private newAllPlaylistsRow(
+    ownedPlaylists: readonly OwnedPlaylist[],
+    unprocessedPlaylists: readonly OwnedPlaylist[],
+  ): SelectionRow {
+    const areAllProcessed = ownedPlaylists.length > 0 && unprocessedPlaylists.length === 0
+    const countedPlaylists = areAllProcessed ? ownedPlaylists : unprocessedPlaylists
+    const entries = countedPlaylists.flatMap((owned) =>
       owned.kind === 'to-copy' ? owned.entries : [],
     )
     return new SelectionRow({
       title: localizedElement('div', 'review.allPlaylists', this.pageLanguage),
       coverUrl: null,
-      details: () => entryCounts(entries, this.pageLanguage),
+      isSelectable: unprocessedPlaylists.length > 0,
+      details: () =>
+        areAllProcessed ? this.processedDetails(entries) : this.unprocessedDetails(entries),
     })
   }
 
-  private newPlaylistRow(owned: OwnedPlaylist): SelectionRow {
+  private newPlaylistRow(owned: OwnedPlaylist, isUnprocessed: boolean): SelectionRow {
     return new SelectionRow({
       title: spotifyName(owned.playlist.name),
       coverUrl: owned.playlist.coverUrl,
-      details: () =>
-        owned.kind === 'to-copy'
-          ? entryCounts(owned.entries, this.pageLanguage)
-          : [this.pageLanguage.text(`reason.${owned.reason}`)],
+      isSelectable: isUnprocessed,
+      details: () => {
+        if (owned.kind === 'skipped') {
+          return [this.pageLanguage.text(`reason.${owned.reason}`)]
+        }
+        return isUnprocessed
+          ? this.unprocessedDetails(owned.entries)
+          : this.processedDetails(owned.entries)
+      },
     })
   }
 
-  private newCategoryRow(name: CategoryName, { categories }: SourceSnapshot): SelectionRow {
-    const { status, entries } = categories[name]
-    const row = new SelectionRow({
+  private newCategoryRow(name: CategoryName, { snapshot, unprocessed }: JobLibrary): SelectionRow {
+    const { status, entries } = snapshot.categories[name]
+    const isUnprocessed = unprocessed.categoryNames.has(name)
+    return new SelectionRow({
       title: localizedElement('div', `category.${name}`, this.pageLanguage),
       coverUrl: null,
-      details: () =>
-        status === 'complete'
-          ? entryCounts(entries, this.pageLanguage)
-          : [this.pageLanguage.text('review.unavailable')],
+      isSelectable: isUnprocessed && status === 'complete',
+      details: () => {
+        if (status === 'unavailable') {
+          return [this.pageLanguage.text('review.unavailable')]
+        }
+        return isUnprocessed ? this.unprocessedDetails(entries) : this.processedDetails(entries)
+      },
     })
-    if (status === 'unavailable') {
-      row.makeUnavailable()
-    }
-    return row
+  }
+
+  private unprocessedDetails(entries: readonly SnapshotEntry[]): readonly string[] {
+    return entryCounts(entries, this.pageLanguage)
+  }
+
+  private processedDetails(entries: readonly SnapshotEntry[]): readonly string[] {
+    return [
+      this.pageLanguage.text('jobStep.processed'),
+      this.pageLanguage.countText('count.items', entries.length),
+    ]
   }
 }

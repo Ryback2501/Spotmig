@@ -1,5 +1,6 @@
 import { DemoEngine } from './demo-engine.ts'
 import type { FinalReport } from './engine/final-report.ts'
+import { hasUnprocessedItems } from './engine/job-library.ts'
 import type { LikedOrder } from './engine/library-migration.ts'
 import type { MigrationRun } from './engine/migration-run.ts'
 import type { MigrationJob } from './engine/migration.ts'
@@ -37,12 +38,33 @@ class Demo {
   private readonly page: Page
   private readonly pageLanguage: PageLanguage
   private readonly demoEngine: DemoEngine
-  private readonly snapshotScreen: SnapshotScreen
+  private readonly connectScreen: ConnectScreen
+  private snapshotScreen: SnapshotScreen
 
   constructor(page: Page, pageLanguage: PageLanguage, { jobDatabase, options }: DemoSettings) {
     this.page = page
     this.pageLanguage = pageLanguage
-    this.snapshotScreen = new SnapshotScreen(pageLanguage, {
+    this.snapshotScreen = this.newSnapshotScreen()
+    this.demoEngine = new DemoEngine(jobDatabase, options, (update) => {
+      this.snapshotScreen.showUpdate(update)
+    })
+    this.connectScreen = new ConnectScreen(pageLanguage, this.demoEngine.accountConnections, {
+      startSnapshot: () => {
+        this.page.show('snapshot', this.snapshotScreen.element)
+        this.reportFailure(this.runSnapshot())
+      },
+      showFailure: (error) => {
+        this.page.showFailure(error)
+      },
+    })
+  }
+
+  start(): void {
+    this.page.show('connect', this.connectScreen.element)
+  }
+
+  private newSnapshotScreen(): SnapshotScreen {
+    return new SnapshotScreen(this.pageLanguage, {
       ...this.jobActions(
         () => {
           this.demoEngine.snapshotJob.pause()
@@ -54,22 +76,12 @@ class Demo {
       },
       snapshot: () => this.demoEngine.snapshotJob.snapshot(),
     })
-    this.demoEngine = new DemoEngine(jobDatabase, options, (update) => {
-      this.snapshotScreen.showUpdate(update)
-    })
   }
 
-  start(): void {
-    const connectScreen = new ConnectScreen(this.pageLanguage, this.demoEngine.accountConnections, {
-      startSnapshot: () => {
-        this.page.show('snapshot', this.snapshotScreen.element)
-        this.reportFailure(this.runSnapshot())
-      },
-      showFailure: (error) => {
-        this.page.showFailure(error)
-      },
-    })
-    this.page.show('connect', connectScreen.element)
+  private async startNewJob(): Promise<void> {
+    await this.demoEngine.discardJob()
+    this.snapshotScreen = this.newSnapshotScreen()
+    this.start()
   }
 
   private async runSnapshot(): Promise<void> {
@@ -77,8 +89,8 @@ class Demo {
   }
 
   private async openReview(): Promise<void> {
-    const snapshot = await this.demoEngine.snapshotJob.snapshot()
-    const reviewScreen = new ReviewScreen(snapshot, this.pageLanguage, (plan, likedOrder) => {
+    const jobLibrary = await this.demoEngine.jobLibrary()
+    const reviewScreen = new ReviewScreen(jobLibrary, this.pageLanguage, (plan, likedOrder) => {
       this.reportFailure(this.migrate({ job: plan, likedOrder }))
     })
     this.page.show('review', reviewScreen.element)
@@ -110,7 +122,7 @@ class Demo {
     const showEnd = async (outcome: JobOutcome): Promise<void> => {
       checkOutcome('migration', outcome)
       if (outcome.status === 'finished') {
-        this.showResult(await migrationRun.report(job), chosenMigration)
+        await this.showResult(await migrationRun.report(job), chosenMigration)
       }
     }
     const resume = async (): Promise<void> => {
@@ -125,9 +137,20 @@ class Demo {
     await showEnd(await start(migrationRun))
   }
 
-  private showResult(report: FinalReport, chosenMigration: ChosenMigration): void {
-    const resultScreen = new ResultScreen(report, this.pageLanguage, () => {
-      this.reportFailure(this.retry(chosenMigration))
+  private async showResult(report: FinalReport, chosenMigration: ChosenMigration): Promise<void> {
+    const reviewUnprocessed = (): void => {
+      this.reportFailure(this.openReview())
+    }
+    const resultScreen = new ResultScreen(report, this.pageLanguage, {
+      reviewUnprocessed: hasUnprocessedItems(await this.demoEngine.jobLibrary())
+        ? reviewUnprocessed
+        : null,
+      retry: () => {
+        this.reportFailure(this.retry(chosenMigration))
+      },
+      startNewJob: () => {
+        this.reportFailure(this.startNewJob())
+      },
     })
     this.page.show('result', resultScreen.element)
   }

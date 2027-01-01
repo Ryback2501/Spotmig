@@ -129,10 +129,21 @@ export const SPANISH: Dictionary = {
   'jobStep.skipped': 'Omitida',
   'result.heading': 'Resultado',
   'result.retry': 'Reintentar los elementos fallidos',
+  'result.rest': 'Migrar el resto',
+  'result.newJob': 'Empezar de nuevo con otra lectura',
   'result.migrated': 'Lo que se ha migrado',
   'result.unmigrated': 'Lo que no se ha migrado',
   'result.reminders': 'Antes de irte',
   'result.appAccess': 'Abrir la página de apps de Spotify',
+  'retryWarning.heading': 'Algunos elementos han fallado',
+  'retryWarning.explanation':
+    'Solo puedes reintentar los elementos fallidos antes de que empiece la siguiente migración, y desde la revisión no se puede volver a esta página. Si quieres reintentarlos, cancela y hazlo primero. El informe guarda la lista.',
+  'retryWarning.confirm': 'Ir a la revisión',
+  'newJobWarning.heading': '¿Olvidar esta migración?',
+  'newJobWarning.explanation':
+    'Esta app olvidará esta migración y su lectura. Lo que se ha copiado se queda en la cuenta de destino, así que copiarlo otra vez crearía duplicados.',
+  'newJobWarning.confirm': 'Olvidarla y empezar de nuevo',
+  'warning.cancel': 'Cancelar',
   'verification.complete': 'Comprobada: todas las entradas copiadas coinciden',
   'verification.counts': 'Comprobada: {counts}',
   'note.listening-progress-not-transferred':

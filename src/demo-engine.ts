@@ -1,4 +1,5 @@
 import { AccountConnections } from './engine/account-connections.ts'
+import { type JobLibrary, jobLibrary } from './engine/job-library.ts'
 import { JobEngine, type JobEngineDependencies } from './engine/job-engine.ts'
 import { MigrationProgress } from './engine/migration-progress.ts'
 import { MigrationRun } from './engine/migration-run.ts'
@@ -17,6 +18,7 @@ import { MemoryTokenStorage } from './storage/memory-token-storage.ts'
 export class DemoEngine {
   readonly accountConnections: AccountConnections
   readonly snapshotJob: SnapshotJob
+  private readonly jobDatabase: JobDatabase
   private readonly demoSpotify: DemoSpotify
   private readonly jobEngineDependencies: JobEngineDependencies
   private readonly migrationStorage: MigrationStorage
@@ -26,6 +28,7 @@ export class DemoEngine {
     options: DemoOptions,
     snapshotListener: ProgressListener<SnapshotUpdate>,
   ) {
+    this.jobDatabase = jobDatabase
     const clock = new SystemClock()
     this.demoSpotify = new DemoSpotify(clock, options)
     const tokenStorageByRole = {
@@ -54,10 +57,18 @@ export class DemoEngine {
     )
   }
 
+  async jobLibrary(): Promise<JobLibrary> {
+    return jobLibrary(await this.snapshotJob.snapshot(), this.migrationStorage)
+  }
+
   migrationRun(migrationListener: ProgressListener<MigrationUpdate>): MigrationRun {
     const migrationProgress = new MigrationProgress(this.migrationStorage, migrationListener)
     const jobEngine = new JobEngine(this.jobEngineDependencies, migrationProgress)
     return new MigrationRun(jobEngine, this.migrationStorage, migrationProgress)
+  }
+
+  discardJob(): Promise<void> {
+    return this.jobDatabase.discardJob()
   }
 
   acceptRefusedItems(): void {

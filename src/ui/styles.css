@@ -270,6 +270,10 @@ button[aria-disabled='true'] {
   flex-basis: 100%;
 }
 
+.download-failure:empty {
+  position: absolute;
+}
+
 .migration-announcement {
   position: absolute;
   clip-path: inset(50%);
@@ -410,6 +414,28 @@ button[aria-disabled='true'] {
 }
 
 .suggestion button {
+  background: var(--hover-surface);
+}
+
+.warning-dialog {
+  max-width: min(480px, 100vw - 32px);
+  padding: 24px;
+  border: none;
+  border-radius: 12px;
+  background: var(--raised-surface);
+  color: var(--primary-text);
+}
+
+.warning-dialog[open] {
+  display: grid;
+  gap: 16px;
+}
+
+.warning-dialog::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+
+.warning-dialog button:not(.main-button) {
   background: var(--hover-surface);
 }
 
