@@ -4,7 +4,7 @@ import type { DemoHistory, DemoStorage } from './demo-storage.ts'
 import type { FakeAccount } from './fake-account.ts'
 import { FakeSpotify } from './fake-spotify.ts'
 import type { FakeTokens } from './fake-tokens.ts'
-import { causeLibraryProblem } from './library-problems.ts'
+import { causeLibraryProblem, refuseOneEntry } from './library-problems.ts'
 import { ProblemCausingHttpClient } from './problem-causing-http-client.ts'
 import { WriteKeepingHttpClient } from './write-keeping-http-client.ts'
 
@@ -27,6 +27,9 @@ export class DemoServer implements HttpClient {
     this.fakeSpotify = new FakeSpotify(source)
     causeLibraryProblem(this.fakeSpotify, problem, { source, changingPlaylistName })
     this.fakeSpotify.repeatWrites(writes)
+    if (problem === 'refused-item') {
+      refuseOneEntry(this.fakeSpotify, source)
+    }
     this.problemCausingHttpClient = new ProblemCausingHttpClient(
       new WriteKeepingHttpClient(this.fakeSpotify, demoStorage),
       requestProblem(problem, fakeTokens),
