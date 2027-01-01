@@ -61,25 +61,32 @@ describe('PlaylistSnapshot', () => {
     ])
   })
 
-  it('reads a local file whose title and artist are unknown', async () => {
-    const namelessFile = {
-      type: 'track',
-      uri: 'spotify:local:::recording:201',
-      name: null,
-      artists: [{ name: null }],
-      album: { images: [] },
-    } as const
-    const entries = [{ is_local: true, item: namelessFile }, trackEntry('after it')]
+  it.each([
+    ['missing', null],
+    ['empty', ''],
+    ['only a space', ' '],
+  ])(
+    'reads a local file whose title and artist are %s as one with no name',
+    async (_form, name) => {
+      const namelessFile = {
+        type: 'track',
+        uri: 'spotify:local:::recording:201',
+        name,
+        artists: [{ name }],
+        album: { images: [] },
+      } as const
+      const entries = [{ is_local: true, item: namelessFile }, trackEntry('after it')]
 
-    expect(await playlistsOf(sourceWith(playlistOf({ entries })))).toMatchObject([
-      {
-        entries: [
-          { position: 0, skipReason: 'local-file', item: { name: null, artists: [] } },
-          { position: 1, skipReason: null, item: { name: 'after it' } },
-        ],
-      },
-    ])
-  })
+      expect(await playlistsOf(sourceWith(playlistOf({ entries })))).toMatchObject([
+        {
+          entries: [
+            { position: 0, skipReason: 'local-file', item: { name: null, artists: [] } },
+            { position: 1, skipReason: null, item: { name: 'after it' } },
+          ],
+        },
+      ])
+    },
+  )
 
   it('does not leave out an artist with no name when the track is not a local file', async () => {
     const track = {
