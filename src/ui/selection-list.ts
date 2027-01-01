@@ -123,7 +123,8 @@ export class SelectionList {
       title: localizedElement('div', 'review.allPlaylists', this.pageLanguage),
       coverUrl: null,
       isSelectable: unprocessedPlaylists.length > 0,
-      details: () => this.entryDetails(entries, !areAllProcessed),
+      details: () =>
+        areAllProcessed ? this.processedDetails(entries) : this.unprocessedDetails(entries),
     })
   }
 
@@ -132,10 +133,14 @@ export class SelectionList {
       title: spotifyName(owned.playlist.name),
       coverUrl: owned.playlist.coverUrl,
       isSelectable: isUnprocessed,
-      details: () =>
-        owned.kind === 'to-copy'
-          ? this.entryDetails(owned.entries, isUnprocessed)
-          : [this.pageLanguage.text(`reason.${owned.reason}`)],
+      details: () => {
+        if (owned.kind === 'skipped') {
+          return [this.pageLanguage.text(`reason.${owned.reason}`)]
+        }
+        return isUnprocessed
+          ? this.unprocessedDetails(owned.entries)
+          : this.processedDetails(owned.entries)
+      },
     })
   }
 
@@ -146,22 +151,23 @@ export class SelectionList {
       title: localizedElement('div', `category.${name}`, this.pageLanguage),
       coverUrl: null,
       isSelectable: isUnprocessed && status === 'complete',
-      details: () =>
-        status === 'complete'
-          ? this.entryDetails(entries, isUnprocessed)
-          : [this.pageLanguage.text('review.unavailable')],
+      details: () => {
+        if (status === 'unavailable') {
+          return [this.pageLanguage.text('review.unavailable')]
+        }
+        return isUnprocessed ? this.unprocessedDetails(entries) : this.processedDetails(entries)
+      },
     })
   }
 
-  private entryDetails(
-    entries: readonly SnapshotEntry[],
-    isUnprocessed: boolean,
-  ): readonly string[] {
-    return isUnprocessed
-      ? entryCounts(entries, this.pageLanguage)
-      : [
-          this.pageLanguage.text('jobStep.processed'),
-          this.pageLanguage.countText('count.items', entries.length),
-        ]
+  private unprocessedDetails(entries: readonly SnapshotEntry[]): readonly string[] {
+    return entryCounts(entries, this.pageLanguage)
+  }
+
+  private processedDetails(entries: readonly SnapshotEntry[]): readonly string[] {
+    return [
+      this.pageLanguage.text('jobStep.processed'),
+      this.pageLanguage.countText('count.items', entries.length),
+    ]
   }
 }
