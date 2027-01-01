@@ -1,11 +1,22 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
-import { button, connectBothAccounts, currentStep, SNAPSHOT_BUTTON } from './demo-parts.ts'
+import {
+  button,
+  connectBothAccounts,
+  currentStep,
+  DESTINATION_BUTTON,
+  SNAPSHOT_BUTTON,
+} from './demo-parts.ts'
 import { expectCompleteMigration } from './migration-parts.ts'
 import { isGreen, languageButton, overflowingElements, shownColours } from './page-parts.ts'
 import { CONFIRM_BUTTON, discardButton } from './reload-parts.ts'
 import { openReview, START_BUTTON } from './review-parts.ts'
-import { openRealReview, openSpotifyServer } from './spotify-parts.ts'
+import {
+  DESTINATION_SIGN_IN_BUTTON,
+  openRealReview,
+  openSpotifyServer,
+  signInToBothAccounts,
+} from './spotify-parts.ts'
 
 const REFUSING_DEMO = './?demo&problem=no-persistence'
 const WARNING =
@@ -167,6 +178,27 @@ test('the snapshot does not wait for my answer to the browser', async ({ page, c
   await expect(warning(page)).toHaveCount(0)
   await page.reload()
   await expect(warning(page)).toBeVisible()
+})
+
+test('with no job, because a sign-in was lost, the connect step has no warning', async ({
+  page,
+  context,
+}) => {
+  await openSpotifyServer(context)
+  await answerRequests(page, { isKept: false, answer: 'refused' })
+  await signInToBothAccounts(page)
+  await expect(button(page, SNAPSHOT_BUTTON)).toBeEnabled()
+  await page.evaluate(() => {
+    sessionStorage.removeItem('spotmig:tokens:DESTINATION')
+  })
+  await button(page, SNAPSHOT_BUTTON).click()
+  await expect(warning(page)).toBeVisible()
+  await expect(button(page, DESTINATION_SIGN_IN_BUTTON)).toBeVisible()
+
+  await page.reload()
+
+  await expect(button(page, DESTINATION_BUTTON)).toBeEnabled()
+  await expect(warning(page)).toHaveCount(0)
 })
 
 test('a refusal that comes after I discard the job does not warn me', async ({ page, context }) => {

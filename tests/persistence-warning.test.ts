@@ -180,3 +180,14 @@ it('ignores a refusal that comes after the job is discarded', async () => {
 
   expect(asked.page.closeWarning).toBeNull()
 })
+
+it('ignores a refusal when the job is discarded before the browser is asked', async () => {
+  const jobDatabase = await JobDatabase.open(newIndexedDb())
+  const { page, persistenceWarning } = warningOnPage(jobDatabase, REFUSING)
+
+  const pendingWarning = persistenceWarning.askBrowserOrWarn()
+  persistenceWarning.forget()
+  await pendingWarning
+
+  expect(page.closeWarning).toBeNull()
+})
