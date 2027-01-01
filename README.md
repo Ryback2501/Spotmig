@@ -32,9 +32,13 @@ The production build opens without a connection once it has been opened. Its ser
 app's own files, in a cache named `spotmig:app:` and the id of the build, and deletes only its other caches that start
 with `spotmig:`. It does not touch any other request, so nothing from Spotify and no address of a sign-in is saved.
 `npm run build` gives it the list of files with the hash of each one, and it refuses a file with other contents. Files
-that are missing, because another project under the same address deleted them, are saved again when the page opens. A
-new build is used once every tab of the app is closed. The dev server has no service worker. While the browser is
-offline, the page says so, and a saved job can be seen but not continued.
+that are missing, because another project under the same address deleted them, are saved again when the page opens.
+The dev server has no service worker. While the browser is offline, the page says so, and a saved job can be seen but
+not continued.
+
+The app looks for a new build when it opens, and when it is shown again after more than an hour. A message then offers
+to update, and the update reloads every open tab once. While a job runs in any tab, the update waits. A new build is
+also used once every tab of the app is closed.
 
 The build can be installed as an app: `public/` holds its manifest and icons. Where the browser offers installing, an
 Install button appears in the header. On iPhone and iPad, instructions take its place. The `id` in the manifest is the
