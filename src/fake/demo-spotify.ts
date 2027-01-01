@@ -26,18 +26,37 @@ export interface DemoOptions {
   readonly libraryName: DemoLibraryName | null
 }
 
-const USUAL_PACE = { responseMilliseconds: 600, requestGapMilliseconds: 100 }
-const LARGE_LIBRARY_PACE = { responseMilliseconds: 20, requestGapMilliseconds: 0 }
+interface DemoSource {
+  readonly account: () => FakeAccount
+  readonly changingPlaylistName: string
+  readonly responseMilliseconds: number
+  readonly requestGapMilliseconds: number
+}
 
-function demoFakeSpotify(source: FakeAccount, problem: DemoProblem | null): FakeSpotify {
-  const fakeSpotify = new FakeSpotify(source)
+const USUAL_SOURCE: DemoSource = {
+  account: demoAccount,
+  changingPlaylistName: 'Focus',
+  responseMilliseconds: 600,
+  requestGapMilliseconds: 100,
+}
+const LARGE_SOURCE: DemoSource = {
+  account: largeDemoAccount,
+  changingPlaylistName: 'Everything',
+  responseMilliseconds: 20,
+  requestGapMilliseconds: 0,
+}
+
+function causeProblem(
+  fakeSpotify: FakeSpotify,
+  problem: DemoProblem | null,
+  { changingPlaylistName }: DemoSource,
+): void {
   if (problem === 'changing') {
-    fakeSpotify.changeDuringReads('Focus', Infinity)
+    fakeSpotify.changeDuringReads(changingPlaylistName, Infinity)
   }
   if (problem === 'unavailable') {
     fakeSpotify.refuseReads('/me/shows', 403)
   }
-  return fakeSpotify
 }
 
 export class DemoSpotify {
@@ -48,23 +67,22 @@ export class DemoSpotify {
   private readonly accountTokenByRole: Readonly<Record<Role, string>>
 
   constructor(clock: Clock, { problem, libraryName }: DemoOptions) {
-    const isLarge = libraryName === 'large'
-    const source = isLarge ? largeDemoAccount() : demoAccount()
-    const { responseMilliseconds, requestGapMilliseconds } = isLarge
-      ? LARGE_LIBRARY_PACE
-      : USUAL_PACE
+    const demoSource = libraryName === 'large' ? LARGE_SOURCE : USUAL_SOURCE
+    const source = demoSource.account()
     const destination = problem === 'same-account' ? source : demoDestination()
     this.accountTokenByRole = {
       SOURCE: source.accessToken,
       DESTINATION: destination.accessToken,
     }
-    this.requestGapMilliseconds = requestGapMilliseconds
+    this.requestGapMilliseconds = demoSource.requestGapMilliseconds
     this.fakeTokens = new FakeTokens(clock, 'rotated')
     this.formClient = new FakeTokenEndpoint(this.fakeTokens)
+    const fakeSpotify = new FakeSpotify(source)
+    causeProblem(fakeSpotify, problem, demoSource)
     this.httpClient = new DelayedHttpClient(
-      new TokenCheckingHttpClient(demoFakeSpotify(source, problem), this.fakeTokens),
+      new TokenCheckingHttpClient(fakeSpotify, this.fakeTokens),
       clock,
-      responseMilliseconds,
+      demoSource.responseMilliseconds,
     )
   }
 
