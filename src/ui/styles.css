@@ -54,6 +54,10 @@ main {
   color: var(--warning);
 }
 
+.page-warning:empty {
+  position: absolute;
+}
+
 .persistence-warning {
   display: grid;
   justify-items: start;

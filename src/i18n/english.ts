@@ -56,6 +56,8 @@ export const ENGLISH = {
   'freeTab.use': 'Use this tab',
   'unlockedTabs.warning':
     'Use only one tab: this browser cannot stop two tabs from changing the same migration.',
+  'offline.notice':
+    'There is no connection. You can see what is saved in this browser, but to continue you need a connection.',
   'persistenceWarning.explanation':
     'This browser may delete an unfinished job when space runs low. It is safer to finish it without long breaks.',
   'persistenceWarning.close': 'Close this warning',

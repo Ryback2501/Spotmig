@@ -1,10 +1,12 @@
 import { APP_NAME } from '../app-name.ts'
+import type { NetworkStatus } from '../browser/network-status.ts'
 import { StorageError } from '../engine/storage-error.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { signInFailure } from '../spotify/sign-in-failure.ts'
 import { failureScreen } from './failure-screen.ts'
 import { languageSelector } from './language-selector.ts'
 import { localizedElement } from './localized-element.ts'
+import { offlineNotice } from './offline-notice.ts'
 import { persistenceWarningBox } from './persistence-warning-box.ts'
 import { type SignInFailureActions, signInFailureScreen } from './sign-in-failure-screen.ts'
 import { type PageStep, StepList } from './step-list.ts'
@@ -17,13 +19,14 @@ export class Page {
   private readonly screenArea = document.createElement('div')
   private persistenceWarningBox: HTMLElement | null = null
 
-  constructor(pageLanguage: PageLanguage) {
+  constructor(pageLanguage: PageLanguage, networkStatus: NetworkStatus) {
     this.pageLanguage = pageLanguage
     this.stepList = new StepList(pageLanguage)
     this.main.append(this.stepList.element, this.screenArea)
     const footer = document.createElement('footer')
     footer.append(localizedElement('p', 'affiliation.notice', pageLanguage))
-    document.body.append(this.header(), this.main, footer)
+    const notice = offlineNotice(pageLanguage, networkStatus)
+    document.body.append(this.header(), notice, this.main, footer)
     pageLanguage.follow(() => {
       document.title = pageLanguage.text('page.title')
       document.documentElement.lang = pageLanguage.language()
