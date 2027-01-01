@@ -3,9 +3,12 @@ import { text } from 'node:stream/consumers'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { AnswerDeadline } from '../src/browser/answer-deadline.ts'
 import { FetchFormClient } from '../src/browser/fetch-form-client.ts'
 import { FetchHttpClient } from '../src/browser/fetch-http-client.ts'
+import { PageVisibility } from '../src/browser/page-visibility.ts'
 import { NetworkError } from '../src/spotify/http-client.ts'
+import { HideablePage } from './hideable-page.ts'
 
 interface ReceivedRequest {
   readonly method: string | undefined
@@ -15,6 +18,7 @@ interface ReceivedRequest {
   readonly body: string
 }
 
+const answerDeadline = new AnswerDeadline(new PageVisibility(new HideablePage()))
 const servers: Server[] = []
 
 async function serverAddress(listener: RequestListener): Promise<string> {
@@ -55,7 +59,7 @@ describe('FetchHttpClient', () => {
   it('sends the access token, and gives the status and the body', async () => {
     const { address, requests } = await recordingServer()
 
-    const response = await new FetchHttpClient().send({
+    const response = await new FetchHttpClient(answerDeadline).send({
       method: 'GET',
       url: `${address}/v1/me?limit=50`,
       accessToken: 'access-1',
@@ -76,7 +80,7 @@ describe('FetchHttpClient', () => {
   it('sends a body as JSON', async () => {
     const { address, requests } = await recordingServer()
 
-    await new FetchHttpClient().send({
+    await new FetchHttpClient(answerDeadline).send({
       method: 'POST',
       url: `${address}/v1/me/playlists`,
       accessToken: 'access-1',
@@ -99,7 +103,11 @@ describe('FetchHttpClient', () => {
     const { address } = await recordingServer(responseText)
 
     expect(
-      await new FetchHttpClient().send({ method: 'PUT', url: address, accessToken: 'access-1' }),
+      await new FetchHttpClient(answerDeadline).send({
+        method: 'PUT',
+        url: address,
+        accessToken: 'access-1',
+      }),
     ).toEqual({ status: 200, body: expectedBody })
   })
 
@@ -109,7 +117,11 @@ describe('FetchHttpClient', () => {
     })
 
     expect(
-      await new FetchHttpClient().send({ method: 'GET', url: address, accessToken: 'access-1' }),
+      await new FetchHttpClient(answerDeadline).send({
+        method: 'GET',
+        url: address,
+        accessToken: 'access-1',
+      }),
     ).toEqual({ status: 429, body: { error: { status: 429 } }, retryAfter: '7' })
   })
 
@@ -119,7 +131,11 @@ describe('FetchHttpClient', () => {
     })
 
     await expect(
-      new FetchHttpClient().send({ method: 'GET', url: address, accessToken: 'access-1' }),
+      new FetchHttpClient(answerDeadline).send({
+        method: 'GET',
+        url: address,
+        accessToken: 'access-1',
+      }),
     ).rejects.toBeInstanceOf(NetworkError)
   })
 
@@ -138,10 +154,44 @@ describe('FetchHttpClient', () => {
     })
 
     await expect(
-      new FetchHttpClient().send({ method: 'GET', url: address, accessToken: 'access-1' }),
+      new FetchHttpClient(answerDeadline).send({
+        method: 'GET',
+        url: address,
+        accessToken: 'access-1',
+      }),
     ).rejects.toBeInstanceOf(NetworkError)
 
     expect(timeout).toHaveBeenCalledWith(30_000)
+  })
+})
+
+describe('FetchHttpClient when the page is shown again', () => {
+  it('closes the connection of a request that has no answer, and has a network error', async () => {
+    const page = new HideablePage()
+    const fetchHttpClient = new FetchHttpClient(new AnswerDeadline(new PageVisibility(page)))
+    const connectionClosed = vi.fn()
+    let noteArrival: () => void = () => undefined
+    const arrival = new Promise<void>((resolve) => {
+      noteArrival = resolve
+    })
+    const address = await serverAddress((request) => {
+      request.socket.on('close', connectionClosed)
+      noteArrival()
+    })
+    const answer = fetchHttpClient.send({ method: 'POST', url: address, accessToken: 'access-1' })
+    const failure = expect(answer).rejects.toBeInstanceOf(NetworkError)
+    await arrival
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    page.hide()
+    page.show()
+    vi.advanceTimersByTime(10_000)
+    vi.useRealTimers()
+
+    await failure
+    await vi.waitFor(() => {
+      expect(connectionClosed).toHaveBeenCalled()
+    })
   })
 })
 
@@ -149,7 +199,7 @@ describe('FetchFormClient', () => {
   it('sends the form without an access token', async () => {
     const { address, requests } = await recordingServer('{"access_token":"access-1"}')
 
-    const response = await new FetchFormClient().post({
+    const response = await new FetchFormClient(answerDeadline).post({
       url: `${address}/api/token`,
       form: { grant_type: 'refresh_token', refresh_token: 'a+b&c' },
     })
