@@ -20,6 +20,7 @@ interface ReceivedRequest {
 
 const answerDeadline = new AnswerDeadline(new PageVisibility(new HideablePage()))
 const servers: Server[] = []
+const { setTimeout: setRealTimeout } = globalThis
 
 async function serverAddress(listener: RequestListener): Promise<string> {
   const server = createServer(listener)
@@ -57,7 +58,7 @@ async function unfinishedServer(firstText: string) {
     request.socket.on('close', connectionClosed)
     response.write(firstText)
     response.flushHeaders()
-    noteArrival()
+    setRealTimeout(noteArrival, 50)
   })
   return { address, arrival, connectionClosed }
 }

@@ -9,11 +9,11 @@ function pendingRequest() {
   const page = new HideablePage()
   const answerDeadline = new AnswerDeadline(new PageVisibility(page))
   const outcomes: unknown[] = []
-  const cancellations: AbortSignal[] = []
+  const signals: AbortSignal[] = []
   let answer: (text: string) => void = () => undefined
   const settled = answerDeadline
-    .answerFrom('https://api.spotify.com/v1/me', (cancellation) => {
-      cancellations.push(cancellation)
+    .answerFrom('https://api.spotify.com/v1/me', (signal) => {
+      signals.push(signal)
       return new Promise<string>((resolve) => {
         answer = resolve
       })
@@ -26,7 +26,7 @@ function pendingRequest() {
     page,
     outcomes,
     settled,
-    isCanceled: () => cancellations[0]?.aborted,
+    isCanceled: () => signals[0]?.aborted,
     answer: (text: string) => {
       answer(text)
     },
@@ -124,6 +124,48 @@ it('starts the 3 seconds again when the page is hidden and shown once more', asy
   page.hide()
   page.show()
   await vi.advanceTimersByTimeAsync(2999)
+  expect(outcomes).toEqual([])
+  await vi.advanceTimersByTimeAsync(1)
+
+  expect(outcomes).toEqual([expect.any(NetworkError)])
+})
+
+it('keeps those 3 seconds when the page was stopped just before the time ran out', async () => {
+  const { answer, outcomes, page, settled } = pendingRequest()
+  await vi.advanceTimersByTimeAsync(28_000)
+  page.hide()
+  sleepWithStoppedTimers(60_000)
+  await vi.advanceTimersToNextTimerAsync()
+  expect(outcomes).toEqual([])
+
+  page.show()
+  await vi.advanceTimersByTimeAsync(2999)
+  answer('done')
+  await settled
+
+  expect(outcomes).toEqual(['done'])
+})
+
+it('gives up while the page is hidden, even when every timer runs late', async () => {
+  const { outcomes, page } = pendingRequest()
+  page.hide()
+  sleepWithStoppedTimers(60_000)
+  await vi.advanceTimersToNextTimerAsync()
+  expect(outcomes).toEqual([])
+
+  sleepWithStoppedTimers(60_000)
+  await vi.advanceTimersToNextTimerAsync()
+
+  expect(outcomes).toEqual([expect.any(NetworkError)])
+})
+
+it('never waits more than 30 seconds again when the clock was set back', async () => {
+  const { outcomes, page } = pendingRequest()
+  page.hide()
+  vi.setSystemTime(Date.now() - 600_000)
+
+  page.show()
+  await vi.advanceTimersByTimeAsync(29_999)
   expect(outcomes).toEqual([])
   await vi.advanceTimersByTimeAsync(1)
 
