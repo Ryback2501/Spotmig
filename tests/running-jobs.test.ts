@@ -58,6 +58,23 @@ it('is over when the job fails, and keeps its error', async () => {
   expect(await runningJobs.isAnyRunning()).toBe(false)
 })
 
+it('goes on with the job when the browser refuses the lock', async () => {
+  const refusal = new DOMException('no locks here', 'SecurityError')
+  const runningJobs = new RunningJobs({
+    request: () => Promise.reject(refusal),
+    query: () => Promise.resolve({ held: [] }),
+  })
+  const work = new StoppableWork()
+
+  const markedWork = runningJobs.markDuring(work.outcome)
+  await Promise.allSettled([Promise.reject(refusal)])
+  const isRunning = await runningJobs.isAnyRunning()
+  work.stop()
+
+  await expect(markedWork).resolves.toBe('paused')
+  expect(isRunning).toBe(true)
+})
+
 it('still knows the jobs of its own tab without locks', async () => {
   const runningJobs = new RunningJobs(null)
   const work = new StoppableWork()

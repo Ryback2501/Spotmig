@@ -1,6 +1,6 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test'
 
-import { button, connectBothAccounts } from './demo-parts.ts'
+import { button, connectBothAccounts, SOURCE_BUTTON } from './demo-parts.ts'
 import {
   countdown,
   expectCompleteMigration,
@@ -12,6 +12,7 @@ import {
 } from './migration-parts.ts'
 import { isGreen, languageButton, overflowingElements, shownColours } from './page-parts.ts'
 import { expectStoppedJob, migratedCount, waitForMigrated } from './reload-parts.ts'
+import { chooseAccount, enterClientId, openSpotifyServer } from './spotify-parts.ts'
 import { changeTimeSpeed } from './time-parts.ts'
 import { UpdatedAppServer } from './updated-app-server.ts'
 import { hidePage, showPage } from './visibility-parts.ts'
@@ -180,6 +181,37 @@ test('the update waits for a migration in another tab', async ({ page, context, 
   await expect(page.getByText(NEW_TEXT)).toBeVisible()
   await expectStoppedJob(secondPage)
   await expect(secondPage.getByText(NEW_TEXT)).toBeVisible()
+})
+
+test('the update waits while another tab finishes a sign-in', async ({
+  page,
+  context,
+  appServer,
+}) => {
+  await openSpotifyServer(context)
+  const answers = new EventTarget()
+  const answer = new Promise((resolve) => {
+    answers.addEventListener('sent', resolve)
+  })
+  await context.route('https://accounts.spotify.com/api/token', async (route) => {
+    await answer
+    await route.fallback()
+  })
+  await openFirstVersion(page)
+  await publishNewVersion(appServer)
+  await page.reload()
+  await expect(message(page, READY)).toBeVisible()
+  const secondPage = await context.newPage()
+  await secondPage.goto('./')
+  await enterClientId(secondPage)
+  await button(secondPage, SOURCE_BUTTON).click()
+
+  await chooseAccount(secondPage, 'Demo Source')
+
+  await expect(message(page, WAITING)).toBeVisible()
+  answers.dispatchEvent(new Event('sent'))
+  await expect(secondPage.getByText('Connected: Demo Source (source)')).toBeVisible()
+  await expect(message(page, READY)).toBeVisible()
 })
 
 test('a closed message comes back the next time I open the app', async ({ page, appServer }) => {
