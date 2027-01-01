@@ -3,9 +3,13 @@ import { resolve } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
+import { savedJob } from '../scripts/sim/saved-job.ts'
 import { storedTypeByRecordName } from '../scripts/sim/stored-types.ts'
+import { SCHEMA_VERSION } from '../src/storage/stored-records.ts'
 
 const currentTypes = storedTypeByRecordName()
+const { typeByRecordName: savedTypes } = await savedJob(SCHEMA_VERSION)
+const recordNames = [...new Set([...Object.keys(savedTypes), ...Object.keys(currentTypes)])]
 
 interface SourceChange {
   readonly path: string
@@ -28,6 +32,12 @@ function changedNames(changedTypes: typeof currentTypes): readonly string[] {
     (name) => JSON.stringify(changedTypes[name]) !== JSON.stringify(currentTypes[name]),
   )
 }
+
+describe(`the stored data of version ${SCHEMA_VERSION}`, () => {
+  it.each(recordNames)('keeps the record "%s" as it was saved', (name) => {
+    expect(currentTypes[name]).toEqual(savedTypes[name])
+  })
+})
 
 describe('the types of the stored records', () => {
   it.each([
