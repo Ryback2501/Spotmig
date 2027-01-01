@@ -35,6 +35,7 @@ export async function startDemo(
       signIn: (role) => Promise.resolve(demoSpotify.signIn(role)),
     },
     screenWakeLock: new ScreenWakeLock(hasWakeLock ? navigator.wakeLock : null),
+    changeClientId: null,
     onResume: () => {
       demoSpotify.endProblem()
     },

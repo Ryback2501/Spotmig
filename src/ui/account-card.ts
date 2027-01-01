@@ -1,7 +1,9 @@
 import type { AccountConnection } from '../engine/account-connections.ts'
+import type { TextKey } from '../i18n/dictionary.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
+import type { AccountProfile } from '../spotify/account-ids.ts'
 import type { Role } from '../spotify/spotify-request.ts'
-import { mainButton } from './buttons.ts'
+import { mainButton, textButton } from './buttons.ts'
 import { localizedElement } from './localized-element.ts'
 
 type CardState = AccountConnection | { readonly status: 'not-connected' | 'connecting' }
@@ -11,6 +13,7 @@ const TEXT_GROUP_BY_ROLE = { SOURCE: 'connect.source', DESTINATION: 'connect.des
 export class AccountCard {
   readonly element = document.createElement('section')
   readonly connectButton: HTMLButtonElement
+  private readonly changeButton: HTMLButtonElement
   private readonly pageLanguage: PageLanguage
   private readonly statusLine = document.createElement('p')
   private state: CardState = { status: 'not-connected' }
@@ -23,6 +26,8 @@ export class AccountCard {
         connect()
       }
     })
+    this.changeButton = textButton(`${textGroup}.change`, pageLanguage, connect)
+    this.changeButton.hidden = true
     this.statusLine.className = 'account-status'
     this.element.className = 'account-card'
     this.element.append(
@@ -30,6 +35,7 @@ export class AccountCard {
       localizedElement('p', `${textGroup}.purpose`, pageLanguage),
       this.announcedStatus(),
       this.connectButton,
+      this.changeButton,
     )
     pageLanguage.follow(() => {
       this.statusLine.textContent = this.statusText()
@@ -41,7 +47,12 @@ export class AccountCard {
     this.statusLine.textContent = this.statusText()
     this.statusLine.classList.toggle('is-error', state.status === 'same-account')
     this.connectButton.ariaDisabled = state.status === 'connecting' ? 'true' : null
-    this.connectButton.hidden = state.status === 'connected'
+    this.connectButton.hidden = this.isConnected()
+    this.changeButton.hidden = !this.isConnected()
+  }
+
+  isConnected(): boolean {
+    return this.state.status === 'connected'
   }
 
   private announcedStatus(): HTMLElement {
@@ -58,14 +69,13 @@ export class AccountCard {
       case 'connecting':
         return this.pageLanguage.text('connect.connecting')
       case 'same-account':
-        return this.pageLanguage.text('connect.sameAccount')
-      case 'connected': {
-        const { displayName, accountIds } = this.state.accountProfile
-        return this.pageLanguage.text('connect.connected', {
-          name: displayName,
-          id: accountIds.userId,
-        })
-      }
+        return this.accountText('connect.sameAccount', this.state.accountProfile)
+      case 'connected':
+        return this.accountText('connect.connected', this.state.accountProfile)
     }
+  }
+
+  private accountText(key: TextKey, { displayName, accountIds }: AccountProfile): string {
+    return this.pageLanguage.text(key, { name: displayName, id: accountIds.userId })
   }
 }

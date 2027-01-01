@@ -20,8 +20,9 @@ interface JobFlowSettings {
   readonly jobDatabase: JobDatabase
   readonly spotifyAccess: SpotifyAccess
   readonly screenWakeLock: ScreenWakeLock
-  onResume(): void
-  onRetry(): void
+  readonly changeClientId: (() => void) | null
+  onResume?(): void
+  onRetry?(): void
 }
 
 interface ChosenMigration {
@@ -58,6 +59,7 @@ export class JobFlow {
         this.page.show('snapshot', this.snapshotScreen.element)
         this.reportFailure(this.runSnapshot())
       },
+      changeClientId: settings.changeClientId,
       showFailure: (error) => {
         this.page.showFailure(error)
       },
@@ -66,6 +68,7 @@ export class JobFlow {
 
   start(): void {
     this.page.show('connect', this.connectScreen.element)
+    this.reportFailure(this.connectScreen.showSavedConnections())
   }
 
   private newSnapshotScreen(): SnapshotScreen {
@@ -111,7 +114,7 @@ export class JobFlow {
 
   private retry(chosenMigration: ChosenMigration): Promise<void> {
     const { job, likedOrder } = chosenMigration
-    this.settings.onRetry()
+    this.settings.onRetry?.()
     return this.followMigration(chosenMigration, (migrationRun) =>
       migrationRun.retry(job, likedOrder),
     )
@@ -132,7 +135,7 @@ export class JobFlow {
       }
     }
     const resume = async (): Promise<void> => {
-      this.settings.onResume()
+      this.settings.onResume?.()
       await showEnd(
         await this.settings.screenWakeLock.keepDuring(migrationRun.resume(job, likedOrder)),
       )
