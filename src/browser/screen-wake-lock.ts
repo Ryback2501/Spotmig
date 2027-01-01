@@ -19,10 +19,8 @@ export class ScreenWakeLock {
 
   async keepDuring<Result>(work: Promise<Result>): Promise<Result> {
     const keptScreens = [this.keepOn()]
-    const stopFollowing = this.pageVisibility.follow({
-      pageShown: () => {
-        keptScreens.push(this.keepOn())
-      },
+    const stopFollowing = this.pageVisibility.onShown(() => {
+      keptScreens.push(this.keepOn())
     })
     try {
       return await work

@@ -4,11 +4,6 @@ export interface VisiblePage {
   removeEventListener(type: 'visibilitychange', listener: () => void): void
 }
 
-interface VisibilityListener {
-  pageHidden?(): void
-  pageShown(): void
-}
-
 export class PageVisibility {
   private readonly page: VisiblePage
 
@@ -16,12 +11,10 @@ export class PageVisibility {
     this.page = page
   }
 
-  follow(visibilityListener: VisibilityListener): () => void {
+  onShown(listener: () => void): () => void {
     const notify = (): void => {
       if (this.page.visibilityState === 'visible') {
-        visibilityListener.pageShown()
-      } else {
-        visibilityListener.pageHidden?.()
+        listener()
       }
     }
     this.page.addEventListener('visibilitychange', notify)

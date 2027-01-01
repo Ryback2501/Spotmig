@@ -67,11 +67,11 @@ it('the demo problem "sign-in" stops the migration until DESTINATION signs in ag
   })
 })
 
-it('the demo problem "suspended" applies the second add, and never answers it', async () => {
-  const { latestUpdate, run, storedDemo } = await reviewedDemo('suspended')
+it('the demo problem "suspended" applies the second add, and waits until the answer is lost', async () => {
+  const { demoSpotify, latestUpdate, run, storedDemo } = await reviewedDemo('suspended')
   const ended = vi.fn()
 
-  void run().finally(ended)
+  const outcome = run().finally(ended)
   await vi.waitFor(async () => {
     const { struckProblems } = await storedDemo.demoStorage.history()
     expect(struckProblems).toEqual(['suspended'])
@@ -82,4 +82,9 @@ it('the demo problem "suspended" applies the second add, and never answers it', 
   expect(writes.filter(({ url }) => url.endsWith('/items'))).toHaveLength(2)
   expect(latestUpdate()?.jobFigures.migratedCount).toBe(FIRST_ADDITION_COUNT)
   expect(ended).not.toHaveBeenCalled()
+
+  demoSpotify.loseAnswer()
+
+  expect(await outcome).toEqual({ status: 'finished' })
+  expect(latestUpdate()?.jobFigures).toEqual(FINAL_FIGURES)
 })

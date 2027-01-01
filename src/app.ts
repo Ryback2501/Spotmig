@@ -3,7 +3,6 @@ import { FetchFormClient } from './browser/fetch-form-client.ts'
 import { FetchHttpClient } from './browser/fetch-http-client.ts'
 import { PageVisibility } from './browser/page-visibility.ts'
 import { ScreenWakeLock } from './browser/screen-wake-lock.ts'
-import { ANSWER_TIMEOUT_MILLISECONDS } from './browser/send-request.ts'
 import type { SpotifyAccess } from './browser-job.ts'
 import { isJobStored } from './engine/job-stage.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
@@ -49,10 +48,7 @@ class App {
     sessionStorage,
   )
   private readonly pageVisibility = new PageVisibility(document)
-  private readonly answerDeadline = new AnswerDeadline(
-    this.pageVisibility,
-    ANSWER_TIMEOUT_MILLISECONDS,
-  )
+  private readonly answerDeadline = new AnswerDeadline(this.pageVisibility)
   private readonly changeClientId = (): void => {
     this.page.reportFailure(this.showSetup())
   }
@@ -174,7 +170,7 @@ class App {
     const redirectSignIn = this.redirectSignIn(clientId)
     return {
       httpClient: new FetchHttpClient(this.answerDeadline),
-      formClient: new FetchFormClient(),
+      formClient: new FetchFormClient(this.answerDeadline),
       clientId,
       requestGapMilliseconds: REQUEST_GAP_MILLISECONDS,
       tokenStorageByRole: this.tokenStorageByRole,
@@ -189,7 +185,7 @@ class App {
   private redirectSignIn(clientId: string): RedirectSignIn {
     const spotifyApp = { clientId, redirectUri: redirectUri(location.href) }
     return new RedirectSignIn(spotifyApp, this.attemptStorage, {
-      formClient: new FetchFormClient(),
+      formClient: new FetchFormClient(this.answerDeadline),
       clock: new SystemClock(),
       openAddress: (address) => {
         location.assign(address)

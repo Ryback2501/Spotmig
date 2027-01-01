@@ -19,8 +19,6 @@ export class FetchHttpClient implements HttpClient {
             headers: { authorization, 'content-type': 'application/json' },
             body: JSON.stringify(body),
           }
-    return this.answerDeadline.answerFrom(url, (cancellation) =>
-      sendRequest(url, request, cancellation),
-    )
+    return sendRequest(url, request, this.answerDeadline)
   }
 }

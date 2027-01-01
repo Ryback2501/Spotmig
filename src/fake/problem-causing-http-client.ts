@@ -1,4 +1,9 @@
-import type { HttpClient, HttpRequest, HttpResponse } from '../spotify/http-client.ts'
+import {
+  type HttpClient,
+  type HttpRequest,
+  type HttpResponse,
+  NetworkError,
+} from '../spotify/http-client.ts'
 
 export interface RequestProblem {
   readonly isAffected: (request: HttpRequest) => boolean
@@ -14,6 +19,7 @@ export class ProblemCausingHttpClient implements HttpClient {
   private readonly strikeListener: StrikeListener
   private hasLetOneThrough = false
   private hasStruck = false
+  private failAnswer: (error: NetworkError) => void = () => undefined
 
   constructor(
     httpClient: HttpClient,
@@ -31,6 +37,10 @@ export class ProblemCausingHttpClient implements HttpClient {
     }
   }
 
+  loseAnswer(): void {
+    this.failAnswer(new NetworkError('the answer was lost'))
+  }
+
   async send(request: HttpRequest): Promise<HttpResponse> {
     const { requestProblem } = this
     if (requestProblem === null || !requestProblem.isAffected(request)) {
@@ -45,6 +55,10 @@ export class ProblemCausingHttpClient implements HttpClient {
       this.endProblem()
     }
     await this.strikeListener()
-    return requestProblem.respond(() => this.httpClient.send(request))
+    const lostAnswer = new Promise<never>((_resolve, reject) => {
+      this.failAnswer = reject
+    })
+    const response = requestProblem.respond(() => this.httpClient.send(request))
+    return Promise.race([response, lostAnswer])
   }
 }

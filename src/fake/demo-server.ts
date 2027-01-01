@@ -52,4 +52,8 @@ export class DemoServer implements HttpClient {
   endProblem(): void {
     this.problemCausingHttpClient.endProblem()
   }
+
+  loseAnswer(): void {
+    this.problemCausingHttpClient.loseAnswer()
+  }
 }

@@ -18,7 +18,7 @@ interface ReceivedRequest {
   readonly body: string
 }
 
-const answerDeadline = new AnswerDeadline(new PageVisibility(new HideablePage()), 30_000)
+const answerDeadline = new AnswerDeadline(new PageVisibility(new HideablePage()))
 const servers: Server[] = []
 
 async function serverAddress(listener: RequestListener): Promise<string> {
@@ -47,7 +47,23 @@ async function recordingServer(responseText = '{"id":"source"}') {
   return { address, requests }
 }
 
+async function unfinishedServer(firstText: string) {
+  const connectionClosed = vi.fn()
+  let noteArrival: () => void = () => undefined
+  const arrival = new Promise<void>((resolve) => {
+    noteArrival = resolve
+  })
+  const address = await serverAddress((request, response) => {
+    request.socket.on('close', connectionClosed)
+    response.write(firstText)
+    response.flushHeaders()
+    noteArrival()
+  })
+  return { address, arrival, connectionClosed }
+}
+
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   for (const server of servers.splice(0)) {
     server.closeAllConnections()
@@ -158,55 +174,37 @@ describe('FetchHttpClient', () => {
     ['there is no answer', ''],
     ['the answer stops halfway', '{"id":'],
   ])('has a network error when %s for 30 seconds', async (_name, firstText) => {
-    const time = new AbortController()
-    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(time.signal)
-    const address = await serverAddress((_request, response) => {
-      response.write(firstText)
-      response.flushHeaders()
-      setTimeout(() => {
-        time.abort(new DOMException('too late', 'TimeoutError'))
-      }, 50)
-    })
-
-    await expect(
-      new FetchHttpClient(answerDeadline).send({
-        method: 'GET',
-        url: address,
-        accessToken: 'access-1',
-      }),
-    ).rejects.toBeInstanceOf(NetworkError)
-
-    expect(timeout).toHaveBeenCalledWith(30_000)
-  })
-})
-
-describe('FetchHttpClient when the page is shown again', () => {
-  it('closes the connection of a request that has no answer, and has a network error', async () => {
-    const page = new HideablePage()
-    const fetchHttpClient = new FetchHttpClient(
-      new AnswerDeadline(new PageVisibility(page), 30_000),
-    )
-    const connectionClosed = vi.fn()
-    let noteArrival: () => void = () => undefined
-    const arrival = new Promise<void>((resolve) => {
-      noteArrival = resolve
-    })
-    const address = await serverAddress((request) => {
-      request.socket.on('close', connectionClosed)
-      noteArrival()
-    })
-    const answer = fetchHttpClient.send({ method: 'POST', url: address, accessToken: 'access-1' })
-    const failure = expect(answer).rejects.toBeInstanceOf(NetworkError)
+    const { address, arrival } = await unfinishedServer(firstText)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const failed = vi.fn()
+    const answer = new FetchHttpClient(answerDeadline)
+      .send({ method: 'GET', url: address, accessToken: 'access-1' })
+      .catch(failed)
     await arrival
 
+    await vi.advanceTimersByTimeAsync(29_999)
+    expect(failed).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    await answer
+
+    expect(failed).toHaveBeenCalledWith(expect.any(NetworkError))
+  })
+
+  it('closes the connection of a request that it gives up, and names the server', async () => {
+    const { address, arrival, connectionClosed } = await unfinishedServer('')
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    page.hide()
-    page.show()
-    vi.advanceTimersByTime(30_000)
+    const answer = new FetchHttpClient(answerDeadline).send({
+      method: 'POST',
+      url: address,
+      accessToken: 'access-1',
+    })
+    const failure = expect(answer).rejects.toThrow('127.0.0.1')
+    await arrival
+
+    await vi.advanceTimersByTimeAsync(30_000)
+    await failure
     vi.useRealTimers()
 
-    await failure
-    await expect(answer).rejects.toThrow('127.0.0.1')
     await vi.waitFor(() => {
       expect(connectionClosed).toHaveBeenCalled()
     })
@@ -217,7 +215,7 @@ describe('FetchFormClient', () => {
   it('sends the form without an access token', async () => {
     const { address, requests } = await recordingServer('{"access_token":"access-1"}')
 
-    const response = await new FetchFormClient().post({
+    const response = await new FetchFormClient(answerDeadline).post({
       url: `${address}/api/token`,
       form: { grant_type: 'refresh_token', refresh_token: 'a+b&c' },
     })
@@ -232,5 +230,22 @@ describe('FetchFormClient', () => {
         body: 'grant_type=refresh_token&refresh_token=a%2Bb%26c',
       },
     ])
+  })
+
+  it('gives up a form with no answer 3 seconds after the page is shown again', async () => {
+    const page = new HideablePage()
+    const fetchFormClient = new FetchFormClient(new AnswerDeadline(new PageVisibility(page)))
+    const { address, arrival } = await unfinishedServer('')
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    const answer = fetchFormClient.post({ url: address, form: { grant_type: 'refresh_token' } })
+    const failure = expect(answer).rejects.toBeInstanceOf(NetworkError)
+    await arrival
+    page.hide()
+    vi.setSystemTime(Date.now() + 60_000)
+
+    page.show()
+    await vi.advanceTimersByTimeAsync(3000)
+
+    await failure
   })
 })

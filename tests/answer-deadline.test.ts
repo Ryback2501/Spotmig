@@ -7,7 +7,7 @@ import { HideablePage } from './hideable-page.ts'
 
 function pendingRequest() {
   const page = new HideablePage()
-  const answerDeadline = new AnswerDeadline(new PageVisibility(page), 30_000)
+  const answerDeadline = new AnswerDeadline(new PageVisibility(page))
   const outcomes: unknown[] = []
   const cancellations: AbortSignal[] = []
   let answer: (text: string) => void = () => undefined
