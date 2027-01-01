@@ -84,6 +84,29 @@ it('asks the server when the browser cannot read what it saved', async () => {
   expect(await response?.text()).toBe(`fetched ${FOLDER}?demo`)
 })
 
+it('saves its files again when another site deleted them', async () => {
+  const fileCaches = new MemoryFileCaches()
+  const appFiles = newAppFiles(fileCaches)
+  await appFiles.save()
+  await fileCaches.delete('spotmig:app:new')
+
+  await appFiles.saveMissingFiles()
+
+  const response = await appFiles.response(new Request(FOLDER))
+  expect(await response?.text()).toBe(`saved ${FOLDER}index.html`)
+})
+
+it('asks the server for nothing when its files are still saved', async () => {
+  const fileCaches = new MemoryFileCaches()
+  const appFiles = newAppFiles(fileCaches)
+  await appFiles.save()
+
+  await appFiles.saveMissingFiles()
+
+  const { requests } = await fileCaches.open('spotmig:app:new')
+  expect(requests).toHaveLength(2)
+})
+
 it('deletes its old builds, and nothing of another site', async () => {
   const fileCaches = new MemoryFileCaches()
   await fileCaches.open('other-site')

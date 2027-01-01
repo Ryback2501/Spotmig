@@ -23,4 +23,7 @@ self.addEventListener('fetch', (event) => {
   if (response !== null) {
     event.respondWith(response)
   }
+  if (event.request.mode === 'navigate') {
+    event.waitUntil(appFiles.saveMissingFiles())
+  }
 })

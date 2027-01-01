@@ -52,6 +52,14 @@ export class AppFiles {
     )
   }
 
+  async saveMissingFiles(): Promise<void> {
+    const addresses = [...this.integrityByAddress.keys()]
+    const savedFiles = await Promise.all(addresses.map((address) => this.savedFile(address)))
+    if (savedFiles.includes(undefined)) {
+      await this.save()
+    }
+  }
+
   async deleteOldBuilds(): Promise<void> {
     const names = await this.fileCaches.keys()
     const oldNames = names.filter(
