@@ -63,6 +63,19 @@ describe('a pause by the user', () => {
     expect(updates.at(-1)).toHaveProperty('readParts.length', 9)
   })
 
+  it('is kept when the request on its way says that an account has to sign in', async () => {
+    const measuredDemo = await reviewedDemo('sign-in')
+    const startTime = measuredDemo.clock.now()
+    expect(await measuredDemo.run()).toMatchObject({ pause: { state: 'sign-in-needed' } })
+    const runMilliseconds = measuredDemo.clock.now() - startTime
+    const { clock, migrationRun, run } = await reviewedDemo('sign-in')
+    clock.schedule(runMilliseconds - 300, () => {
+      migrationRun.pause()
+    })
+
+    expect(await run()).toEqual({ status: 'paused', pause: { state: 'paused' } })
+  })
+
   it('does not stop a later run when it came too late for this one', async () => {
     const measuredDemo = await reviewedDemo()
     const startTime = measuredDemo.clock.now()

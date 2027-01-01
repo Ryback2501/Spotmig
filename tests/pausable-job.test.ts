@@ -33,8 +33,8 @@ function preparedJob(
   jobStorage = new MemoryJobStorage(),
 ) {
   const clock = new SimulatedClock()
-  const { askedRoles, jobAccounts } = jobAccountsParts(outcomeByRole, jobStorage)
-  return { clock, jobStorage, askedRoles, job: new PausableJob(jobStorage, clock, jobAccounts) }
+  const { jobAccounts, ...parts } = jobAccountsParts(outcomeByRole, jobStorage)
+  return { ...parts, clock, job: new PausableJob(jobStorage, clock, jobAccounts) }
 }
 
 function readAnswered(response: HttpResponse): () => Promise<void> {
@@ -140,17 +140,17 @@ describe('PausableJob runs', () => {
     [
       'a second 401 for SOURCE',
       readAnswered({ status: 401, body: {} }),
-      { state: 'sign-in-needed', role: 'SOURCE' },
+      { state: 'sign-in-needed', roles: ['SOURCE'] },
     ],
     [
       'a second 401 for DESTINATION',
       writeAnswered({ status: 401, body: {} }),
-      { state: 'sign-in-needed', role: 'DESTINATION' },
+      { state: 'sign-in-needed', roles: ['DESTINATION'] },
     ],
     [
       'an account that has to sign in again',
       () => Promise.reject(new SignInNeededError('DESTINATION')),
-      { state: 'sign-in-needed', role: 'DESTINATION' },
+      { state: 'sign-in-needed', roles: ['DESTINATION'] },
     ],
     [
       'a refresh with a network error',
@@ -283,6 +283,38 @@ describe('PausableJob when the browser cannot keep data', () => {
 
     expect(work).not.toHaveBeenCalled()
     expect(await job.run(work)).toEqual({ status: 'finished' })
+  })
+})
+
+describe('PausableJob when a sign-in is missing', () => {
+  it('names every missing account, asks nothing, and keeps the pause of the user', async () => {
+    const { askedRoles, job, jobStorage, tokenStorageByRole } = preparedJob()
+    await jobStorage.savePause({ state: 'paused' })
+    await tokenStorageByRole.SOURCE.deleteTokens()
+    await tokenStorageByRole.DESTINATION.deleteTokens()
+    const work = vi.fn(() => Promise.resolve())
+
+    expect(await job.run(work)).toEqual({
+      status: 'paused',
+      pause: { state: 'sign-in-needed', roles: ['SOURCE', 'DESTINATION'] },
+    })
+
+    expect(work).not.toHaveBeenCalled()
+    expect(askedRoles).toEqual([])
+    expect(await jobStorage.pause()).toEqual({ state: 'paused' })
+  })
+
+  it('stores both accounts when the other one is missing too in the middle of the work', async () => {
+    const { job, jobStorage, tokenStorageByRole } = preparedJob()
+    const pause = { state: 'sign-in-needed', roles: ['SOURCE', 'DESTINATION'] }
+
+    const outcome = await job.run(async () => {
+      await tokenStorageByRole.SOURCE.deleteTokens()
+      throw new SignInNeededError('DESTINATION')
+    })
+
+    expect(outcome).toEqual({ status: 'paused', pause })
+    expect(await jobStorage.pause()).toEqual(pause)
   })
 })
 
