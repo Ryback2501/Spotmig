@@ -22,7 +22,7 @@ export class AccountCard {
     this.pageLanguage = pageLanguage
     const textGroup = TEXT_GROUP_BY_ROLE[role]
     this.connectButton = mainButton(`${textGroup}.button`, pageLanguage, () => {
-      if (this.state.status !== 'connecting') {
+      if (!this.isConnecting()) {
         connect()
       }
     })
@@ -46,13 +46,17 @@ export class AccountCard {
     this.state = state
     this.statusLine.textContent = this.statusText()
     this.statusLine.classList.toggle('is-error', state.status === 'same-account')
-    this.connectButton.ariaDisabled = state.status === 'connecting' ? 'true' : null
+    this.connectButton.ariaDisabled = this.isConnecting() ? 'true' : null
     this.connectButton.hidden = this.isConnected()
     this.changeButton.hidden = !this.isConnected()
   }
 
   isConnected(): boolean {
     return this.state.status === 'connected'
+  }
+
+  isConnecting(): boolean {
+    return this.state.status === 'connecting'
   }
 
   private announcedStatus(): HTMLElement {

@@ -17,6 +17,7 @@ export class ConnectScreen {
   private readonly accountConnections: AccountConnections
   private readonly cardByRole: Readonly<Record<Role, AccountCard>>
   private readonly startButton: HTMLButtonElement
+  private readonly changeClientIdButton: HTMLButtonElement | null = null
 
   constructor(
     pageLanguage: PageLanguage,
@@ -30,7 +31,6 @@ export class ConnectScreen {
       })
     this.cardByRole = { SOURCE: accountCard('SOURCE'), DESTINATION: accountCard('DESTINATION') }
     this.startButton = mainButton('snapshot.start', pageLanguage, startSnapshot)
-    this.allowNextActions()
     const accountCards = document.createElement('div')
     accountCards.className = 'account-cards'
     accountCards.append(this.cardByRole.SOURCE.element, this.cardByRole.DESTINATION.element)
@@ -40,9 +40,11 @@ export class ConnectScreen {
     this.element = screenPanel('connect.heading', pageLanguage)
     if (changeClientId !== null) {
       this.element.append(localizedElement('p', 'connect.accountChoice', pageLanguage))
-      actions.append(textButton('clientId.change', pageLanguage, changeClientId))
+      this.changeClientIdButton = textButton('clientId.change', pageLanguage, changeClientId)
+      actions.append(this.changeClientIdButton)
     }
     this.element.append(accountCards, actions)
+    this.allowNextActions()
   }
 
   async showSavedConnections(): Promise<void> {
@@ -72,6 +74,10 @@ export class ConnectScreen {
     const { SOURCE: sourceCard, DESTINATION: destinationCard } = this.cardByRole
     destinationCard.connectButton.disabled = !sourceCard.isConnected()
     this.startButton.disabled = !sourceCard.isConnected() || !destinationCard.isConnected()
+    if (this.changeClientIdButton !== null) {
+      this.changeClientIdButton.disabled =
+        sourceCard.isConnecting() || destinationCard.isConnecting()
+    }
   }
 
   private nextButton(): HTMLButtonElement {
