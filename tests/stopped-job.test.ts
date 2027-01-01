@@ -42,7 +42,7 @@ async function stoppedDemo(pause: JobPause | null) {
     await jobStorage.savePause(pause)
   }
   const stoppedJob = new StoppedJob(jobStorage, singleTryConnections, clock)
-  return { accountConnections, demoSpotify, jobStorage, stoppedJob, tokenStorageByRole }
+  return { accountConnections, clock, demoSpotify, jobStorage, stoppedJob, tokenStorageByRole }
 }
 
 describe('StoppedJob when a sign-in is missing', () => {
@@ -184,6 +184,7 @@ describe('StoppedJob after a sign-in that did not work', () => {
   it.each<[string, () => Promise<HttpResponse>]>([
     ['a network error', () => Promise.reject(new NetworkError('offline'))],
     ['a rate limit', () => Promise.resolve({ status: 429, body: {}, retryAfter: '3600' })],
+    ['a token that no longer works', () => Promise.resolve({ status: 401, body: {} })],
   ])('asks only once after %s, and leaves the comparison to the job', async (_name, answer) => {
     const { accountConnections, demoSpotify, stoppedJob, tokenStorageByRole } =
       await stoppedDemo(DESTINATION_NEEDED)
@@ -198,6 +199,48 @@ describe('StoppedJob after a sign-in that did not work', () => {
 
     expect(send).toHaveBeenCalledTimes(1)
     expect(await tokenStorageByRole.DESTINATION.tokens()).not.toBeNull()
+  })
+
+  it('keeps the waiting time of a rate limit, and does not ask about the other account', async () => {
+    const { accountConnections, clock, demoSpotify, jobStorage, stoppedJob } =
+      await stoppedDemo(BOTH_NEEDED)
+    await accountConnections.signInAgain('SOURCE')
+    await accountConnections.signInAgain('DESTINATION')
+    const send = vi
+      .spyOn(demoSpotify.httpClient, 'send')
+      .mockResolvedValue({ status: 429, body: {}, retryAfter: '3600' })
+    const startTime = clock.now()
+
+    await stoppedJob.checkAndStore('signed-in')
+
+    expect(send).toHaveBeenCalledTimes(1)
+    const wait = await jobStorage.wait()
+    expect(wait).toMatchObject({ reason: 'rate-limit' })
+    expect(wait?.end).toBeGreaterThanOrEqual(startTime + 3_600_000)
+  })
+
+  it('does not ask Spotify before the time at which the job can go on', async () => {
+    const pause: JobPause = { state: 'quota-exhausted', notBefore: 1_200_000 }
+    const { accountConnections, demoSpotify, stoppedJob } = await stoppedDemo(pause)
+    await accountConnections.signInAgain('DESTINATION')
+    const send = vi.spyOn(demoSpotify.httpClient, 'send')
+
+    expect(await stoppedJob.checkAndStore('signed-in')).toEqual({
+      pause,
+      notices: [],
+      goesOn: false,
+    })
+
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('stores nothing when no other sign-in went missing', async () => {
+    const { jobStorage, stoppedJob } = await stoppedDemo(DESTINATION_NEEDED)
+    const savePause = vi.spyOn(jobStorage, 'savePause')
+
+    await stoppedJob.checkAndStore(null)
+
+    expect(savePause).not.toHaveBeenCalled()
   })
 
   it('says that the app of the user does not allow the account', async () => {
