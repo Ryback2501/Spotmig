@@ -7,6 +7,7 @@ import {
   FINISH_TIMEOUT,
   JOB_BAR,
   jobBar,
+  loweredBars,
   migrationState,
   runningRow,
   runningRowTexts,
@@ -18,6 +19,18 @@ import {
 import { isGreen, languageButton, overflowingElements, shownColours } from './page-parts.ts'
 import { changeTimerSpeed } from './review-parts.ts'
 
+const STEP_NAMES = [
+  'Focus',
+  'Short list',
+  'Road trip',
+  'Liked Songs',
+  'Albums',
+  'Artists',
+  'Followed playlists',
+  'Podcasts',
+  'Episodes',
+  'Audiobooks',
+]
 const FINAL_COUNTS = '495 migrated, 3 skipped, 0 failed of 498'
 
 test.setTimeout(60_000)
@@ -35,13 +48,10 @@ test('the migration runs to the end, and no number ever goes down', async ({ pag
   await expect(jobBar(page)).toHaveAttribute('aria-valuenow', '100')
   await expect(page.getByText('Keep this page open')).toBeHidden()
   const bars = await shownBars(page, JOB_BAR)
-  const figures = bars.map((bar) => [bar.percentage, ...countsIn(bar)])
   expect(new Set(bars.map(({ percentage }) => percentage)).size).toBeGreaterThan(10)
-  expect(
-    figures.filter((counts, index) =>
-      counts.some((count, position) => count < (figures[index - 1]?.[position] ?? 0)),
-    ),
-  ).toEqual([])
+  const stepBars = await Promise.all(STEP_NAMES.map((name) => shownBars(page, name)))
+  expect(stepBars.map((shown) => shown.length > 0)).toEqual(STEP_NAMES.map(() => true))
+  expect([bars, ...stepBars].flatMap(loweredBars)).toEqual([])
   const { origin } = new URL(page.url())
   expect(requestedUrls.filter((url) => new URL(url).origin !== origin)).toEqual([])
 })
@@ -69,10 +79,7 @@ test('the list says what is done, what is running and what waits', async ({ page
   await changeTimerSpeed(page, 1)
 
   await expect(stepRows(page)).toHaveCount(10)
-  await expect(stepRows(page)).toContainText([
-    ...['Focus', 'Short list', 'Road trip', 'Liked Songs', 'Albums', 'Artists'],
-    ...['Followed playlists', 'Podcasts', 'Episodes', 'Audiobooks'],
-  ])
+  await expect(stepRows(page)).toContainText(STEP_NAMES)
   await expect(runningRow(page)).toHaveCount(1)
   await expect(stepRows(page).filter({ hasText: 'Audiobooks' })).toContainText('Waiting')
   await changeTimerSpeed(page, 20)
@@ -108,6 +115,9 @@ test('another language in the middle changes every text, and the migration goes 
   await expect(jobBar(page, JOB_BAR)).toHaveCount(0)
   await expect(page.getByText(/\d+ migrados, 0 omitidos, 0 fallidos de 498/)).toBeVisible()
   await expect(page.getByText('No cierres esta página')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Migración' })).toBeVisible()
+  const rows = page.getByRole('list', { name: 'Playlists y categorías' }).getByRole('listitem')
+  await expect(rows.nth(3)).toContainText('Canciones que te gustan')
   await expect(page.getByRole('listitem').filter({ hasText: 'En espera' })).not.toHaveCount(0)
   await changeTimerSpeed(page, 20)
   await expect(migrationState(page)).toHaveText('Terminada', FINISH_TIMEOUT)

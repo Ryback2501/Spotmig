@@ -85,3 +85,10 @@ export function runningRowTexts(page: Page): Promise<readonly string[]> {
 export function countsIn({ counts }: ShownBar): readonly number[] {
   return (counts.match(/\d+/g) ?? []).map(Number)
 }
+
+export function loweredBars(bars: readonly ShownBar[]): readonly ShownBar[] {
+  const figures = bars.map((bar) => [bar.percentage, ...countsIn(bar)])
+  return bars.filter((_bar, index) =>
+    figures[index]?.some((count, position) => count < (figures[index - 1]?.[position] ?? 0)),
+  )
+}
