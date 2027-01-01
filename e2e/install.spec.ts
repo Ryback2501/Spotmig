@@ -37,6 +37,30 @@ function installPrompts(page: Page): Promise<readonly string[]> {
   return page.evaluate((): readonly string[] => Reflect.get(window, 'installPrompts'))
 }
 
+function drawnArea(page: Page, iconAddress: string): Promise<{ reach: number; opacity: number }> {
+  return page.evaluate(async (address) => {
+    const icon = new Image()
+    icon.src = address
+    await icon.decode()
+    const size = icon.naturalWidth
+    const drawing = new OffscreenCanvas(size, size).getContext('2d')
+    drawing?.drawImage(icon, 0, 0)
+    const channels = drawing?.getImageData(0, 0, size, size).data ?? new Uint8ClampedArray()
+    const pixels = Array.from({ length: size * size }, (_, index) => ({
+      distance: Math.hypot((index % size) - size / 2, Math.floor(index / size) - size / 2) / size,
+      isDrawn: channels.subarray(index * 4, index * 4 + 3).some((channel) => channel > 0),
+      opacity: channels[index * 4 + 3] ?? 0,
+    }))
+    return pixels.reduce(
+      ({ reach, opacity }, pixel) => ({
+        reach: pixel.isDrawn ? Math.max(reach, pixel.distance) : reach,
+        opacity: Math.min(opacity, pixel.opacity),
+      }),
+      { reach: 0, opacity: 255 },
+    )
+  }, iconAddress)
+}
+
 test('the manifest has no errors, and every address is in the folder of the app', async ({
   page,
 }) => {
@@ -104,6 +128,18 @@ test('the icons have the sizes that Android, computers and iPhones ask for', asy
     ],
     apple: 180,
   })
+})
+
+test('the icon that can be cropped keeps its drawing inside the part that is always shown', async ({
+  page,
+}) => {
+  await page.goto('./')
+
+  const { reach, opacity } = await drawnArea(page, './icons/icon-maskable-512.png')
+
+  expect(reach).toBeGreaterThan(0.2)
+  expect(reach).toBeLessThan(0.4)
+  expect(opacity).toBe(255)
 })
 
 test('the button appears when the browser offers installing, and goes away once it is used', async ({
