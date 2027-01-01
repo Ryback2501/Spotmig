@@ -17,7 +17,9 @@ const OFFLINE_NOTICE =
   'There is no connection. You can see what is saved in this browser, but to continue you need a connection.'
 const SPANISH_OFFLINE_NOTICE =
   'No hay conexión. Puedes ver lo que está guardado en este navegador, pero para continuar necesitas conexión.'
-const APP_FILE = /^http:\/\/127\.0\.0\.1:4173\/Spotmig\/(index\.html|assets\/[\w-]+\.(css|js))$/
+const APP_FILE =
+  /^http:\/\/127\.0\.0\.1:4173\/Spotmig\/(index\.html|manifest\.webmanifest|assets\/[\w-]+\.(css|js)|icons\/[\w-]+\.png)$/
+const APP_FILE_COUNT = 8
 
 test.use({ serviceWorkers: 'allow' })
 test.setTimeout(60_000)
@@ -53,7 +55,7 @@ function savedAddresses(page: Page): Promise<readonly string[]> {
 
 async function expectOnlyAppFiles(page: Page): Promise<void> {
   const addresses = await savedAddresses(page)
-  expect(addresses).toHaveLength(3)
+  expect(addresses).toHaveLength(APP_FILE_COUNT)
   expect(addresses.filter((address) => !APP_FILE.test(address))).toEqual([])
 }
 
@@ -157,7 +159,7 @@ test('files that another site deleted are saved again at the next visit', async 
 
   await page.reload()
 
-  await expect.poll(() => savedAddresses(page)).toHaveLength(3)
+  await expect.poll(() => savedAddresses(page)).toHaveLength(APP_FILE_COUNT)
   await reloadOffline(page)
   await expect(page.getByRole('textbox')).toBeVisible()
 })
