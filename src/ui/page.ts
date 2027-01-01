@@ -5,6 +5,7 @@ import { signInFailure } from '../spotify/sign-in-failure.ts'
 import { failureScreen } from './failure-screen.ts'
 import { languageSelector } from './language-selector.ts'
 import { localizedElement } from './localized-element.ts'
+import { persistenceWarningBox } from './persistence-warning-box.ts'
 import { type SignInFailureActions, signInFailureScreen } from './sign-in-failure-screen.ts'
 import { type PageStep, StepList } from './step-list.ts'
 
@@ -14,6 +15,7 @@ export class Page {
   private readonly main = document.createElement('main')
   private readonly stepList: StepList
   private readonly screenArea = document.createElement('div')
+  private persistenceWarningBox: HTMLElement | null = null
 
   constructor(pageLanguage: PageLanguage) {
     this.pageLanguage = pageLanguage
@@ -39,6 +41,21 @@ export class Page {
     const warning = localizedElement('p', 'unlockedTabs.warning', this.pageLanguage)
     warning.className = 'page-warning'
     this.main.prepend(warning)
+  }
+
+  showPersistenceWarning(onClose: () => void): void {
+    this.removePersistenceWarning()
+    this.persistenceWarningBox = persistenceWarningBox(this.pageLanguage, () => {
+      this.removePersistenceWarning()
+      this.focusHeading()
+      onClose()
+    })
+    this.main.prepend(this.persistenceWarningBox)
+  }
+
+  removePersistenceWarning(): void {
+    this.persistenceWarningBox?.remove()
+    this.persistenceWarningBox = null
   }
 
   show(pageStep: PageStep, screen: HTMLElement): void {
@@ -67,8 +84,14 @@ export class Page {
   private replaceScreen(screen: HTMLElement): void {
     const isFirstScreen = !this.screenArea.hasChildNodes()
     this.screenArea.replaceChildren(screen)
-    const heading = screen.querySelector('h2')
-    if (heading !== null && !isFirstScreen) {
+    if (!isFirstScreen) {
+      this.focusHeading()
+    }
+  }
+
+  private focusHeading(): void {
+    const heading = this.screenArea.querySelector('h2')
+    if (heading !== null) {
       heading.tabIndex = -1
       heading.focus()
     }

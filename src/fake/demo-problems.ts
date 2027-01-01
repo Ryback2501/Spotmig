@@ -21,6 +21,7 @@ export const DEMO_PROBLEMS = [
   'not-available',
   'no-locks',
   'no-wake-lock',
+  'no-persistence',
   'newer-job',
   'no-storage',
 ] as const

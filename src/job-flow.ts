@@ -1,11 +1,14 @@
 import { BrowserJob, type SpotifyAccess } from './browser-job.ts'
 import type { ScreenWakeLock } from './browser/screen-wake-lock.ts'
+import type { StoragePersistence } from './browser/storage-persistence.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
 import { JobControl } from './job-control.ts'
 import { MigrationFlow } from './migration-flow.ts'
+import { PersistenceWarning } from './persistence-warning.ts'
 import type { StopCheck } from './engine/stopped-job.ts'
 import type { SignInFailure, SignInResult } from './spotify/sign-in-failure.ts'
 import type { JobDatabase } from './storage/job-database.ts'
+import { PersistenceWarningStorage } from './storage/persistence-warning-storage.ts'
 import { ConnectScreen } from './ui/connect-screen.ts'
 import type { Page } from './ui/page.ts'
 import { ReviewScreen } from './ui/review-screen.ts'
@@ -17,6 +20,7 @@ export interface JobFlowSettings {
   readonly jobDatabase: JobDatabase
   readonly spotifyAccess: SpotifyAccess
   readonly screenWakeLock: ScreenWakeLock
+  readonly storagePersistence: StoragePersistence
   readonly changeClientId: (() => void) | null
   readonly onResume?: () => void
   readonly onRetry?: () => void
@@ -30,6 +34,7 @@ export class JobFlow {
   private readonly browserJob: BrowserJob
   private readonly jobControl: JobControl
   private readonly migrationFlow: MigrationFlow
+  private readonly persistenceWarning: PersistenceWarning
   private readonly connectScreen: ConnectScreen
   private snapshotScreen: SnapshotScreen
 
@@ -37,7 +42,7 @@ export class JobFlow {
     this.page = page
     this.pageLanguage = pageLanguage
     this.settings = settings
-    const { jobDatabase, screenWakeLock, spotifyAccess } = settings
+    const { jobDatabase, screenWakeLock, spotifyAccess, storagePersistence } = settings
     this.browserJob = new BrowserJob(jobDatabase, spotifyAccess, (update) => {
       this.snapshotScreen.showUpdate(update)
     })
@@ -57,12 +62,21 @@ export class JobFlow {
       openReview: () => this.openReview(),
       startNewJob: discard,
     })
+    this.persistenceWarning = new PersistenceWarning(
+      page,
+      storagePersistence,
+      new PersistenceWarningStorage(jobDatabase),
+    )
     this.snapshotScreen = this.newSnapshotScreen()
     this.connectScreen = this.newConnectScreen()
   }
 
   async open(): Promise<void> {
-    switch (await this.browserJob.stage()) {
+    const stage = await this.browserJob.stage()
+    if (stage !== 'newer-version' && stage !== 'not-started') {
+      await this.persistenceWarning.showIfOpen()
+    }
+    switch (stage) {
       case 'not-started':
         this.showConnectStep()
         break
@@ -84,6 +98,7 @@ export class JobFlow {
   async openAfterSignIn(result: SignInResult): Promise<void> {
     const stage = await this.browserJob.stage()
     if (stage === 'snapshot' || stage === 'migration') {
+      await this.persistenceWarning.showIfOpen()
       await this.showStop(await this.browserJob.stoppedJob.checkAndStore(result))
     } else if (stage === 'newer-version' || result === 'signed-in') {
       await this.open()
@@ -134,6 +149,7 @@ export class JobFlow {
     return new ConnectScreen(this.pageLanguage, this.browserJob.accountConnections, {
       startSnapshot: () => {
         this.page.show('snapshot', this.snapshotScreen.element)
+        this.page.reportFailure(this.persistenceWarning.askBrowserOrWarn())
         this.page.reportFailure(this.runSnapshot())
       },
       changeClientId: this.settings.changeClientId,
@@ -165,6 +181,7 @@ export class JobFlow {
 
   private async discardJob(): Promise<void> {
     await this.browserJob.discardJob()
+    this.persistenceWarning.forget()
     this.settings.onDiscard?.()
     this.snapshotScreen = this.newSnapshotScreen()
     this.showConnectStep()

@@ -56,6 +56,9 @@ export const ENGLISH = {
   'freeTab.use': 'Use this tab',
   'unlockedTabs.warning':
     'Use only one tab: this browser cannot stop two tabs from changing the same migration.',
+  'persistenceWarning.explanation':
+    'This browser may delete an unfinished job when space runs low. It is safer to finish it without long breaks.',
+  'persistenceWarning.close': 'Close this warning',
   'connect.heading': 'Connect your two accounts',
   'connect.accountChoice':
     'Spotify’s page asks which account to use. If it shows the wrong one, choose “Not you?” there and sign in with the other one.',

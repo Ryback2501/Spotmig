@@ -26,6 +26,7 @@ it.each([
   ['?demo&problem=not-available', { kind: 'demo', problem: 'not-available', libraryName: null }],
   ['?demo&problem=no-locks', { kind: 'demo', problem: 'no-locks', libraryName: null }],
   ['?demo&problem=no-wake-lock', { kind: 'demo', problem: 'no-wake-lock', libraryName: null }],
+  ['?demo&problem=no-persistence', { kind: 'demo', problem: 'no-persistence', libraryName: null }],
   ['?demo&problem=newer-job', { kind: 'demo', problem: 'newer-job', libraryName: null }],
   ['?demo&problem=no-storage', { kind: 'demo', problem: 'no-storage', libraryName: null }],
   ['?demo&problem=nonsense', { kind: 'unknown-problem', problemName: 'nonsense' }],

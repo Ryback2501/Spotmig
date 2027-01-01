@@ -57,6 +57,9 @@ export const SPANISH: Dictionary = {
   'freeTab.use': 'Usar esta pestaña',
   'unlockedTabs.warning':
     'Usa solo una pestaña: este navegador no puede evitar que dos pestañas cambien la misma migración.',
+  'persistenceWarning.explanation':
+    'Este navegador puede borrar un trabajo sin terminar cuando falte espacio. Es más seguro terminarlo sin pausas largas.',
+  'persistenceWarning.close': 'Cerrar este aviso',
   'connect.heading': 'Conecta tus dos cuentas',
   'connect.accountChoice':
     'La página de Spotify pregunta qué cuenta usar. Si muestra la que no es, elige allí «¿No eres tú?» e inicia sesión con la otra.',
