@@ -174,6 +174,18 @@ test('holding Enter on Pause does not resume', async ({ page }) => {
   await expect(countdown(page)).toBeVisible()
 })
 
+test('holding Tab passes over the Pause button', async ({ page }) => {
+  await startMigration(page)
+  await changeTimeSpeed(page, 1)
+  await languageButton(page, 'English').focus()
+
+  await page.keyboard.down('Tab')
+  await expect(button(page, PAUSE_BUTTON)).toBeFocused()
+  await page.keyboard.down('Tab')
+
+  await expect(button(page, PAUSE_BUTTON)).not.toBeFocused()
+})
+
 test('a rate limit that goes on stops the migration, and Resume finishes it', async ({ page }) => {
   await startMigration(page, './?demo&problem=rate-limit-repeated')
 
