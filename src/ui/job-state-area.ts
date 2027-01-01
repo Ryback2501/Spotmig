@@ -1,9 +1,11 @@
 import { isPause, type JobState, resumeTime } from '../engine/job-state.ts'
+import type { SignInNotice } from '../engine/stopped-job.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { countdownText } from './countdown.ts'
 import { JobButton, type DiscardableJobActions } from './job-button.ts'
 import { jobStateText, type OwnTextKeys } from './job-state-text.ts'
 import { liveRegion, showLiveText } from './live-text.ts'
+import { signInNoticeText } from './sign-in-notice-text.ts'
 import { discardElements } from './warning-dialog.ts'
 
 const MILLISECONDS_PER_SECOND = 1000
@@ -29,10 +31,12 @@ export class JobStateArea {
   private readonly pageLanguage: PageLanguage
   private readonly ownTextKeys: OwnTextKeys
   private readonly stateLine = liveRegion('job-state')
+  private readonly noticeLine = liveRegion('job-notice')
   private readonly countdown = document.createElement('p')
   private readonly jobButton: JobButton
   private readonly discardButton: HTMLButtonElement
   private jobState: JobState = { state: 'running' }
+  private notices: readonly SignInNotice[] = []
   private countdownTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor(
@@ -57,7 +61,7 @@ export class JobStateArea {
     this.countdown.role = 'timer'
     this.element.className = 'job-state-area'
     const texts = document.createElement('div')
-    texts.append(this.stateLine, this.countdown)
+    texts.append(this.noticeLine, this.stateLine, this.countdown)
     const [button, warning] = discardElements(pageLanguage, () => {
       jobActions.discard()
     })
@@ -74,15 +78,23 @@ export class JobStateArea {
 
   show(jobState: JobState): void {
     this.jobState = jobState
+    this.notices = []
     this.jobButton.show(jobState)
     this.discardButton.hidden = !isPause(jobState)
     this.element.classList.toggle('is-paused', isPause(jobState))
     this.refresh()
   }
 
+  explain(notices: readonly SignInNotice[]): void {
+    this.notices = notices
+    this.refresh()
+  }
+
   private refresh(): void {
     clearTimeout(this.countdownTimer)
     const remainingMilliseconds = (awaitedTime(this.jobState) ?? 0) - Date.now()
+    const noticeTexts = this.notices.map((notice) => signInNoticeText(notice, this.pageLanguage))
+    showLiveText(this.noticeLine, noticeTexts.join(' '))
     showLiveText(this.stateLine, jobStateText(this.jobState, this.ownTextKeys, this.pageLanguage))
     this.stateLine.classList.toggle('is-warning', LIMIT_STATES.includes(this.jobState.state))
     this.stateLine.classList.toggle('is-error', FAILURE_STATES.includes(this.jobState.state))

@@ -174,6 +174,8 @@ export const SPANISH: Dictionary = {
     'En pausa: {account} y {otherAccount} tienen que volver a iniciar sesión.',
   'jobState.error':
     'En pausa: Spotify ha respondido con el error {status}. Puedes intentar reanudar.',
+  'jobState.differentAccount':
+    'Este trabajo empezó con {jobName} ({jobId}) como {account}, pero has iniciado sesión con {usedName} ({usedId}). Inicia sesión con {jobName}.',
   'account.source': 'la cuenta de origen',
   'account.destination': 'la cuenta de destino',
   'countdown.remaining': 'Quedan {time}',

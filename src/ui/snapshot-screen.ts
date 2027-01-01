@@ -1,6 +1,7 @@
 import { percentageOf } from '../engine/progress-figures.ts'
 import type { SnapshotPart, SnapshotUpdate } from '../engine/progress-update.ts'
 import type { SourceSnapshot } from '../engine/source-snapshot.ts'
+import type { SignInNotice } from '../engine/stopped-job.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { mainButton } from './buttons.ts'
 import { DownloadButton } from './download-button.ts'
@@ -69,6 +70,10 @@ export class SnapshotScreen {
     }
     this.actions.hidden = state.state !== 'finished'
     this.jobStateArea.show(state)
+  }
+
+  explain(notices: readonly SignInNotice[]): void {
+    this.jobStateArea.explain(notices)
   }
 
   private body(): HTMLElement {

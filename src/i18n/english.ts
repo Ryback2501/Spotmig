@@ -170,6 +170,8 @@ export const ENGLISH = {
   'jobState.signInNeeded': 'Paused: {account} has to sign in again.',
   'jobState.signInsNeeded': 'Paused: {account} and {otherAccount} have to sign in again.',
   'jobState.error': 'Paused: Spotify responded with error {status}. You can try to resume.',
+  'jobState.differentAccount':
+    'This job started with {jobName} ({jobId}) as {account}, but you signed in with {usedName} ({usedId}). Sign in with {jobName}.',
   'account.source': 'the source account',
   'account.destination': 'the destination account',
   'countdown.remaining': '{time} left',

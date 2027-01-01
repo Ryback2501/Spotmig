@@ -2,6 +2,7 @@ import { isPause } from '../engine/job-state.ts'
 import { type JobStep, runningStep } from '../engine/job-step.ts'
 import { percentage } from '../engine/progress-figures.ts'
 import type { MigrationUpdate } from '../engine/progress-update.ts'
+import type { SignInNotice } from '../engine/stopped-job.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { FiguresBar } from './figures-bar.ts'
 import { JobStateArea } from './job-state-area.ts'
@@ -57,6 +58,10 @@ export class MigrationScreen {
     this.jobStepList.show(update.steps, isPause(update.state) ? null : runningStep(update.steps))
     this.keepOpenNote.hidden = update.state.state === 'finished'
     this.refresh()
+  }
+
+  explain(notices: readonly SignInNotice[]): void {
+    this.jobStateArea.explain(notices)
   }
 
   private body(): HTMLElement {
