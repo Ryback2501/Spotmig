@@ -71,6 +71,7 @@ describe('finalReport of a playlist', () => {
           SKIPPED_ITEM,
         ],
         edit: null,
+        verification: { matchCount: 3, regionalCount: 0 },
       },
     ])
     expect(report.canRetry).toBe(true)
@@ -100,6 +101,7 @@ describe('finalReport of a playlist', () => {
           SKIPPED_ITEM,
         ],
         edit: { reason: 'edited-in-destination', choice: 'skip', replacedCopyCount: 0 },
+        verification: null,
       },
     ])
     expect(report.canRetry).toBe(false)
@@ -197,6 +199,7 @@ describe('finalReport of a job', () => {
     const { migrationStorage } = await startedJob(job)
 
     expect(await finalReport(job, migrationStorage)).toEqual({
+      figures: { migratedCount: 0, skippedCount: 0, failedCount: 0, totalCount: 0 },
       playlists: [],
       categories: [],
       notes: ['listening-progress-not-transferred', 'remove-app-access'],

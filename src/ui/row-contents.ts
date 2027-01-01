@@ -22,6 +22,21 @@ export function coveredRow(coverUrl: string | null, texts: HTMLElement): HTMLLIE
   return row
 }
 
+export function textRow(title: string, details: readonly string[]): HTMLLIElement {
+  const detail = document.createElement('div')
+  detail.append(
+    ...details.map((detailText) => {
+      const line = document.createElement('div')
+      line.textContent = detailText
+      return line
+    }),
+  )
+  const row = document.createElement('li')
+  row.className = 'text-row'
+  row.append(rowTexts(spotifyName(title), detail))
+  return row
+}
+
 export function rowList(rows: readonly HTMLElement[]): HTMLUListElement {
   const list = document.createElement('ul')
   list.className = 'row-list'

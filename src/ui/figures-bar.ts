@@ -1,5 +1,6 @@
 import { type Figures, percentage } from '../engine/progress-figures.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
+import { figuresText } from './figures-text.ts'
 import { ProgressBar } from './progress-bar.ts'
 import { spotifyName } from './row-contents.ts'
 
@@ -20,17 +21,8 @@ export class FiguresBar {
     this.title.textContent = name
     this.progressBar.show({
       name,
-      counts: this.counts(figures),
+      counts: figuresText(figures, this.pageLanguage),
       percentage: percentage(figures),
-    })
-  }
-
-  private counts({ migratedCount, skippedCount, failedCount, totalCount }: Figures): string {
-    return this.pageLanguage.text('migration.figures', {
-      migrated: this.pageLanguage.countText('count.migrated', migratedCount),
-      skipped: this.pageLanguage.countText('count.skipped', skippedCount),
-      failed: this.pageLanguage.countText('count.failed', failedCount),
-      total: this.pageLanguage.numberText(totalCount),
     })
   }
 }

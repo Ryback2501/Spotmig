@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { simulationReport } from '../scripts/sim/simulation.ts'
-import { snapshotFileName, snapshotFileText } from '../src/engine/snapshot-file.ts'
+import { jsonFileText } from '../src/engine/json-file.ts'
 import { ACCESS_TOKEN_LIFETIME_SECONDS } from '../src/fake/fake-tokens.ts'
 import { demoParts } from './demo-parts.ts'
 
@@ -34,7 +34,7 @@ describe('SnapshotJob', () => {
 
     const file = join(folder, 'snapshot.json')
     await simulationReport(['snapshot', '--export', file])
-    expect(snapshotFileText(await snapshotJob.snapshot())).toBe(readFileSync(file, 'utf8'))
+    expect(jsonFileText(await snapshotJob.snapshot())).toBe(readFileSync(file, 'utf8'))
     expect(clock.now() - startTime).toBe(12_600)
     expect(updates.at(-1)).toMatchObject({ state: { state: 'finished' }, totalCount: 9 })
   })
@@ -44,11 +44,5 @@ describe('SnapshotJob', () => {
     await clock.sleep(ACCESS_TOKEN_LIFETIME_SECONDS * 1000)
 
     expect(await snapshotJob.run()).toEqual({ status: 'finished' })
-  })
-})
-
-describe('snapshotFileName', () => {
-  it('has the local date', () => {
-    expect(snapshotFileName(new Date(2027, 0, 5, 23, 59))).toBe('spotmig-snapshot-2027-01-05.json')
   })
 })

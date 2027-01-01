@@ -43,6 +43,12 @@ Four others stop the migration, and the page says why. `problem=connection` lose
 the second playlist, with status 400. `problem=sign-in` cancels the sign-in of the destination account at the second
 add, and signing in again ends it. Resuming the migration ends all the other problems.
 
+Three others show in the result, and do not stop the migration. `problem=regional` makes the first 3 tracks of
+"Road trip" come back as other regional versions. `problem=refused-item` makes Spotify refuse the entry at position
+58 of "Road trip" until the failed items are retried. `problem=not-available` leaves out two episodes, as if they
+were not available in the country of the destination account, also when they are retried. In the large library, the
+first two change "Everything", and the third changes nothing because it has no episodes.
+
 `?demo&library=large` has another library, with one playlist of 5,000 entries and 3,000 liked songs, and responds in
 20 ms. An unknown problem or library is named on the page, and the demo does not start. The review shows the same
 figures as `npm run sim -- plan` for the same choices, and the migration the same as
@@ -168,12 +174,15 @@ that were edited, are never retried.
 
 The final report says, for each playlist and category of the job, how many entries were migrated, skipped and
 failed, and lists every entry that was not migrated with its position in SOURCE, its name and its reason. It is
-made from what the engine stored, so its counts always match the entries it lists, and only once the job has
-ended: a job that is paused or waits for a choice has none. A playlist that somebody edited carries the choice
-made, and after a fresh copy the report says that the edited one is still there. A retry is offered only when it
-would try something again, also for items that failed in an earlier job. Two notes are always there, because the
-engine cannot do either: the listening progress of podcasts is not transferred, and the app's access has to be
-removed from both accounts by hand.
+made from what the engine stored, so its counts always match the entries it lists. It also has the totals of the
+job, and for each copied playlist how many entries match and how many are the same track in another regional
+version. The page shows it as the result and downloads it as `spotmig-report-<date>.json`, where positions start
+at 0, while on the page they start at 1. There is a report only once the job has ended: a job that is paused or
+waits for a choice has none. A playlist that somebody edited carries the choice made, and after a fresh copy the
+report says that the edited one is still there. A retry is offered only when it would try something again, also
+for items that failed in an earlier job. Two notes are always there, because the engine cannot do either: the
+listening progress of podcasts is not transferred, and the app's access has to be removed from both accounts by
+hand.
 
 A job can stop at any request and continue from the last write that was confirmed. When the user pauses it, the
 request on its way finishes first, and so does the check after an uncertain write; then nothing more is sent.

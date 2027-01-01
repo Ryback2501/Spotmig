@@ -1,23 +1,8 @@
 import type { MigrationPlan, SkippedEntry } from '../engine/migration-plan.ts'
-import type { SnapshotPlaylist } from '../engine/snapshot-playlists.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { localizedElement } from './localized-element.ts'
-import { rowList, rowTexts, spotifyName } from './row-contents.ts'
-
-function skippedRow(title: string, details: readonly string[]): HTMLLIElement {
-  const detail = document.createElement('div')
-  detail.append(
-    ...details.map((detailText) => {
-      const line = document.createElement('div')
-      line.textContent = detailText
-      return line
-    }),
-  )
-  const row = document.createElement('li')
-  row.className = 'skipped-row'
-  row.append(rowTexts(spotifyName(title), detail))
-  return row
-}
+import { rowList } from './row-contents.ts'
+import { unmigratedItemRow, unmigratedPlaylistRow } from './unmigrated-rows.ts'
 
 export class SkippedList {
   readonly element = document.createElement('div')
@@ -30,36 +15,25 @@ export class SkippedList {
   }
 
   show({ playlists, skippedEntries }: MigrationPlan): void {
+    const { pageLanguage } = this
     const rows = [
-      ...playlists.flatMap((playlist) => this.playlistRows(playlist)),
-      ...skippedEntries.map((skippedEntry) => this.entryRow(skippedEntry)),
+      ...playlists.flatMap((playlist) =>
+        playlist.kind === 'skipped'
+          ? [unmigratedPlaylistRow(playlist.playlist.name, playlist.reason, pageLanguage)]
+          : [],
+      ),
+      ...skippedEntries.map((skippedEntry) =>
+        unmigratedItemRow(this.place(skippedEntry), skippedEntry, pageLanguage),
+      ),
     ]
-    this.rowList.ariaLabel = this.pageLanguage.text('skipped.heading')
+    this.rowList.ariaLabel = pageLanguage.text('skipped.heading')
     this.rowList.replaceChildren(...rows)
     this.element.hidden = rows.length === 0
   }
 
-  private playlistRows(snapshotPlaylist: SnapshotPlaylist): readonly HTMLLIElement[] {
-    if (snapshotPlaylist.kind !== 'skipped') {
-      return []
-    }
-    const { playlist, reason } = snapshotPlaylist
-    const reasonText = this.pageLanguage.text(`skipped.${reason}`)
-    return [skippedRow(playlist.name, [this.pageLanguage.text('skipped.playlist'), reasonText])]
-  }
-
-  private entryRow({ container, position, itemName, reason }: SkippedEntry): HTMLLIElement {
-    const { pageLanguage } = this
-    const place =
-      container.kind === 'playlist'
-        ? container.name
-        : pageLanguage.text(`category.${container.name}`)
-    return skippedRow(itemName ?? pageLanguage.text('skipped.unnamed'), [
-      pageLanguage.text('skipped.place', {
-        place,
-        position: pageLanguage.numberText(position + 1),
-      }),
-      pageLanguage.text(`skipped.${reason}`),
-    ])
+  private place({ container }: SkippedEntry): string {
+    return container.kind === 'playlist'
+      ? container.name
+      : this.pageLanguage.text(`category.${container.name}`)
   }
 }

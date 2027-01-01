@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { currentStep } from './demo-parts.ts'
+import { button, currentStep } from './demo-parts.ts'
 import {
   announcements,
   countsIn,
@@ -10,9 +10,12 @@ import {
   jobBar,
   loweredBars,
   migrationState,
+  processedRowCounts,
+  RESUME_BUTTON,
   runningRow,
   runningRowTexts,
   shownBars,
+  shownJobStates,
   startMigration,
   stepRows,
   waitForEnd,
@@ -45,9 +48,10 @@ test('the migration runs to the end, and no number ever goes down', async ({ pag
   await waitForEnd(page)
 
   await expect(page.getByText(FINAL_COUNTS)).toBeVisible()
-  await expect(jobBar(page)).toHaveAttribute('aria-valuenow', '100')
   await expect(page.getByText('Keep this page open')).toBeHidden()
+  expect((await shownJobStates(page)).at(-1)).toBe('Finished')
   const bars = await shownBars(page, JOB_BAR)
+  expect(bars.at(-1)).toEqual({ name: JOB_BAR, counts: FINAL_COUNTS, percentage: 100 })
   expect(new Set(bars.map(({ percentage }) => percentage)).size).toBeGreaterThan(10)
   const stepBars = await Promise.all(STEP_NAMES.map((name) => shownBars(page, name)))
   expect(stepBars.map((shown) => shown.length > 0)).toEqual(STEP_NAMES.map(() => true))
@@ -85,8 +89,7 @@ test('the list says what is done, what is running and what waits', async ({ page
   await changeTimeSpeed(page, 20)
   await waitForEnd(page)
 
-  await expect(stepRows(page).filter({ hasText: 'Done' })).toHaveCount(10)
-  await expect(runningRow(page)).toHaveCount(0)
+  expect((await processedRowCounts(page)).at(-1)).toBe(10)
   expect(await runningRowTexts(page)).toEqual([
     ...['FocusRunning', 'Short listRunning', 'Road tripRunning', 'Liked SongsRunning'],
     ...['AlbumsRunning', 'ArtistsRunning', 'Followed playlistsRunning', 'PodcastsRunning'],
@@ -96,10 +99,12 @@ test('the list says what is done, what is running and what waits', async ({ page
 
 test('a playlist that kept changing is marked as skipped', async ({ page }) => {
   await startMigration(page, './?demo&problem=changing')
-  await waitForEnd(page)
+  await changeTimeSpeed(page, 1)
 
   await expect(stepRows(page).filter({ hasText: 'Focus' })).toContainText('Skipped')
-  await expect(stepRows(page).filter({ hasText: 'Done' })).toHaveCount(9)
+  await changeTimeSpeed(page, 20)
+  await waitForEnd(page)
+  expect((await processedRowCounts(page)).at(-1)).toBe(9)
 })
 
 test('another language in the middle changes every text, and the migration goes on', async ({
@@ -120,7 +125,7 @@ test('another language in the middle changes every text, and the migration goes 
   await expect(rows.nth(3)).toContainText('Canciones que te gustan')
   await expect(page.getByRole('listitem').filter({ hasText: 'En espera' })).not.toHaveCount(0)
   await changeTimeSpeed(page, 20)
-  await expect(migrationState(page)).toHaveText('Terminada', FINISH_TIMEOUT)
+  await waitForEnd(page, 'Resultado')
   await expect(page.getByText('495 migrados, 3 omitidos, 0 fallidos de 498')).toBeVisible()
   const bars = await shownBars(page, 'Toda la migración')
   const migratedCounts = bars.map((bar) => countsIn(bar)[0] ?? 0)
@@ -150,28 +155,31 @@ test('a library that the demo does not have is named, and the demo does not star
 test('each bar has its role, its name and its lowest, highest and current value', async ({
   page,
 }) => {
-  await startMigration(page)
-  await waitForEnd(page)
+  await startMigration(page, './?demo&problem=quota-unknown')
+  await expect(button(page, RESUME_BUTTON)).toBeVisible(FINISH_TIMEOUT)
 
   const bars = page.getByRole('progressbar')
   await expect(bars).toHaveCount(2)
   await expect(bars.nth(0)).toHaveAccessibleName(JOB_BAR)
-  await expect(bars.nth(1)).toHaveAccessibleName('Audiobooks')
+  await expect(bars.nth(1)).toHaveAccessibleName('Short list')
   await expect(bars.nth(0)).toHaveAttribute('aria-valuemin', '0')
   await expect(bars.nth(0)).toHaveAttribute('aria-valuemax', '100')
-  await expect(bars.nth(0)).toHaveAttribute('aria-valuenow', '100')
-  await expect(bars.nth(0)).toHaveAttribute('aria-valuetext', FINAL_COUNTS)
+  await expect(bars.nth(0)).toHaveAttribute('aria-valuenow', '2')
+  await expect(bars.nth(0)).toHaveAttribute(
+    'aria-valuetext',
+    '12 migrated, 0 skipped, 0 failed of 498',
+  )
   await expect(bars.nth(1)).toHaveAttribute('aria-valuemin', '0')
   await expect(bars.nth(1)).toHaveAttribute('aria-valuemax', '100')
-  await expect(bars.nth(1)).toHaveAttribute('aria-valuenow', '100')
+  await expect(bars.nth(1)).toHaveAttribute('aria-valuenow', '0')
 })
 
 test('the state is announced, and the percentage at most once every 10%', async ({ page }) => {
   await startMigration(page)
-  await waitForEnd(page)
-
   await expect(migrationState(page)).toHaveRole('status')
   await expect(page.locator('.migration-announcement')).toHaveRole('status')
+  await waitForEnd(page)
+
   const tens = (await announcements(page)).map((text) => Math.floor(Number.parseInt(text, 10) / 10))
   expect(tens.length).toBeGreaterThan(5)
   expect(new Set(tens).size).toBe(tens.length)
@@ -202,7 +210,8 @@ test('the progress stays in view on a phone, above the list', async ({ page }) =
 test('the list is beside the progress on a wide screen', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await startMigration(page)
-  await waitForEnd(page)
+  await changeTimeSpeed(page, 1)
+  await expect(jobBar(page)).toBeVisible(FINISH_TIMEOUT)
 
   const barBox = await jobBar(page).boundingBox()
   const rowBox = await stepRows(page).first().boundingBox()
@@ -221,15 +230,6 @@ test('nothing is cut off at 320 px, and nothing is green', async ({ page }) => {
   await waitForEnd(page)
 
   expect(await overflowingElements(page)).toEqual([])
-  const percentageLineCount = await page
-    .getByText('100%', { exact: true })
-    .first()
-    .evaluate((percentage) => {
-      const text = document.createRange()
-      text.selectNodeContents(percentage)
-      return text.getClientRects().length
-    })
-  expect(percentageLineCount).toBe(1)
   await languageButton(page, 'Español').click()
   expect(await overflowingElements(page)).toEqual([])
 })

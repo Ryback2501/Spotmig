@@ -1,22 +1,28 @@
 import { DemoEngine } from './demo-engine.ts'
+import type { FinalReport } from './engine/final-report.ts'
 import type { LikedOrder } from './engine/library-migration.ts'
+import type { MigrationRun } from './engine/migration-run.ts'
 import type { MigrationJob } from './engine/migration.ts'
 import type { JobOutcome } from './engine/pausable-job.ts'
-import { snapshotFileName, snapshotFileText } from './engine/snapshot-file.ts'
 import type { DemoOptions } from './fake/demo-spotify.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
 import { DEMO_DATABASE_NAME, JobDatabase } from './storage/job-database.ts'
 import { ConnectScreen } from './ui/connect-screen.ts'
-import { downloadJson } from './ui/file-download.ts'
 import type { JobActions } from './ui/job-button.ts'
 import { MigrationScreen } from './ui/migration-screen.ts'
 import type { Page } from './ui/page.ts'
+import { ResultScreen } from './ui/result-screen.ts'
 import { ReviewScreen } from './ui/review-screen.ts'
 import { SnapshotScreen } from './ui/snapshot-screen.ts'
 
 interface DemoSettings {
   readonly jobDatabase: JobDatabase
   readonly options: DemoOptions
+}
+
+interface ChosenMigration {
+  readonly job: MigrationJob
+  readonly likedOrder: LikedOrder
 }
 
 function checkOutcome(jobName: string, outcome: JobOutcome): void {
@@ -46,7 +52,7 @@ class Demo {
       openReview: () => {
         this.reportFailure(this.openReview())
       },
-      download: () => this.downloadSnapshot(),
+      snapshot: () => this.demoEngine.snapshotJob.snapshot(),
     })
     this.demoEngine = new DemoEngine(jobDatabase, options, (update) => {
       this.snapshotScreen.showUpdate(update)
@@ -70,33 +76,60 @@ class Demo {
     checkOutcome('snapshot', await this.demoEngine.snapshotJob.run())
   }
 
-  private async downloadSnapshot(): Promise<void> {
-    const snapshot = await this.demoEngine.snapshotJob.snapshot()
-    downloadJson(snapshotFileName(new Date()), snapshotFileText(snapshot))
-  }
-
   private async openReview(): Promise<void> {
     const snapshot = await this.demoEngine.snapshotJob.snapshot()
     const reviewScreen = new ReviewScreen(snapshot, this.pageLanguage, (plan, likedOrder) => {
-      this.reportFailure(this.migrate(plan, likedOrder))
+      this.reportFailure(this.migrate({ job: plan, likedOrder }))
     })
     this.page.show('review', reviewScreen.element)
   }
 
-  private async migrate(job: MigrationJob, likedOrder: LikedOrder): Promise<void> {
+  private migrate(chosenMigration: ChosenMigration): Promise<void> {
+    const { job, likedOrder } = chosenMigration
+    return this.followMigration(chosenMigration, (migrationRun) =>
+      migrationRun.run(job, likedOrder),
+    )
+  }
+
+  private retry(chosenMigration: ChosenMigration): Promise<void> {
+    const { job, likedOrder } = chosenMigration
+    this.demoEngine.acceptRefusedItems()
+    return this.followMigration(chosenMigration, (migrationRun) =>
+      migrationRun.retry(job, likedOrder),
+    )
+  }
+
+  private async followMigration(
+    chosenMigration: ChosenMigration,
+    start: (migrationRun: MigrationRun) => Promise<JobOutcome>,
+  ): Promise<void> {
+    const { job, likedOrder } = chosenMigration
     const migrationRun = this.demoEngine.migrationRun((update) => {
       migrationScreen.showUpdate(update)
     })
+    const showEnd = async (outcome: JobOutcome): Promise<void> => {
+      checkOutcome('migration', outcome)
+      if (outcome.status === 'finished') {
+        this.showResult(await migrationRun.report(job), chosenMigration)
+      }
+    }
     const resume = async (): Promise<void> => {
       this.demoEngine.endProblem()
-      checkOutcome('migration', await migrationRun.resume(job, likedOrder))
+      await showEnd(await migrationRun.resume(job, likedOrder))
     }
     const pause = (): void => {
       migrationRun.pause()
     }
     const migrationScreen = new MigrationScreen(this.pageLanguage, this.jobActions(pause, resume))
     this.page.show('migrate', migrationScreen.element)
-    checkOutcome('migration', await migrationRun.run(job, likedOrder))
+    await showEnd(await start(migrationRun))
+  }
+
+  private showResult(report: FinalReport, chosenMigration: ChosenMigration): void {
+    const resultScreen = new ResultScreen(report, this.pageLanguage, () => {
+      this.reportFailure(this.retry(chosenMigration))
+    })
+    this.page.show('result', resultScreen.element)
   }
 
   private jobActions(pause: () => void, resume: () => Promise<void>): JobActions {

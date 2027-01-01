@@ -163,6 +163,7 @@ describe('sim migrate --report-json', () => {
     expect(lines.at(-1)).toBe(`Final report written to ${file}`)
     expect(text).not.toContain('fake-token-')
     expect(JSON.parse(text)).toEqual({
+      figures: { migratedCount: 251, skippedCount: 2, failedCount: 2, totalCount: 255 },
       playlists: [
         {
           status: 'processed',
@@ -174,6 +175,7 @@ describe('sim migrate --report-json', () => {
             { position: 200, itemName: null, reason: 'unavailable' },
           ],
           edit: null,
+          verification: { matchCount: 247, regionalCount: 0 },
         },
       ],
       categories: [

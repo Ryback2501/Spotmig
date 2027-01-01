@@ -60,6 +60,10 @@ export class DemoEngine {
     return new MigrationRun(jobEngine, this.migrationStorage, migrationProgress)
   }
 
+  acceptRefusedItems(): void {
+    this.demoSpotify.acceptRefusedItems()
+  }
+
   endProblem(): void {
     this.demoSpotify.endProblem()
   }

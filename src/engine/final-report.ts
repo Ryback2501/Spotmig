@@ -10,7 +10,7 @@ import {
   type PlaylistVerification,
   type UncopiedEntry,
 } from './playlist-verification.ts'
-import type { Figures } from './progress-figures.ts'
+import { type Figures, totalFigures } from './progress-figures.ts'
 import { inSourceOrder, migratableCount, type SnapshotEntry } from './snapshot-entries.ts'
 import type { PlaylistToCopy, SnapshotPlaylist } from './snapshot-playlists.ts'
 import type { EntrySkipReason, PlaylistSkipReason } from './snapshot-storage.ts'
@@ -31,6 +31,11 @@ export interface ReportedEdit {
   readonly replacedCopyCount: number
 }
 
+export interface ReportedVerification {
+  readonly matchCount: number
+  readonly regionalCount: number
+}
+
 interface ReportedEntries {
   readonly status: 'processed'
   readonly figures: Figures
@@ -38,7 +43,11 @@ interface ReportedEntries {
 }
 
 export type ReportedPlaylist =
-  | (ReportedEntries & { readonly name: string; readonly edit: ReportedEdit | null })
+  | (ReportedEntries & {
+      readonly name: string
+      readonly edit: ReportedEdit | null
+      readonly verification: ReportedVerification | null
+    })
   | { readonly status: 'skipped'; readonly name: string; readonly reason: PlaylistSkipReason }
 
 export type ReportedCategory =
@@ -50,6 +59,7 @@ const REPORT_NOTES = ['listening-progress-not-transferred', 'remove-app-access']
 export type ReportNote = (typeof REPORT_NOTES)[number]
 
 export interface FinalReport {
+  readonly figures: Figures
   readonly playlists: readonly ReportedPlaylist[]
   readonly categories: readonly ReportedCategory[]
   readonly notes: readonly ReportNote[]
@@ -101,6 +111,16 @@ function reportedEdit(
     : null
 }
 
+function reportedVerification(
+  verification: PlaylistVerification | null,
+): ReportedVerification | null {
+  if (verification?.status !== 'compared') {
+    return null
+  }
+  const { matchCount, regionalCount } = verification
+  return { matchCount, regionalCount }
+}
+
 async function copiedPlaylist(
   { playlist, entries }: PlaylistToCopy,
   migrationStorage: MigrationStorage,
@@ -115,6 +135,7 @@ async function copiedPlaylist(
     name: playlist.name,
     ...reportedEntries(entries, failedEntries),
     edit: reportedEdit(verification, replacedCopyCount),
+    verification: reportedVerification(verification),
   }
 }
 
@@ -182,19 +203,25 @@ async function canRetry(
   )
 }
 
+function figuresIn(parts: readonly (ReportedPlaylist | ReportedCategory)[]): Figures {
+  return totalFigures(parts.flatMap((part) => (part.status === 'processed' ? [part.figures] : [])))
+}
+
 export async function finalReport(
   job: MigrationJob,
   migrationStorage: MigrationStorage,
 ): Promise<FinalReport> {
   const { playlists, categories } = await endedJob(job, migrationStorage)
-  const reportedPlaylists = await Promise.all(
+  const playlistReports = await Promise.all(
     playlists.map((playlist) => reportedPlaylist(playlist, migrationStorage)),
   )
+  const reportedPlaylists = playlistReports.flat()
   const reportedCategories = await Promise.all(
     categories.map((category) => reportedCategory(category, migrationStorage)),
   )
   return {
-    playlists: reportedPlaylists.flat(),
+    figures: figuresIn([...reportedPlaylists, ...reportedCategories]),
+    playlists: reportedPlaylists,
     categories: reportedCategories,
     notes: REPORT_NOTES,
     canRetry: await canRetry(job, migrationStorage),
