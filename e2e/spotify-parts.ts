@@ -12,9 +12,18 @@ import { FakeTokens } from '../src/fake/fake-tokens.ts'
 import { TokenCheckingHttpClient } from '../src/fake/token-checking-http-client.ts'
 import type { HttpMethod, HttpResponse } from '../src/spotify/http-client.ts'
 import type { Role } from '../src/spotify/spotify-request.ts'
-import { button, DESTINATION_BUTTON, SOURCE_BUTTON } from './demo-parts.ts'
+import {
+  button,
+  DESTINATION_BUTTON,
+  REVIEW_BUTTON,
+  SNAPSHOT_BUTTON,
+  SNAPSHOT_TIMEOUT,
+  SOURCE_BUTTON,
+} from './demo-parts.ts'
 
 export const CLIENT_ID = '0123456789abcdef0123456789abcdef'
+export const SOURCE_SIGN_IN_BUTTON = 'Sign in to the source account'
+export const DESTINATION_SIGN_IN_BUTTON = 'Sign in to the destination account'
 export const OTHER_CLIENT_ID = 'fedcba9876543210fedcba9876543210'
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE'] as const satisfies readonly HttpMethod[]
@@ -245,6 +254,12 @@ export async function signInToBothAccounts(page: Page): Promise<void> {
   await chooseAccount(page, 'Demo Source')
   await button(page, DESTINATION_BUTTON).click()
   await chooseAccount(page, 'Demo Destination')
+}
+
+export async function openRealReview(page: Page): Promise<void> {
+  await signInToBothAccounts(page)
+  await button(page, SNAPSHOT_BUTTON).click()
+  await button(page, REVIEW_BUTTON).click(SNAPSHOT_TIMEOUT)
 }
 
 interface StoredContents {

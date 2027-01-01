@@ -1,12 +1,17 @@
 import type { ScreenWakeLock } from './browser/screen-wake-lock.ts'
 import type { AccountConnections } from './engine/account-connections.ts'
 import type { JobOutcome } from './engine/pausable-job.ts'
+import type { StopCheck, StoppedJob } from './engine/stopped-job.ts'
+import { signInResult } from './spotify/sign-in-failure.ts'
+import type { Role } from './spotify/spotify-request.ts'
 import type { DiscardableJobActions } from './ui/job-button.ts'
 import type { Page } from './ui/page.ts'
 
 interface JobControlSettings {
   readonly accountConnections: AccountConnections
+  readonly stoppedJob: StoppedJob
   readonly screenWakeLock: ScreenWakeLock
+  showStop(stopCheck: StopCheck): Promise<void>
   discard(): Promise<void>
 }
 
@@ -31,7 +36,7 @@ export class JobControl {
         this.page.reportFailure(resume())
       },
       signIn: (role) => {
-        this.page.reportFailure(this.settings.accountConnections.signInAgain(role).then(resume))
+        this.page.reportFailure(this.signIn(role, resume))
       },
       discard: () => {
         this.page.reportFailure(this.settings.discard())
@@ -40,7 +45,12 @@ export class JobControl {
   }
 
   async waitForOutcome(jobName: string, pendingOutcome: Promise<JobOutcome>): Promise<JobOutcome> {
-    const outcome = await this.settings.screenWakeLock.keepDuring(pendingOutcome)
+    const { screenWakeLock, showStop, stoppedJob } = this.settings
+    const outcome = await screenWakeLock.keepDuring(pendingOutcome)
+    if (isDifferentAccount(outcome)) {
+      await showStop(await stoppedJob.checkAndStore(null))
+      return outcome
+    }
     const state = outcome.status === 'paused' ? outcome.pause.state : null
     const canGoOn = state !== null && state !== 'waiting-for-choice'
     if (outcome.status !== 'finished' && !canGoOn) {
@@ -48,4 +58,15 @@ export class JobControl {
     }
     return outcome
   }
+
+  private async signIn(role: Role, resume: () => Promise<void>): Promise<void> {
+    const { accountConnections, showStop, stoppedJob } = this.settings
+    const result = await signInResult(accountConnections.signInAgain(role))
+    const stopCheck = await stoppedJob.checkAndStore(result)
+    await (stopCheck.goesOn ? resume() : showStop(stopCheck))
+  }
+}
+
+function isDifferentAccount(outcome: JobOutcome): boolean {
+  return outcome.status === 'accounts-refused' && outcome.refusal.reason === 'different-account'
 }

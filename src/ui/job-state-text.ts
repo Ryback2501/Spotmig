@@ -1,19 +1,15 @@
 import { isPause, type JobState } from '../engine/job-state.ts'
 import type { TextKey } from '../i18n/dictionary.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
-
-const ACCOUNT_KEY_BY_ROLE = {
-  SOURCE: 'account.source',
-  DESTINATION: 'account.destination',
-} as const
+import { accountText } from './account-text.ts'
 
 export type OwnTextKeys = Readonly<Record<'running' | 'finished', TextKey>>
 
-function stateKey({ state }: JobState, ownTextKeys: OwnTextKeys): TextKey {
-  switch (state) {
+function stateKey(jobState: JobState, ownTextKeys: OwnTextKeys): TextKey {
+  switch (jobState.state) {
     case 'running':
     case 'finished':
-      return ownTextKeys[state]
+      return ownTextKeys[jobState.state]
     case 'waiting-rate-limit':
       return 'jobState.waiting'
     case 'paused-rate-limit':
@@ -27,7 +23,7 @@ function stateKey({ state }: JobState, ownTextKeys: OwnTextKeys): TextKey {
     case 'paused-forbidden':
       return 'jobState.forbidden'
     case 'sign-in-needed':
-      return 'jobState.signInNeeded'
+      return jobState.roles.length > 1 ? 'jobState.signInsNeeded' : 'jobState.signInNeeded'
     case 'paused-error':
       return 'jobState.error'
     case 'paused':
@@ -41,7 +37,13 @@ function stateValues(
   pageLanguage: PageLanguage,
 ): Readonly<Record<string, string>> {
   if ('role' in jobState) {
-    return { account: pageLanguage.text(ACCOUNT_KEY_BY_ROLE[jobState.role]) }
+    return { account: accountText(jobState.role, pageLanguage) }
+  }
+  if ('roles' in jobState) {
+    const [account = '', otherAccount = ''] = jobState.roles.map((role) =>
+      accountText(role, pageLanguage),
+    )
+    return { account, otherAccount }
   }
   return 'status' in jobState ? { status: String(jobState.status) } : {}
 }

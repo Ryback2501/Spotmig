@@ -15,6 +15,8 @@ export type SignInFailure =
   | 'quota-exhausted'
   | 'spotify-problem'
 
+export type SignInResult = 'signed-in' | SignInFailure
+
 export class SignInError extends Error {
   override readonly name = 'SignInError'
   readonly failure: SignInFailure
@@ -46,4 +48,17 @@ export function signInFailure(error: unknown): SignInFailure | null {
     return refusalFailure(error.response)
   }
   return error instanceof SignInNeededError ? 'spotify-problem' : null
+}
+
+export async function signInResult(pendingSignIn: Promise<void>): Promise<SignInResult> {
+  try {
+    await pendingSignIn
+    return 'signed-in'
+  } catch (error) {
+    const failure = signInFailure(error)
+    if (failure === null) {
+      throw error
+    }
+    return failure
+  }
 }

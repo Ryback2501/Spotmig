@@ -87,7 +87,7 @@ describe('sim migrate --store indexeddb', () => {
     expect(recordCounts(lines)).toEqual([2])
     expect(printedRecords(lines)).toEqual([
       {
-        key: 'spotmig:account-id-by-role',
+        key: 'spotmig:account-profile-by-role',
         schemaVersion: 2,
         value: '{"SOURCE":"demo-source-account","DESTINATION":"demo-destination-account"}',
       },

@@ -3,7 +3,7 @@ import { type FinalReport, finalReport } from './engine/final-report.ts'
 import { JobEngine, type JobEngineDependencies } from './engine/job-engine.ts'
 import { type JobLibrary, jobLibrary } from './engine/job-library.ts'
 import type { JobPause } from './engine/job-pause.ts'
-import { type JobStage, jobStage, storedPause } from './engine/job-stage.ts'
+import { type JobStage, jobStage } from './engine/job-stage.ts'
 import { type ChosenMigration, latestMigration } from './engine/latest-run.ts'
 import { MigrationProgress } from './engine/migration-progress.ts'
 import { MigrationRun } from './engine/migration-run.ts'
@@ -13,6 +13,7 @@ import type { MigrationUpdate, ProgressListener, SnapshotUpdate } from './engine
 import { SnapshotJob } from './engine/snapshot-job.ts'
 import { SnapshotProgress } from './engine/snapshot-progress.ts'
 import type { SnapshotStorage } from './engine/snapshot-storage.ts'
+import { StoppedJob } from './engine/stopped-job.ts'
 import type { Role } from './spotify/spotify-request.ts'
 import { SystemClock } from './spotify/system-clock.ts'
 import type { AccountTokens } from './spotify/token-storage.ts'
@@ -31,6 +32,7 @@ export interface SpotifyAccess extends Pick<
 export class BrowserJob {
   readonly accountConnections: AccountConnections
   readonly snapshotJob: SnapshotJob
+  readonly stoppedJob: StoppedJob
   private readonly jobDatabase: JobDatabase
   private readonly jobEngineDependencies: JobEngineDependencies
   private readonly migrationStorage: MigrationStorage
@@ -59,6 +61,8 @@ export class BrowserJob {
       spotifyAccess.tokenStorageByRole,
       jobEngine.accountIdsReaderByRole,
     )
+    const { clock, jobStorage } = this.jobEngineDependencies
+    this.stoppedJob = new StoppedJob(jobStorage, jobEngine.singleTryReaderByRole, clock)
   }
 
   stage(): Promise<JobStage> {
@@ -67,16 +71,8 @@ export class BrowserJob {
     return jobStage({ jobStorage, snapshotStorage, migrationStorage })
   }
 
-  async storedPause(): Promise<JobPause> {
-    const { clock, jobStorage, tokenStorageByRole } = this.jobEngineDependencies
-    const pause = await storedPause(jobStorage, clock.now())
-    const hasSignedInAgain =
-      pause.state === 'sign-in-needed' && (await tokenStorageByRole[pause.role].tokens()) !== null
-    return hasSignedInAgain ? { state: 'paused' } : pause
-  }
-
-  async reportStoppedSnapshot(): Promise<void> {
-    await this.snapshotProgress.report(await this.storedPause())
+  reportStoppedSnapshot(pause: JobPause): Promise<void> {
+    return this.snapshotProgress.report(pause)
   }
 
   async latestMigration(): Promise<ChosenMigration> {

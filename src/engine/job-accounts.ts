@@ -1,6 +1,6 @@
-import type { AccountIds, AccountIdsReader } from '../spotify/account-ids.ts'
+import { type AccountIds, type AccountIdsReader, missingRoles } from '../spotify/account-ids.ts'
 import type { Role } from '../spotify/spotify-request.ts'
-import type { AccountIdByRole, JobStorage } from './job-storage.ts'
+import type { AccountProfileByRole, JobStorage } from './job-storage.ts'
 
 export type AccountRefusal =
   | { readonly reason: 'same-account'; readonly accountId: string }
@@ -16,6 +16,7 @@ export type AccountIdsByRole = Readonly<Record<Role, AccountIds>>
 export type AccountCheck =
   | { readonly status: 'accepted'; readonly accountIdsByRole: AccountIdsByRole }
   | { readonly status: 'refused'; readonly refusal: AccountRefusal }
+  | { readonly status: 'sign-in-needed'; readonly roles: readonly Role[] }
 
 function differentAccount(role: Role, accountId: string, storedAccountId: string): AccountCheck {
   return {
@@ -36,43 +37,51 @@ export class JobAccounts {
     this.jobStorage = jobStorage
   }
 
+  missingRoles(): Promise<readonly Role[]> {
+    return missingRoles(this.accountIdsReaderByRole)
+  }
+
+  async signOut(roles: readonly Role[]): Promise<void> {
+    await Promise.all(roles.map((role) => this.accountIdsReaderByRole[role].signOut()))
+  }
+
   async checkAndStore(): Promise<AccountCheck> {
-    const storedAccountIdByRole = await this.jobStorage.accountIdByRole()
-    return storedAccountIdByRole === null
+    const roles = await this.missingRoles()
+    if (roles.length > 0) {
+      return { status: 'sign-in-needed', roles }
+    }
+    const jobAccountByRole = await this.jobStorage.accountProfileByRole()
+    return jobAccountByRole === null
       ? this.startWithAccounts()
-      : this.continueWithAccounts(storedAccountIdByRole)
+      : this.continueWithAccounts(jobAccountByRole)
   }
 
   private async startWithAccounts(): Promise<AccountCheck> {
-    const source = await this.accountIdsReaderByRole.SOURCE.accountIds()
-    const destination = await this.accountIdsReaderByRole.DESTINATION.accountIds()
-    if (source.accountId === destination.accountId) {
-      return {
-        status: 'refused',
-        refusal: { reason: 'same-account', accountId: source.accountId },
-      }
+    const source = await this.accountIdsReaderByRole.SOURCE.knownOrReadProfile()
+    const destination = await this.accountIdsReaderByRole.DESTINATION.knownOrReadProfile()
+    const { accountId } = source.accountIds
+    if (accountId === destination.accountIds.accountId) {
+      return { status: 'refused', refusal: { reason: 'same-account', accountId } }
     }
-    await this.jobStorage.saveAccountIdByRole({
-      SOURCE: source.accountId,
-      DESTINATION: destination.accountId,
-    })
-    return { status: 'accepted', accountIdsByRole: { SOURCE: source, DESTINATION: destination } }
+    await this.jobStorage.saveAccountProfileByRole({ SOURCE: source, DESTINATION: destination })
+    return {
+      status: 'accepted',
+      accountIdsByRole: { SOURCE: source.accountIds, DESTINATION: destination.accountIds },
+    }
   }
 
-  private async continueWithAccounts(
-    storedAccountIdByRole: AccountIdByRole,
-  ): Promise<AccountCheck> {
+  private async continueWithAccounts({
+    SOURCE: jobSource,
+    DESTINATION: jobDestination,
+  }: AccountProfileByRole): Promise<AccountCheck> {
     const source = await this.accountIdsReaderByRole.SOURCE.accountIds()
-    if (source.accountId !== storedAccountIdByRole.SOURCE) {
-      return differentAccount('SOURCE', source.accountId, storedAccountIdByRole.SOURCE)
+    if (source.accountId !== jobSource.accountIds.accountId) {
+      return differentAccount('SOURCE', source.accountId, jobSource.accountIds.accountId)
     }
     const destination = await this.accountIdsReaderByRole.DESTINATION.accountIds()
-    if (destination.accountId !== storedAccountIdByRole.DESTINATION) {
-      return differentAccount(
-        'DESTINATION',
-        destination.accountId,
-        storedAccountIdByRole.DESTINATION,
-      )
+    if (destination.accountId !== jobDestination.accountIds.accountId) {
+      const { accountId } = jobDestination.accountIds
+      return differentAccount('DESTINATION', destination.accountId, accountId)
     }
     return { status: 'accepted', accountIdsByRole: { SOURCE: source, DESTINATION: destination } }
   }

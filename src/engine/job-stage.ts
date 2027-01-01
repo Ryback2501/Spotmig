@@ -14,7 +14,9 @@ interface JobStorages {
 }
 
 export async function isJobStored(jobStorage: JobStorage): Promise<boolean> {
-  return (await jobStorage.isSavedByNewerVersion()) || (await jobStorage.accountIdByRole()) !== null
+  return (
+    (await jobStorage.isSavedByNewerVersion()) || (await jobStorage.accountProfileByRole()) !== null
+  )
 }
 
 export async function jobStage({

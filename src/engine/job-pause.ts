@@ -2,7 +2,7 @@ import { type HttpResponse, NetworkError } from '../spotify/http-client.ts'
 import { retryAfterMilliseconds, saysQuotaExhausted, saysRateLimit } from '../spotify/rate-limit.ts'
 import type { RequestOutcome } from '../spotify/request-retries.ts'
 import { SignInNeededError } from '../spotify/signed-in-account.ts'
-import { type Role, SpotifyRequestError } from '../spotify/spotify-request.ts'
+import { type Role, ROLES, SpotifyRequestError } from '../spotify/spotify-request.ts'
 import { TokenRefreshError } from '../spotify/token-refresh.ts'
 import { PausedByUserError } from '../spotify/user-pause.ts'
 import { ChoiceNeededError } from './edited-playlists.ts'
@@ -14,9 +14,14 @@ export type JobPause =
       readonly notBefore: number | null
     }
   | { readonly state: 'paused' | 'paused-connection' | 'paused-storage' }
-  | { readonly state: 'paused-forbidden' | 'sign-in-needed'; readonly role: Role }
+  | { readonly state: 'paused-forbidden'; readonly role: Role }
+  | { readonly state: 'sign-in-needed'; readonly roles: readonly Role[] }
   | { readonly state: 'paused-error'; readonly status: number }
   | { readonly state: 'waiting-for-choice'; readonly playlistName: string }
+
+export function combinedRoles(one: readonly Role[], other: readonly Role[]): readonly Role[] {
+  return ROLES.filter((role) => one.includes(role) || other.includes(role))
+}
 
 function rateLimitPause(response: HttpResponse, now: number): JobPause {
   const state = saysQuotaExhausted(response) ? 'quota-exhausted' : 'paused-rate-limit'
@@ -35,7 +40,7 @@ function outcomePause(outcome: RequestOutcome, now: number): JobPause {
 
 function requestPause({ response, role, status }: SpotifyRequestError, now: number): JobPause {
   if (status === 401) {
-    return { state: 'sign-in-needed', role }
+    return { state: 'sign-in-needed', roles: [role] }
   }
   return status === 403 ? { state: 'paused-forbidden', role } : outcomePause(response, now)
 }
@@ -51,7 +56,7 @@ export function jobPause(error: unknown, now: number): JobPause | null {
     return { state: 'waiting-for-choice', playlistName: error.playlistName }
   }
   if (error instanceof SignInNeededError) {
-    return { state: 'sign-in-needed', role: error.role }
+    return { state: 'sign-in-needed', roles: [error.role] }
   }
   if (error instanceof SpotifyRequestError) {
     return requestPause(error, now)

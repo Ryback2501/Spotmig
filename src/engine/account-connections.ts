@@ -1,4 +1,4 @@
-import type { AccountIdsReader, AccountProfile } from '../spotify/account-ids.ts'
+import { type AccountIdsReader, type AccountProfile, knownProfile } from '../spotify/account-ids.ts'
 import { NetworkError } from '../spotify/http-client.ts'
 import { saysRateLimit } from '../spotify/rate-limit.ts'
 import { isUncertain } from '../spotify/request-retries.ts'
@@ -34,10 +34,10 @@ export class AccountConnections {
     if (tokens === null) {
       return null
     }
-    const { accountIds, displayName } = tokens
-    return accountIds === undefined || displayName === undefined
+    const accountProfile = knownProfile(tokens)
+    return accountProfile === null
       ? this.checkConnection(role)
-      : { status: 'connected', accountProfile: { accountIds, displayName } }
+      : { status: 'connected', accountProfile }
   }
 
   async signInAgain(role: Role): Promise<void> {
@@ -51,7 +51,6 @@ export class AccountConnections {
       await this.tokenStorageByRole[role].deleteTokens()
       return { status: 'same-account', accountProfile }
     }
-    await this.rememberName(role, accountProfile.displayName)
     return { status: 'connected', accountProfile }
   }
 
@@ -63,14 +62,6 @@ export class AccountConnections {
         await this.tokenStorageByRole[role].deleteTokens()
       }
       throw error
-    }
-  }
-
-  private async rememberName(role: Role, displayName: string): Promise<void> {
-    const tokenStorage = this.tokenStorageByRole[role]
-    const tokens = await tokenStorage.tokens()
-    if (tokens !== null) {
-      await tokenStorage.saveTokens({ ...tokens, displayName })
     }
   }
 }

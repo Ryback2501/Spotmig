@@ -168,7 +168,10 @@ export const ENGLISH = {
   'jobState.forbidden':
     'Paused: Spotify refused {account}. It is probably missing from “User Management”, in your app on Spotify for Developers. Add it there, and then resume.',
   'jobState.signInNeeded': 'Paused: {account} has to sign in again.',
+  'jobState.signInsNeeded': 'Paused: {account} and {otherAccount} have to sign in again.',
   'jobState.error': 'Paused: Spotify responded with error {status}. You can try to resume.',
+  'jobState.differentAccount':
+    'This job started with {jobName} ({jobId}) as {account}, but you signed in with {usedName} ({usedId}). Sign in with {jobName}.',
   'account.source': 'the source account',
   'account.destination': 'the destination account',
   'countdown.remaining': '{time} left',
@@ -179,7 +182,7 @@ export const ENGLISH = {
   'resume.from': 'You can resume from {time}.',
   'resume.now': 'You can resume now.',
   'resume.unknown': 'Spotify does not say until when. You can try to resume.',
-  'signIn.button': 'Sign in',
+  'signIn.button': 'Sign in to {account}',
   'signIn.signingIn': 'Signing in…',
   'jobStep.processed': 'Done',
   'jobStep.running': 'Running',

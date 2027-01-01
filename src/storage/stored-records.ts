@@ -1,7 +1,7 @@
 import type { AdditionProgress } from '../engine/addition-progress.ts'
 import type { CategoryResult } from '../engine/category-result.ts'
 import type { JobPause } from '../engine/job-pause.ts'
-import type { AccountIdByRole } from '../engine/job-storage.ts'
+import type { AccountProfileByRole } from '../engine/job-storage.ts'
 import type { JobStep } from '../engine/job-step.ts'
 import type { LatestRun } from '../engine/latest-run.ts'
 import type { PlaylistVerification } from '../engine/playlist-verification.ts'
@@ -36,7 +36,7 @@ interface PageValues {
 
 interface RecordValues {
   readonly wait: Wait
-  readonly 'account-id-by-role': AccountIdByRole
+  readonly 'account-profile-by-role': AccountProfileByRole
   readonly pause: JobPause
   readonly 'snapshot-account-ids': AccountIds
   readonly 'playlist-reading': PlaylistReading

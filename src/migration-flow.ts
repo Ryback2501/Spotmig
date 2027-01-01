@@ -4,6 +4,7 @@ import { hasUnprocessedItems } from './engine/job-library.ts'
 import type { ChosenMigration } from './engine/latest-run.ts'
 import type { MigrationRun } from './engine/migration-run.ts'
 import type { JobOutcome } from './engine/pausable-job.ts'
+import type { StopCheck } from './engine/stopped-job.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
 import type { JobControl } from './job-control.ts'
 import { MigrationScreen } from './ui/migration-screen.ts'
@@ -21,6 +22,8 @@ interface MigrationFlowSettings {
 
 interface ShownMigration {
   readonly migrationRun: MigrationRun
+  readonly migrationScreen: MigrationScreen
+  resume(): Promise<void>
   showEnd(pendingOutcome: Promise<JobOutcome>): Promise<void>
 }
 
@@ -41,10 +44,15 @@ export class MigrationFlow {
     return showEnd(migrationRun.run(job, likedOrder))
   }
 
-  async showStopped(): Promise<void> {
-    const { browserJob } = this.settings
-    const { migrationRun } = this.showMigration(await browserJob.latestMigration())
-    await migrationRun.reportState(await browserJob.storedPause())
+  async showStop({ pause, notices, goesOn }: StopCheck): Promise<void> {
+    const latestMigration = await this.settings.browserJob.latestMigration()
+    const { migrationRun, migrationScreen, resume } = this.showMigration(latestMigration)
+    if (goesOn) {
+      await resume()
+      return
+    }
+    await migrationRun.reportState(pause)
+    migrationScreen.explain(notices)
   }
 
   async showLatestResult(): Promise<void> {
@@ -72,18 +80,19 @@ export class MigrationFlow {
         await this.showResult(await browserJob.report(job), chosenMigration)
       }
     }
+    const resume = (): Promise<void> => {
+      onResume?.()
+      return showEnd(migrationRun.resume(job, likedOrder))
+    }
     const jobActions = jobControl.actions({
       pause: () => {
         migrationRun.pause()
       },
-      resume: () => {
-        onResume?.()
-        return showEnd(migrationRun.resume(job, likedOrder))
-      },
+      resume,
     })
     const migrationScreen = new MigrationScreen(this.pageLanguage, jobActions)
     this.page.show('migrate', migrationScreen.element)
-    return { migrationRun, showEnd }
+    return { migrationRun, migrationScreen, resume, showEnd }
   }
 
   private async showResult(report: FinalReport, chosenMigration: ChosenMigration): Promise<void> {

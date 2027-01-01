@@ -4,7 +4,7 @@ import { FINAL_FIGURES, reviewedDemo } from './reviewed-demo.ts'
 
 const FIRST_ADDITION_COUNT = 12
 const ROAD_TRIP_FIGURES = { migratedCount: 248, skippedCount: 2, failedCount: 0, totalCount: 250 }
-const SIGN_IN_PAUSE = { state: 'sign-in-needed', role: 'DESTINATION' }
+const SIGN_IN_PAUSE = { state: 'sign-in-needed', roles: ['DESTINATION'] }
 
 it.each([
   ['connection', { state: 'paused-connection' }],

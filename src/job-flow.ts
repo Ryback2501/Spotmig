@@ -3,10 +3,13 @@ import type { ScreenWakeLock } from './browser/screen-wake-lock.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
 import { JobControl } from './job-control.ts'
 import { MigrationFlow } from './migration-flow.ts'
+import type { StopCheck } from './engine/stopped-job.ts'
+import type { SignInFailure, SignInResult } from './spotify/sign-in-failure.ts'
 import type { JobDatabase } from './storage/job-database.ts'
 import { ConnectScreen } from './ui/connect-screen.ts'
 import type { Page } from './ui/page.ts'
 import { ReviewScreen } from './ui/review-screen.ts'
+import { signInFailureScreen } from './ui/sign-in-failure-screen.ts'
 import { SnapshotScreen } from './ui/snapshot-screen.ts'
 import { newerJobScreen } from './ui/text-screens.ts'
 
@@ -38,9 +41,15 @@ export class JobFlow {
     this.browserJob = new BrowserJob(jobDatabase, spotifyAccess, (update) => {
       this.snapshotScreen.showUpdate(update)
     })
-    const { accountConnections } = this.browserJob
+    const { accountConnections, stoppedJob } = this.browserJob
     const discard = (): Promise<void> => this.discardJob()
-    this.jobControl = new JobControl(page, { accountConnections, screenWakeLock, discard })
+    this.jobControl = new JobControl(page, {
+      accountConnections,
+      stoppedJob,
+      screenWakeLock,
+      showStop: (stopCheck) => this.showStop(stopCheck),
+      discard,
+    })
     this.migrationFlow = new MigrationFlow(page, pageLanguage, {
       ...settings,
       browserJob: this.browserJob,
@@ -61,18 +70,50 @@ export class JobFlow {
         this.page.show('connect', newerJobScreen(this.pageLanguage))
         break
       case 'snapshot':
-        this.page.show('snapshot', this.snapshotScreen.element)
-        await this.browserJob.reportStoppedSnapshot()
+      case 'migration':
+        await this.showStop(await this.browserJob.stoppedJob.checkAndStore(null))
         break
       case 'review':
         await this.openReview()
         break
-      case 'migration':
-        await this.migrationFlow.showStopped()
-        break
       case 'result':
         await this.migrationFlow.showLatestResult()
     }
+  }
+
+  async openAfterSignIn(result: SignInResult): Promise<void> {
+    const stage = await this.browserJob.stage()
+    if (stage === 'snapshot' || stage === 'migration') {
+      await this.showStop(await this.browserJob.stoppedJob.checkAndStore(result))
+    } else if (stage === 'newer-version' || result === 'signed-in') {
+      await this.open()
+    } else {
+      this.showSignInFailure(result)
+    }
+  }
+
+  private async showStop(stopCheck: StopCheck): Promise<void> {
+    await ((await this.browserJob.stage()) === 'snapshot'
+      ? this.showSnapshotStop(stopCheck)
+      : this.migrationFlow.showStop(stopCheck))
+  }
+
+  private async showSnapshotStop({ pause, notices, goesOn }: StopCheck): Promise<void> {
+    this.page.show('snapshot', this.snapshotScreen.element)
+    if (goesOn) {
+      await this.runSnapshot()
+      return
+    }
+    await this.browserJob.reportStoppedSnapshot(pause)
+    this.snapshotScreen.explain(notices)
+  }
+
+  private showSignInFailure(failure: SignInFailure): void {
+    const tryAgain = (): void => {
+      this.page.reportFailure(this.open())
+    }
+    const actions = { tryAgain, changeClientId: null }
+    this.page.show('connect', signInFailureScreen(failure, this.pageLanguage, actions))
   }
 
   private showConnectStep(): void {

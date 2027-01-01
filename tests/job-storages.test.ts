@@ -13,6 +13,7 @@ import { JobDatabase } from '../src/storage/job-database.ts'
 import { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
 import { MemoryMigrationStorage } from '../src/storage/memory-migration-storage.ts'
 import { MemorySnapshotStorage } from '../src/storage/memory-snapshot-storage.ts'
+import { DESTINATION_IDS, SOURCE_IDS } from './account-parts.ts'
 import { newIndexedDb } from './new-indexed-db.ts'
 import { playlistNamed } from './small-snapshot.ts'
 
@@ -80,7 +81,7 @@ describe.each([
 
     expect(await jobStorage.isSavedByNewerVersion()).toBe(false)
     expect(await jobStorage.wait()).toBeNull()
-    expect(await jobStorage.accountIdByRole()).toBeNull()
+    expect(await jobStorage.accountProfileByRole()).toBeNull()
     expect(await jobStorage.pause()).toBeNull()
     expect(await snapshotStorage.accountIds()).toBeNull()
     expect(await snapshotStorage.playlistPages()).toEqual([])
@@ -107,14 +108,17 @@ describe.each([
 
   it('keeps the wait, the accounts and the pause of a job', async () => {
     const { jobStorage } = await openStorages()
-    const accountIdByRole = { SOURCE: 'one', DESTINATION: 'other' }
+    const accountProfileByRole = {
+      SOURCE: { accountIds: SOURCE_IDS, displayName: 'Ana' },
+      DESTINATION: { accountIds: DESTINATION_IDS, displayName: 'Ana’s new one' },
+    }
 
     await jobStorage.saveWait({ end: 5, reason: 'rate-limit' })
-    await jobStorage.saveAccountIdByRole(accountIdByRole)
+    await jobStorage.saveAccountProfileByRole(accountProfileByRole)
     await jobStorage.savePause({ state: 'paused' })
 
     expect(await jobStorage.wait()).toEqual({ end: 5, reason: 'rate-limit' })
-    expect(await jobStorage.accountIdByRole()).toEqual(accountIdByRole)
+    expect(await jobStorage.accountProfileByRole()).toEqual(accountProfileByRole)
     expect(await jobStorage.pause()).toEqual({ state: 'paused' })
     await jobStorage.clearPause()
     expect(await jobStorage.pause()).toBeNull()

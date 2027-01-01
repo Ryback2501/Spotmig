@@ -82,6 +82,7 @@ export function demoParts(
     tokenStorageByRole,
     updates,
     accountConnections,
+    singleTryReaderByRole: jobEngine.singleTryReaderByRole,
     snapshotJob,
     migrationStorage,
     migrationRun,

@@ -7,7 +7,7 @@ import { type RawRecord, saveRecords, storedRecords } from './raw-records.ts'
 const NEWER_VERSION = SCHEMA_VERSION + 1
 const NEWER_JOB: readonly RawRecord[] = [
   {
-    key: 'spotmig:account-id-by-role',
+    key: 'spotmig:account-profile-by-role',
     record: {
       schemaVersion: NEWER_VERSION,
       value: { SOURCE: 'demo-source-account', DESTINATION: 'demo-destination-account' },

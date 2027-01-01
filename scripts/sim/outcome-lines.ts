@@ -18,8 +18,9 @@ function stateDetails(jobState: JobState): string {
     case 'paused-storage':
       return ''
     case 'paused-forbidden':
-    case 'sign-in-needed':
       return ` (${jobState.role})`
+    case 'sign-in-needed':
+      return ` (${jobState.roles.join(', ')})`
     case 'paused-error':
       return ` (${jobState.status})`
     case 'waiting-for-choice':

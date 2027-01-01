@@ -2,7 +2,9 @@ import type { AccountHttpClient, HttpMethod, HttpResponse } from './http-client.
 
 export const API_URL = 'https://api.spotify.com/v1'
 
-export type Role = 'SOURCE' | 'DESTINATION'
+export const ROLES = ['SOURCE', 'DESTINATION'] as const
+
+export type Role = (typeof ROLES)[number]
 
 export interface SpotifyRequest {
   readonly method: HttpMethod

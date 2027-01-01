@@ -257,6 +257,12 @@ button[aria-disabled='true'] {
   column-gap: 12px;
 }
 
+.job-state-area:is(.needs-sign-in, :has(.job-notice:not(:empty))) {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  row-gap: 12px;
+}
+
 .job-state-area button[aria-disabled='true'] {
   background: var(--hover-surface);
   color: var(--secondary-text);
@@ -264,6 +270,14 @@ button[aria-disabled='true'] {
 
 .panel .job-state:not(.is-warning, .is-error) {
   color: var(--primary-text);
+}
+
+.panel .job-notice {
+  color: var(--error);
+}
+
+.job-notice:not(:empty) {
+  margin-bottom: 8px;
 }
 
 .job-state,

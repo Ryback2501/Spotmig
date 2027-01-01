@@ -40,6 +40,10 @@ export function jobAccountsParts(
   jobStorage = new MemoryJobStorage(),
 ) {
   const askedRoles: Role[] = []
+  const tokenStorageByRole = {
+    SOURCE: new MemoryTokenStorage('SOURCE', FIRST_TOKENS),
+    DESTINATION: new MemoryTokenStorage('DESTINATION', FIRST_TOKENS),
+  }
   const readerOf = (role: Role, usualIds: AccountIds): AccountIdsReader => {
     const accountClient = new ScriptedAccountClient(outcomeByRole[role] ?? usualIds)
     const loggingClient = {
@@ -48,7 +52,7 @@ export function jobAccountsParts(
         return accountClient.send(request)
       },
     }
-    return new AccountIdsReader(loggingClient, new MemoryTokenStorage(role, FIRST_TOKENS))
+    return new AccountIdsReader(loggingClient, tokenStorageByRole[role])
   }
   const accountIdsReaderByRole = {
     SOURCE: readerOf('SOURCE', SOURCE_IDS),
@@ -57,6 +61,7 @@ export function jobAccountsParts(
   return {
     askedRoles,
     jobStorage,
+    tokenStorageByRole,
     jobAccounts: new JobAccounts(accountIdsReaderByRole, jobStorage),
   }
 }

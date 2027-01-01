@@ -18,6 +18,10 @@ export class UserPause {
     this.isRequested = false
   }
 
+  hasBeenRequested(): boolean {
+    return this.isRequested
+  }
+
   stopIfRequested(): void {
     if (!this.isPostponed) {
       this.stopEvenIfPostponed()

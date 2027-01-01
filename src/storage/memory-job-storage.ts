@@ -1,10 +1,10 @@
 import type { JobPause } from '../engine/job-pause.ts'
-import type { AccountIdByRole, JobStorage } from '../engine/job-storage.ts'
+import type { AccountProfileByRole, JobStorage } from '../engine/job-storage.ts'
 import type { Wait } from '../spotify/stored-wait.ts'
 
 export class MemoryJobStorage implements JobStorage {
   private savedWait: Wait | null = null
-  private savedAccountIdByRole: AccountIdByRole | null = null
+  private savedAccountProfileByRole: AccountProfileByRole | null = null
   private savedPause: JobPause | null = null
 
   isSavedByNewerVersion(): Promise<boolean> {
@@ -20,12 +20,12 @@ export class MemoryJobStorage implements JobStorage {
     return Promise.resolve()
   }
 
-  accountIdByRole(): Promise<AccountIdByRole | null> {
-    return Promise.resolve(structuredClone(this.savedAccountIdByRole))
+  accountProfileByRole(): Promise<AccountProfileByRole | null> {
+    return Promise.resolve(structuredClone(this.savedAccountProfileByRole))
   }
 
-  saveAccountIdByRole(accountIdByRole: AccountIdByRole): Promise<void> {
-    this.savedAccountIdByRole = structuredClone(accountIdByRole)
+  saveAccountProfileByRole(accountProfileByRole: AccountProfileByRole): Promise<void> {
+    this.savedAccountProfileByRole = structuredClone(accountProfileByRole)
     return Promise.resolve()
   }
 

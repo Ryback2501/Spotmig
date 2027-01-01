@@ -249,7 +249,7 @@ commands have options for this:
 - `--dump-tokens` prints which tokens each account has at the end, never their values.
 
 A job copies between two different accounts, and always the same two. When it starts, it asks Spotify who SOURCE
-and DESTINATION are (`GET /me`), stops with `Job refused` if they are the same account, and stores both ids.
+and DESTINATION are (`GET /me`), stops with `Job refused` if they are the same account, and stores both ids and names.
 When it continues after an interruption or a pause, it compares them again before it reads anything else, and
 stops with `Resume refused` if one of them is somebody else; signing in with the right account continues the
 job. Each id is kept with the account's tokens, so `/me` is read once for each sign-in.
