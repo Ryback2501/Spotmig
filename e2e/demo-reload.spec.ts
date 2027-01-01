@@ -78,9 +78,10 @@ test('a reload in the middle of the snapshot goes on from there', async ({ page 
 test('ten reloads during one migration still end with everything migrated', async ({ page }) => {
   await reloadDuringMigration(page)
   for (let reloadCount = 1; reloadCount < 10; reloadCount += 1) {
+    await changeTimeSpeed(page, 5)
     await button(page, RESUME_BUTTON).click()
     await expect(migrationState(page)).toHaveText('Running')
-    await page.waitForTimeout(100)
+    await page.waitForTimeout(200)
     await page.reload()
     await expectStoppedJob(page)
   }
