@@ -58,10 +58,11 @@ export function unmigratedRows(
         ? [unmigratedPlaylistRow(playlist.name, playlist.reason, pageLanguage)]
         : itemRows(playlist.name, playlist.unmigratedItems),
     ),
-    ...categories.flatMap((category) =>
-      category.status === 'unavailable'
-        ? []
-        : itemRows(pageLanguage.text(`category.${category.name}`), category.unmigratedItems),
-    ),
+    ...categories.flatMap((category) => {
+      const categoryName = pageLanguage.text(`category.${category.name}`)
+      return category.status === 'unavailable'
+        ? [textRow(categoryName, [pageLanguage.text('review.unavailable')])]
+        : itemRows(categoryName, category.unmigratedItems)
+    }),
   ]
 }
