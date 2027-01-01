@@ -270,6 +270,10 @@ button[aria-disabled='true'] {
   flex-basis: 100%;
 }
 
+.download-failure:empty {
+  position: absolute;
+}
+
 .migration-announcement {
   position: absolute;
   clip-path: inset(50%);
