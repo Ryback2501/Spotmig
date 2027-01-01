@@ -147,6 +147,33 @@ test('a pause during the countdown stops it at once', async ({ page }) => {
   await expectCompleteMigration(page)
 })
 
+test('a double click on Pause does not resume', async ({ page }) => {
+  await startMigration(page, './?demo&problem=rate-limit')
+  await waitForCountdown(page)
+
+  await button(page, PAUSE_BUTTON).dblclick({ delay: 200 })
+
+  await expect(migrationState(page)).toHaveText('Paused')
+  await page.waitForTimeout(500)
+  await expect(migrationState(page)).toHaveText('Paused')
+})
+
+test('holding Enter on Pause does not resume', async ({ page }) => {
+  await startMigration(page, './?demo&problem=rate-limit')
+  await waitForCountdown(page)
+  await button(page, PAUSE_BUTTON).focus()
+
+  await page.keyboard.down('Enter')
+  await expect(migrationState(page)).toHaveText('Paused')
+  await page.keyboard.down('Enter')
+
+  await page.waitForTimeout(500)
+  await expect(migrationState(page)).toHaveText('Paused')
+  await page.keyboard.up('Enter')
+  await page.keyboard.press('Enter')
+  await expect(countdown(page)).toBeVisible()
+})
+
 test('a rate limit that goes on stops the migration, and Resume finishes it', async ({ page }) => {
   await startMigration(page, './?demo&problem=rate-limit-repeated')
 
