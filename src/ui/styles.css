@@ -413,13 +413,27 @@ button[aria-disabled='true'] {
   background: var(--hover-surface);
 }
 
-.panel .plan-total {
+.panel :is(.plan-total, .total-line) {
   color: var(--primary-text);
   font-weight: 700;
 }
 
 .text-row {
   padding: 8px 0;
+}
+
+.reminders {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.reminders a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 700;
 }
 
 .row-detail-part {

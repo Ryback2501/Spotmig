@@ -9,5 +9,8 @@ export type CountKey =
   | 'count.skipped'
   | 'count.failed'
   | 'count.requests'
+  | 'count.matching'
+  | 'count.regional'
+  | 'count.differing'
 
 export type Dictionary = Readonly<Record<TextKey, string>>
