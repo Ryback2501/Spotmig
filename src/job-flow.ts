@@ -73,7 +73,7 @@ export class JobFlow {
 
   async open(): Promise<void> {
     const stage = await this.browserJob.stage()
-    if (stage !== 'newer-version') {
+    if (stage !== 'newer-version' && stage !== 'not-started') {
       await this.persistenceWarning.showIfOpen()
     }
     switch (stage) {
