@@ -97,7 +97,7 @@ export const SPANISH: Dictionary = {
     'En pausa: Spotify ha rechazado {account}. Es probable que falte en «User Management», en tu app de Spotify for Developers. Añádela allí y después reanuda.',
   'jobState.signInNeeded': 'En pausa: {account} tiene que volver a iniciar sesión.',
   'jobState.error':
-    'En pausa: Spotify ha respondido con el error {number}. Puedes intentar reanudar.',
+    'En pausa: Spotify ha respondido con el error {status}. Puedes intentar reanudar.',
   'account.source': 'la cuenta de origen',
   'account.destination': 'la cuenta de destino',
   'countdown.remaining': 'Quedan {time}',

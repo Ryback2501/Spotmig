@@ -9,14 +9,15 @@ export interface JobActions {
   signIn(role: Role): void
 }
 
-type JobAction = keyof JobActions
+type JobAction =
+  { readonly kind: 'pause' | 'resume' } | { readonly kind: 'signIn'; readonly role: Role }
 
-const TEXT_KEY_BY_ACTION: Readonly<Record<JobAction, TextKey>> = {
+const TEXT_KEY_BY_ACTION: Readonly<Record<keyof JobActions, TextKey>> = {
   pause: 'pause.button',
   resume: 'resume.button',
   signIn: 'signIn.button',
 }
-const CHANGING_TEXT_KEY_BY_ACTION: Readonly<Record<JobAction, TextKey>> = {
+const CHANGING_TEXT_KEY_BY_ACTION: Readonly<Record<keyof JobActions, TextKey>> = {
   pause: 'pause.pausing',
   resume: 'resume.resuming',
   signIn: 'signIn.signingIn',
@@ -24,9 +25,9 @@ const CHANGING_TEXT_KEY_BY_ACTION: Readonly<Record<JobAction, TextKey>> = {
 
 function jobAction(jobState: JobState): JobAction {
   if (jobState.state === 'sign-in-needed') {
-    return 'signIn'
+    return { kind: 'signIn', role: jobState.role }
   }
-  return isPause(jobState) ? 'resume' : 'pause'
+  return { kind: isPause(jobState) ? 'resume' : 'pause' }
 }
 
 export class JobButton {
@@ -72,12 +73,11 @@ export class JobButton {
     }
     this.isChanging = true
     this.refresh()
-    if (this.jobState.state === 'sign-in-needed') {
-      this.jobActions.signIn(this.jobState.role)
-    } else if (isPause(this.jobState)) {
-      this.jobActions.resume()
+    const action = jobAction(this.jobState)
+    if (action.kind === 'signIn') {
+      this.jobActions.signIn(action.role)
     } else {
-      this.jobActions.pause()
+      this.jobActions[action.kind]()
     }
   }
 
@@ -87,6 +87,6 @@ export class JobButton {
 
   private textKey(): TextKey {
     const textKeyByAction = this.isChanging ? CHANGING_TEXT_KEY_BY_ACTION : TEXT_KEY_BY_ACTION
-    return textKeyByAction[jobAction(this.jobState)]
+    return textKeyByAction[jobAction(this.jobState).kind]
   }
 }

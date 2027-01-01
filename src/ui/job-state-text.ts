@@ -41,7 +41,7 @@ function stateValues(
   if ('role' in jobState) {
     return { account: pageLanguage.text(ACCOUNT_KEY_BY_ROLE[jobState.role]) }
   }
-  return 'status' in jobState ? { number: String(jobState.status) } : {}
+  return 'status' in jobState ? { status: String(jobState.status) } : {}
 }
 
 function resumeText(notBefore: number | null, pageLanguage: PageLanguage): string {

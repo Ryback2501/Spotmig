@@ -9,7 +9,7 @@ export interface RequestProblem {
 export class ProblemCausingHttpClient implements HttpClient {
   private readonly httpClient: HttpClient
   private requestProblem: RequestProblem | null
-  private hasFirstRequest = false
+  private hasLetOneThrough = false
 
   constructor(httpClient: HttpClient, requestProblem: RequestProblem | null) {
     this.httpClient = httpClient
@@ -25,8 +25,8 @@ export class ProblemCausingHttpClient implements HttpClient {
     if (requestProblem === null || !requestProblem.isAffected(request)) {
       return this.httpClient.send(request)
     }
-    if (!this.hasFirstRequest) {
-      this.hasFirstRequest = true
+    if (!this.hasLetOneThrough) {
+      this.hasLetOneThrough = true
       return this.httpClient.send(request)
     }
     if (requestProblem.endsByItself) {
