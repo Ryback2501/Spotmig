@@ -51,7 +51,9 @@ export class JobStateArea {
     this.countdown.className = 'job-countdown'
     this.countdown.role = 'timer'
     this.element.className = 'job-state-area'
-    this.element.append(this.stateLine, this.countdown, this.pauseButton.element)
+    const texts = document.createElement('div')
+    texts.append(this.stateLine, this.countdown)
+    this.element.append(texts, this.pauseButton.element)
     pageLanguage.follow(() => {
       this.refresh()
     })

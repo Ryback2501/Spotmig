@@ -1,4 +1,4 @@
-import { isPause } from '../engine/job-state.ts'
+import { isPause, type JobState } from '../engine/job-state.ts'
 import { type JobStep, runningStep } from '../engine/job-step.ts'
 import { percentage } from '../engine/progress-figures.ts'
 import type { MigrationUpdate } from '../engine/progress-update.ts'
@@ -13,6 +13,10 @@ import { screenPanel } from './screen-panel.ts'
 import { stepName } from './step-name.ts'
 
 const ANNOUNCEMENT_PERCENTAGE_INTERVAL = 10
+
+function standsStill(jobState: JobState): boolean {
+  return isPause(jobState) || jobState.state === 'waiting-rate-limit'
+}
 
 export class MigrationScreen {
   readonly element: HTMLElement
@@ -51,9 +55,11 @@ export class MigrationScreen {
 
   showUpdate(update: MigrationUpdate): void {
     this.latestUpdate = update
-    this.shownStep = update.step ?? this.shownStep ?? runningStep(update.steps)
+    const currentStep = runningStep(update.steps)
+    const earlierStep = standsStill(update.state) ? currentStep : this.shownStep
+    this.shownStep = update.step ?? earlierStep ?? currentStep
     this.jobStateArea.show(update.state)
-    this.jobStepList.show(update.steps, isPause(update.state) ? null : runningStep(update.steps))
+    this.jobStepList.show(update.steps, isPause(update.state) ? null : currentStep)
     this.keepOpenNote.hidden = update.state.state === 'finished'
     this.refresh()
   }
