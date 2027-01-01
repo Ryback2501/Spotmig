@@ -1,5 +1,4 @@
 import { DemoEngine } from './demo-engine.ts'
-import type { JobState } from './engine/job-state.ts'
 import type { LikedOrder } from './engine/library-migration.ts'
 import type { MigrationJob } from './engine/migration.ts'
 import type { JobOutcome } from './engine/pausable-job.ts'
@@ -9,6 +8,7 @@ import type { PageLanguage } from './i18n/page-language.ts'
 import { DEMO_DATABASE_NAME, JobDatabase } from './storage/job-database.ts'
 import { ConnectScreen } from './ui/connect-screen.ts'
 import { downloadJson } from './ui/file-download.ts'
+import type { JobActions } from './ui/job-button.ts'
 import { MigrationScreen } from './ui/migration-screen.ts'
 import type { Page } from './ui/page.ts'
 import { ReviewScreen } from './ui/review-screen.ts'
@@ -19,16 +19,10 @@ interface DemoSettings {
   readonly options: DemoOptions
 }
 
-const RESUMABLE_STATES: readonly JobState['state'][] = [
-  'paused',
-  'paused-rate-limit',
-  'quota-exhausted',
-]
-
 function checkOutcome(jobName: string, outcome: JobOutcome): void {
   const state = outcome.status === 'paused' ? outcome.pause.state : null
-  const canBeResumed = state !== null && RESUMABLE_STATES.includes(state)
-  if (outcome.status !== 'finished' && !canBeResumed) {
+  const canGoOn = state !== null && state !== 'waiting-for-choice'
+  if (outcome.status !== 'finished' && !canGoOn) {
     throw new Error(`the ${jobName} did not finish: ${state ?? outcome.status}`)
   }
 }
@@ -43,12 +37,12 @@ class Demo {
     this.page = page
     this.pageLanguage = pageLanguage
     this.snapshotScreen = new SnapshotScreen(pageLanguage, {
-      pause: () => {
-        this.demoEngine.snapshotJob.pause()
-      },
-      resume: () => {
-        this.reportFailure(this.runSnapshot())
-      },
+      ...this.jobActions(
+        () => {
+          this.demoEngine.snapshotJob.pause()
+        },
+        () => this.runSnapshot(),
+      ),
       openReview: () => {
         this.reportFailure(this.openReview())
       },
@@ -94,19 +88,27 @@ class Demo {
       migrationScreen.showUpdate(update)
     })
     const resume = async (): Promise<void> => {
-      this.demoEngine.endLimit()
+      this.demoEngine.endProblem()
       checkOutcome('migration', await migrationRun.resume(job, likedOrder))
     }
-    const migrationScreen = new MigrationScreen(this.pageLanguage, {
-      pause: () => {
-        migrationRun.pause()
-      },
+    const pause = (): void => {
+      migrationRun.pause()
+    }
+    const migrationScreen = new MigrationScreen(this.pageLanguage, this.jobActions(pause, resume))
+    this.page.show('migrate', migrationScreen.element)
+    checkOutcome('migration', await migrationRun.run(job, likedOrder))
+  }
+
+  private jobActions(pause: () => void, resume: () => Promise<void>): JobActions {
+    return {
+      pause,
       resume: () => {
         this.reportFailure(resume())
       },
-    })
-    this.page.show('migrate', migrationScreen.element)
-    checkOutcome('migration', await migrationRun.run(job, likedOrder))
+      signIn: (role) => {
+        this.reportFailure(this.demoEngine.accountConnections.signInAgain(role).then(resume))
+      },
+    }
   }
 
   private reportFailure(work: Promise<void>): void {

@@ -37,7 +37,11 @@ time it is read, and `problem=unavailable` makes Spotify refuse to read the podc
 Four more problems limit the requests from the second add of the migration on. `problem=rate-limit` makes it wait 30
 seconds, and then it goes on by itself. `problem=rate-limit-repeated` repeats a limit of 2 seconds until the engine
 gives up. `problem=quota` exhausts the quota for 60 seconds, and `problem=quota-unknown` does not say for how long.
-Resuming the migration ends the problem.
+
+Four others stop the migration, and the page says why. `problem=connection` loses the connection and
+`problem=forbidden` refuses the destination account, both from the second add on. `problem=error` refuses to create
+the second playlist, with status 400. `problem=sign-in` cancels the sign-in of the destination account at the second
+add, and signing in again ends it. Resuming the migration ends all the other problems.
 
 `?demo&library=large` has another library, with one playlist of 5,000 entries and 3,000 liked songs, and responds in
 20 ms. An unknown problem or library is named on the page, and the demo does not start. The review shows the same

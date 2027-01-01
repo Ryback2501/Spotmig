@@ -3,6 +3,8 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { button } from './demo-parts.ts'
 import { openReview, START_BUTTON } from './review-parts.ts'
 
+export const PAUSE_BUTTON = 'Pause'
+export const RESUME_BUTTON = 'Resume'
 export const FINISH_TIMEOUT = { timeout: 30_000 }
 export const JOB_BAR = 'Whole migration'
 export const FINAL_COUNTS = '495 migrated, 3 skipped, 0 failed of 498'
@@ -37,6 +39,18 @@ export function runningRow(page: Page): Locator {
 
 export async function waitForEnd(page: Page): Promise<void> {
   await expect(migrationState(page)).toHaveText('Finished', FINISH_TIMEOUT)
+}
+
+export function countdown(page: Page): Locator {
+  return page.getByRole('timer')
+}
+
+export async function expectCompleteMigration(page: Page): Promise<void> {
+  await waitForEnd(page)
+  await expect(page.getByText(FINAL_COUNTS)).toBeVisible()
+  await expect(button(page, PAUSE_BUTTON)).toBeHidden()
+  await expect(button(page, RESUME_BUTTON)).toBeHidden()
+  await expect(countdown(page)).toBeHidden()
 }
 
 async function recordMigration(page: Page): Promise<void> {

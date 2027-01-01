@@ -1,13 +1,36 @@
 import { isPause, type JobState, resumeTime } from '../engine/job-state.ts'
 import type { TextKey } from '../i18n/dictionary.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
+import type { Role } from '../spotify/spotify-request.ts'
 
 export interface JobActions {
   pause(): void
   resume(): void
+  signIn(role: Role): void
 }
 
-export class PauseButton {
+type JobAction =
+  { readonly kind: 'pause' | 'resume' } | { readonly kind: 'signIn'; readonly role: Role }
+
+const TEXT_KEY_BY_ACTION: Readonly<Record<keyof JobActions, TextKey>> = {
+  pause: 'pause.button',
+  resume: 'resume.button',
+  signIn: 'signIn.button',
+}
+const CHANGING_TEXT_KEY_BY_ACTION: Readonly<Record<keyof JobActions, TextKey>> = {
+  pause: 'pause.pausing',
+  resume: 'resume.resuming',
+  signIn: 'signIn.signingIn',
+}
+
+function jobAction(jobState: JobState): JobAction {
+  if (jobState.state === 'sign-in-needed') {
+    return { kind: 'signIn', role: jobState.role }
+  }
+  return { kind: isPause(jobState) ? 'resume' : 'pause' }
+}
+
+export class JobButton {
   readonly element = document.createElement('button')
   private readonly pageLanguage: PageLanguage
   private readonly jobActions: JobActions
@@ -50,10 +73,11 @@ export class PauseButton {
     }
     this.isChanging = true
     this.refresh()
-    if (isPause(this.jobState)) {
-      this.jobActions.resume()
+    const action = jobAction(this.jobState)
+    if (action.kind === 'signIn') {
+      this.jobActions.signIn(action.role)
     } else {
-      this.jobActions.pause()
+      this.jobActions[action.kind]()
     }
   }
 
@@ -62,9 +86,7 @@ export class PauseButton {
   }
 
   private textKey(): TextKey {
-    if (isPause(this.jobState)) {
-      return this.isChanging ? 'resume.resuming' : 'resume.button'
-    }
-    return this.isChanging ? 'pause.pausing' : 'pause.button'
+    const textKeyByAction = this.isChanging ? CHANGING_TEXT_KEY_BY_ACTION : TEXT_KEY_BY_ACTION
+    return textKeyByAction[jobAction(this.jobState).kind]
   }
 }

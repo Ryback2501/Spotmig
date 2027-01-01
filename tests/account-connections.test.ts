@@ -38,4 +38,16 @@ describe('AccountConnections', () => {
     expect(await tokenStorageByRole.SOURCE.tokens()).not.toBeNull()
     expect(await accountConnections.connect('DESTINATION')).toEqual({ status: 'same-account' })
   })
+
+  it('signs an account in again with new tokens, and leaves checking it to the job', async () => {
+    const { accountConnections, tokenStorageByRole } = demoParts()
+    await accountConnections.connect('DESTINATION')
+
+    await accountConnections.signInAgain('DESTINATION')
+
+    const tokens = await tokenStorageByRole.DESTINATION.tokens()
+    expect(tokens?.accessToken).toBe('fake-token-access-destination-2')
+    expect(tokens).not.toHaveProperty('accountIds')
+    expect(await tokenStorageByRole.SOURCE.tokens()).toBeNull()
+  })
 })

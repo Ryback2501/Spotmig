@@ -253,7 +253,7 @@ button[aria-disabled='true'] {
   color: var(--secondary-text);
 }
 
-.panel .job-state:not(.is-warning) {
+.panel .job-state:not(.is-warning, .is-error) {
   color: var(--primary-text);
 }
 
@@ -490,6 +490,14 @@ button[aria-disabled='true'] {
 .step-list li[aria-current='step']::before {
   background: var(--accent);
   color: var(--page-background);
+}
+
+@media (max-width: 479px) {
+  .job-state-area:has(.is-error) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    row-gap: 12px;
+  }
 }
 
 @media (min-width: 800px) {
