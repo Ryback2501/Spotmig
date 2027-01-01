@@ -18,12 +18,11 @@ import type { JobStorage } from './job-storage.ts'
 import { PausableJob } from './pausable-job.ts'
 import { type JobProgress, rateLimitListener, ReportedJob } from './reported-job.ts'
 
-const REQUEST_GAP_MILLISECONDS = 100
-
 interface JobEngineDependencies {
   readonly httpClient: HttpClient
   readonly formClient: FormClient
   readonly clientId: string
+  readonly requestGapMilliseconds: number
   readonly clock: Clock
   readonly random: () => number
   readonly tokenStorageByRole: Readonly<Record<Role, TokenStorage>>
@@ -36,8 +35,8 @@ export class JobEngine {
   readonly reportedJob: ReportedJob
 
   constructor(dependencies: JobEngineDependencies, jobProgress: JobProgress) {
-    const { clock, jobStorage, tokenStorageByRole } = dependencies
-    const httpClient = new PacedHttpClient(dependencies.httpClient, clock, REQUEST_GAP_MILLISECONDS)
+    const { clock, jobStorage, tokenStorageByRole, requestGapMilliseconds } = dependencies
+    const httpClient = new PacedHttpClient(dependencies.httpClient, clock, requestGapMilliseconds)
     const storedWait = new StoredWait(clock, jobStorage, rateLimitListener(jobProgress))
     const pacedDependencies = { ...dependencies, httpClient }
     this.sourceClient = new SourceClient(accountHttpClient('SOURCE', pacedDependencies, storedWait))

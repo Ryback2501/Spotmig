@@ -4,7 +4,7 @@ import { preferredLanguage } from './i18n/language.ts'
 import { PageLanguage } from './i18n/page-language.ts'
 import { LanguageStorage } from './storage/language-storage.ts'
 import { Page } from './ui/page.ts'
-import { introductionScreen, unknownProblemScreen } from './ui/text-screens.ts'
+import { introductionScreen, unknownNameScreen } from './ui/text-screens.ts'
 
 const languageStorage = new LanguageStorage(() => localStorage)
 const firstLanguage = languageStorage.language() ?? preferredLanguage(navigator.languages)
@@ -19,10 +19,19 @@ switch (address.kind) {
     page.show('setup', introductionScreen(pageLanguage))
     break
   case 'unknown-problem':
-    page.show('connect', unknownProblemScreen(address.problemName, pageLanguage))
+    page.show(
+      'connect',
+      unknownNameScreen('demo.unknownProblem.explanation', address.problemName, pageLanguage),
+    )
+    break
+  case 'unknown-library':
+    page.show(
+      'connect',
+      unknownNameScreen('demo.unknownLibrary.explanation', address.libraryName, pageLanguage),
+    )
     break
   case 'demo':
-    startDemo(page, pageLanguage, address.problem).catch((error: unknown) => {
+    startDemo(page, pageLanguage, address).catch((error: unknown) => {
       page.showFailure(error)
     })
 }

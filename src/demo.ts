@@ -1,6 +1,6 @@
 import { DemoEngine } from './demo-engine.ts'
 import { snapshotFileName, snapshotFileText } from './engine/snapshot-file.ts'
-import type { DemoProblem } from './fake/demo-spotify.ts'
+import type { DemoOptions } from './fake/demo-spotify.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
 import { DEMO_DATABASE_NAME, JobDatabase } from './storage/job-database.ts'
 import { ConnectScreen } from './ui/connect-screen.ts'
@@ -12,7 +12,7 @@ import { migrationScreen } from './ui/text-screens.ts'
 
 interface DemoSettings {
   readonly jobDatabase: JobDatabase
-  readonly problem: DemoProblem | null
+  readonly options: DemoOptions
 }
 
 class Demo {
@@ -21,7 +21,7 @@ class Demo {
   private readonly demoEngine: DemoEngine
   private readonly snapshotScreen: SnapshotScreen
 
-  constructor(page: Page, pageLanguage: PageLanguage, { jobDatabase, problem }: DemoSettings) {
+  constructor(page: Page, pageLanguage: PageLanguage, { jobDatabase, options }: DemoSettings) {
     this.page = page
     this.pageLanguage = pageLanguage
     this.snapshotScreen = new SnapshotScreen(pageLanguage, {
@@ -30,7 +30,7 @@ class Demo {
       },
       download: () => this.downloadSnapshot(),
     })
-    this.demoEngine = new DemoEngine(jobDatabase, problem, (update) => {
+    this.demoEngine = new DemoEngine(jobDatabase, options, (update) => {
       if (update.phase === 'snapshot') {
         this.snapshotScreen.showUpdate(update)
       }
@@ -80,9 +80,9 @@ class Demo {
 export async function startDemo(
   page: Page,
   pageLanguage: PageLanguage,
-  problem: DemoProblem | null,
+  options: DemoOptions,
 ): Promise<void> {
   const jobDatabase = await JobDatabase.open(window, DEMO_DATABASE_NAME)
   await jobDatabase.discardJob()
-  new Demo(page, pageLanguage, { jobDatabase, problem }).start()
+  new Demo(page, pageLanguage, { jobDatabase, options }).start()
 }
