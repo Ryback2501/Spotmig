@@ -121,6 +121,21 @@ test('a category that is done cannot be chosen again', async ({ page }) => {
   await expect(planTotal(page)).toContainText('463 items')
 })
 
+test('my playlists are marked as done together when none is left', async ({ page }) => {
+  await openReview(page)
+  await button(page, SUGGESTION_BUTTON).click()
+  await choice(page, 'My playlists').check()
+  await button(page, START_BUTTON).click()
+  await waitForEnd(page)
+
+  await button(page, REST_BUTTON).click()
+
+  await expect(choice(page, 'My playlists')).toBeDisabled()
+  await expect(choice(page, 'My playlists')).not.toBeChecked()
+  await expect(choice(page, 'My playlists')).toHaveAccessibleName(/Done/)
+  await expect(planTotal(page)).toContainText('231 items')
+})
+
 test('with failed items, a warning comes before the review, and cancelling keeps the retry', async ({
   page,
 }) => {
