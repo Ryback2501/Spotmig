@@ -62,4 +62,11 @@ describe('the demo library', () => {
       Array.from({ length: 6 }, () => [640, 300, 64]),
     )
   })
+
+  it('has its images in their own addresses, so showing them asks nobody', () => {
+    const { tracks, albums } = demoAccount().library
+
+    expect(tracks[0]?.track?.album.images[0]?.url).toMatch(/^data:image\/svg\+xml,/)
+    expect(albums[0]?.album.images[0]?.url).toMatch(/^data:image\/svg\+xml,/)
+  })
 })
