@@ -60,3 +60,11 @@ it('responds every 20 ms with no gap, in the large library', async () => {
 
   expect(clock.now() - startTime).toBe(40)
 })
+
+it('changes "Everything" in the large library, with the problem "changing"', async () => {
+  const { playlists } = await snapshotWith({ problem: 'changing', libraryName: 'large' })
+
+  expect(playlists).toMatchObject([
+    { kind: 'skipped', playlist: { name: 'Everything' }, reason: 'source-changing' },
+  ])
+})
