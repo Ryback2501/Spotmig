@@ -11,8 +11,8 @@ function trackEntryNamed(name: string, trackId: string): FakeEntry {
 const REPLACEMENT_ENTRY = trackEntryNamed('Replaced by Hand', 'replacement')
 const ADDED_ENTRY = trackEntryNamed('Added by Hand', 'addition')
 
-function regionalText(text: string): string {
-  return text.toUpperCase().replaceAll(' ', '  ')
+function regionalText(text: string | null): string | null {
+  return text === null ? null : text.toUpperCase().replaceAll(' ', '  ')
 }
 
 function regionalTrack(track: FakeTrack): FakeTrack {

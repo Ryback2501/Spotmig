@@ -21,15 +21,19 @@ export function coverUrl(images: unknown): string | null {
   return (smallestWideEnough ?? coverImages[0])?.url ?? null
 }
 
+function nameIn(body: unknown): string | null {
+  return field(body, 'name') === null ? null : textField(body, 'name')
+}
+
 export function namesIn(body: unknown, listName: string): readonly string[] {
-  return listField(body, listName).map((named) => textField(named, 'name'))
+  return listField(body, listName).flatMap((named) => nameIn(named) ?? [])
 }
 
 export function trackItem(body: unknown): PlaylistItem {
   return {
     uri: textField(body, 'uri'),
     type: 'track',
-    name: textField(body, 'name'),
+    name: nameIn(body),
     artists: namesIn(body, 'artists'),
     coverUrl: coverUrl(field(field(body, 'album'), 'images')),
   }

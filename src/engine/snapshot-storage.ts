@@ -17,7 +17,7 @@ export interface Playlist {
 export interface PlaylistItem {
   readonly uri: string
   readonly type: 'track' | 'episode'
-  readonly name: string
+  readonly name: string | null
   readonly artists: readonly string[]
   readonly coverUrl: string | null
 }
@@ -34,7 +34,7 @@ export type ReadCategoryName =
 export interface LibraryItem {
   readonly uri: string
   readonly type: 'track' | 'album' | 'artist' | 'playlist' | 'show' | 'episode' | 'audiobook'
-  readonly name: string
+  readonly name: string | null
   readonly artists: readonly string[]
   readonly coverUrl: string | null
 }

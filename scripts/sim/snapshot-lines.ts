@@ -37,7 +37,9 @@ export function categoryLine(name: CategoryName, { status, entries }: SnapshotCa
 }
 
 export function itemText(item: PlaylistItem | LibraryItem | null): string {
-  return item === null ? '(unavailable item)' : `${item.name} - ${item.artists.join(', ') || '-'}`
+  return item === null
+    ? '(unavailable item)'
+    : `${item.name ?? '(no name)'} - ${item.artists.join(', ') || '-'}`
 }
 
 export function entryLine({ position, item, skipReason }: PlaylistEntry): string {
