@@ -1,9 +1,11 @@
 import { APP_NAME } from '../app-name.ts'
+import type { AppInstallation } from '../browser/app-installation.ts'
 import type { NetworkStatus } from '../browser/network-status.ts'
 import { StorageError } from '../engine/storage-error.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { signInFailure } from '../spotify/sign-in-failure.ts'
 import { failureScreen } from './failure-screen.ts'
+import { InstallButton } from './install-button.ts'
 import { languageSelector } from './language-selector.ts'
 import { localizedElement } from './localized-element.ts'
 import { offlineNotice } from './offline-notice.ts'
@@ -19,14 +21,26 @@ export class Page {
   private readonly screenArea = document.createElement('div')
   private persistenceWarningBox: HTMLElement | null = null
 
-  constructor(pageLanguage: PageLanguage, networkStatus: NetworkStatus) {
+  constructor(
+    pageLanguage: PageLanguage,
+    networkStatus: NetworkStatus,
+    appInstallation: AppInstallation,
+  ) {
     this.pageLanguage = pageLanguage
     this.stepList = new StepList(pageLanguage)
     this.main.append(this.stepList.element, this.screenArea)
     const footer = document.createElement('footer')
     footer.append(localizedElement('p', 'affiliation.notice', pageLanguage))
     const notice = offlineNotice(pageLanguage, networkStatus)
-    document.body.append(this.header(), notice, this.main, footer)
+    const installButton = new InstallButton(pageLanguage, appInstallation)
+    installButton.element.addEventListener('click', () => {
+      this.focusHeading()
+    })
+    const header = this.header(installButton.element)
+    if (appInstallation.isDoneByHand()) {
+      header.append(this.installInstructions())
+    }
+    document.body.append(header, installButton.statusLine, notice, this.main, footer)
     pageLanguage.follow(() => {
       document.title = pageLanguage.text('page.title')
       document.documentElement.lang = pageLanguage.language()
@@ -100,13 +114,19 @@ export class Page {
     }
   }
 
-  private header(): HTMLElement {
+  private installInstructions(): HTMLElement {
+    const instructions = localizedElement('p', 'install.instructions', this.pageLanguage)
+    instructions.className = 'install-instructions'
+    return instructions
+  }
+
+  private header(installButton: HTMLElement): HTMLElement {
     const header = document.createElement('header')
     const heading = document.createElement('h1')
     heading.textContent = APP_NAME
     this.appName.className = 'app-name'
     this.appName.append(heading)
-    header.append(this.appName, languageSelector(this.pageLanguage))
+    header.append(this.appName, installButton, languageSelector(this.pageLanguage))
     return header
   }
 }

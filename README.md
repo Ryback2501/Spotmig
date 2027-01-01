@@ -36,6 +36,10 @@ that are missing, because another project under the same address deleted them, a
 new build is used once every tab of the app is closed. The dev server has no service worker. While the browser is
 offline, the page says so, and a saved job can be seen but not continued.
 
+The build can be installed as an app: `public/` holds its manifest and icons. Where the browser offers installing, an
+Install button appears in the header. On iPhone and iPad, instructions take its place. The `id` in the manifest is the
+name of the project's folder, so a copy published under another name must change it.
+
 The setup step explains how to create your own Spotify app and takes its Client ID. The Redirect URI it shows is always the
 folder of the page, so `index.html`, `?` and `#` never change it. On `localhost` the page only links to the same page on
 `127.0.0.1`. The Client ID is kept in `localStorage`, under `spotmig:client-id`. The Client Secret is never needed.

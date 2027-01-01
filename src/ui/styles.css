@@ -44,6 +44,16 @@ header {
   gap: 8px;
 }
 
+header > button {
+  margin-left: auto;
+}
+
+.install-instructions {
+  flex-basis: 100%;
+  color: var(--secondary-text);
+  font-size: 0.875rem;
+}
+
 main {
   display: grid;
   gap: 16px;

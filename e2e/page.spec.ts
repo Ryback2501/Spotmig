@@ -111,7 +111,8 @@ test('the Tab key reaches every control, shows where it is, and Enter uses it', 
   await page.keyboard.press('Tab')
   await expect(focusedElement).toHaveText('English')
   await expect(focusedElement).toHaveCSS('outline', `3px solid ${ACCENT}`)
-  await expect(page.locator('a, button, input, select, [tabindex]')).toHaveCount(6)
+  const controls = page.locator('a, button, input, select, [tabindex]')
+  await expect(controls.filter({ visible: true })).toHaveCount(6)
 })
 
 for (const width of [320, 390, 768, 1440]) {
