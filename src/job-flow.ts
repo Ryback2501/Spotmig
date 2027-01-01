@@ -181,7 +181,7 @@ export class JobFlow {
 
   private async discardJob(): Promise<void> {
     await this.browserJob.discardJob()
-    this.page.removePersistenceWarning()
+    this.persistenceWarning.forget()
     this.settings.onDiscard?.()
     this.snapshotScreen = this.newSnapshotScreen()
     this.showConnectStep()

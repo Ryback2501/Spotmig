@@ -1,5 +1,7 @@
 type StorageKeeper = Pick<StorageManager, 'persist' | 'persisted'>
 
+export type PersistenceAnswer = 'granted' | 'refused'
+
 export class StoragePersistence {
   private readonly storageKeeper: StorageKeeper | null
 
@@ -15,7 +17,7 @@ export class StoragePersistence {
     }
   }
 
-  async request(): Promise<'granted' | 'refused'> {
+  async request(): Promise<PersistenceAnswer> {
     try {
       return (await this.storageKeeper?.persist()) === true ? 'granted' : 'refused'
     } catch {

@@ -1,9 +1,10 @@
-import type { StoragePersistence } from './browser/storage-persistence.ts'
+import type { PersistenceAnswer, StoragePersistence } from './browser/storage-persistence.ts'
 import { StorageError } from './engine/storage-error.ts'
 import type { PersistenceWarningStorage } from './storage/persistence-warning-storage.ts'
 
 interface WarningPage {
   showPersistenceWarning(onClose: () => void): void
+  removePersistenceWarning(): void
   reportFailure(work: Promise<void>): void
 }
 
@@ -21,6 +22,7 @@ export class PersistenceWarning {
   private readonly page: WarningPage
   private readonly storagePersistence: StoragePersistence
   private readonly warningStorage: PersistenceWarningStorage
+  private latestRequest: Promise<PersistenceAnswer> | null = null
 
   constructor(
     page: WarningPage,
@@ -37,7 +39,13 @@ export class PersistenceWarning {
       return
     }
     await ignoreStorageError(this.warningStorage.saveOpenWarning())
-    if ((await this.storagePersistence.request()) === 'granted') {
+    const request = this.storagePersistence.request()
+    this.latestRequest = request
+    const answer = await request
+    if (this.latestRequest !== request) {
+      return
+    }
+    if (answer === 'granted') {
       await ignoreStorageError(this.warningStorage.deleteOpenWarning())
     } else {
       this.show()
@@ -51,6 +59,11 @@ export class PersistenceWarning {
     ) {
       this.show()
     }
+  }
+
+  forget(): void {
+    this.latestRequest = null
+    this.page.removePersistenceWarning()
   }
 
   private show(): void {

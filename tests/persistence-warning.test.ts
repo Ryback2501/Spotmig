@@ -19,6 +19,10 @@ class FakePage {
     this.closeWarning = onClose
   }
 
+  removePersistenceWarning(): void {
+    this.closeWarning = null
+  }
+
   reportFailure(work: Promise<void>): void {
     this.closing = work
   }
@@ -115,9 +119,9 @@ it('forgets the warning when the job is discarded', async () => {
   const jobDatabase = await JobDatabase.open(newIndexedDb())
   const { page, persistenceWarning } = warningOnPage(jobDatabase, REFUSING)
   await persistenceWarning.showUnlessGranted()
-  page.closeWarning = null
 
   await jobDatabase.discardJob()
+  persistenceWarning.forget()
   await persistenceWarning.showIfOpen()
 
   expect(page.closeWarning).toBeNull()
@@ -152,4 +156,23 @@ it('does not show an open warning again once the browser keeps the data', async 
   await persistenceWarning.showIfOpen()
 
   expect(page.closeWarning).toBeNull()
+})
+
+it('ignores a refusal that comes after the job is discarded', async () => {
+  let refuse = (): void => undefined
+  const answer = new Promise<boolean>((resolve) => {
+    refuse = () => {
+      resolve(false)
+    }
+  })
+  const jobDatabase = await JobDatabase.open(newIndexedDb())
+  const asked = warningOnPage(jobDatabase, { isKept: false, answer })
+  const pendingWarning = asked.persistenceWarning.showUnlessGranted()
+  await expect.poll(() => asked.requests).toEqual(['keep the data'])
+
+  asked.persistenceWarning.forget()
+  refuse()
+  await pendingWarning
+
+  expect(asked.page.closeWarning).toBeNull()
 })
