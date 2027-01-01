@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { currentStep } from './demo-parts.ts'
+import { openButton } from './list-parts.ts'
 import { overflowingElements } from './page-parts.ts'
 import {
   choice,
@@ -45,6 +46,8 @@ test('the review works at 320 px and only with the keyboard', async ({ page }) =
   await expect(planTotal(page)).toContainText('17 items')
   await choice(page, 'Liked Songs').press('Space')
   await choice(page, 'Audiobooks').focus()
+  await page.keyboard.press('Tab')
+  await expect(openButton(page, 'Audiobooks')).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(likedOrder(page, 'Fast')).toBeFocused()
   await page.keyboard.press('ArrowDown')
