@@ -60,6 +60,11 @@ export const ENGLISH = {
   'install.refused': 'The browser could not install Spotmig. Look for the option in its menu.',
   'install.instructions':
     'To install Spotmig, tap Share and then “Add to Home Screen”. Do it before you start a migration: the installed app does not see a job started in the browser.',
+  'update.ready': 'A new version is ready. Updating reloads every open tab of this app.',
+  'update.waiting':
+    'A new version is ready. You can update when the job that is running is paused or finished.',
+  'update.button': 'Update',
+  'update.close': 'Close',
   'offline.notice':
     'There is no connection. You can see what is saved in this browser, but to continue you need a connection.',
   'persistenceWarning.explanation':

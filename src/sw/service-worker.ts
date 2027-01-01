@@ -1,3 +1,4 @@
+import { ACTIVATION_MESSAGE } from './activation-message.ts'
 import { AppFiles, type BuiltFile } from './app-files.ts'
 
 declare const self: ServiceWorkerGlobalScope
@@ -15,7 +16,13 @@ self.addEventListener('install', (event) => {
 })
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(appFiles.deleteOldBuilds())
+  event.waitUntil(Promise.all([appFiles.deleteOldBuilds(), self.clients.claim()]))
+})
+
+self.addEventListener('message', (event) => {
+  if (event.data === ACTIVATION_MESSAGE) {
+    event.waitUntil(self.skipWaiting())
+  }
 })
 
 self.addEventListener('fetch', (event) => {

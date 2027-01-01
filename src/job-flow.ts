@@ -1,4 +1,5 @@
 import { BrowserJob, type SpotifyAccess } from './browser-job.ts'
+import type { RunningJobs } from './browser/running-jobs.ts'
 import type { ScreenWakeLock } from './browser/screen-wake-lock.ts'
 import type { StoragePersistence } from './browser/storage-persistence.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
@@ -19,6 +20,7 @@ import { newerJobScreen } from './ui/text-screens.ts'
 export interface JobFlowSettings {
   readonly jobDatabase: JobDatabase
   readonly spotifyAccess: SpotifyAccess
+  readonly runningJobs: RunningJobs
   readonly screenWakeLock: ScreenWakeLock
   readonly storagePersistence: StoragePersistence
   readonly changeClientId: (() => void) | null
@@ -42,16 +44,16 @@ export class JobFlow {
     this.page = page
     this.pageLanguage = pageLanguage
     this.settings = settings
-    const { jobDatabase, screenWakeLock, spotifyAccess, storagePersistence } = settings
+    const { jobDatabase, spotifyAccess, storagePersistence } = settings
     this.browserJob = new BrowserJob(jobDatabase, spotifyAccess, (update) => {
       this.snapshotScreen.showUpdate(update)
     })
     const { accountConnections, stoppedJob } = this.browserJob
     const discard = (): Promise<void> => this.discardJob()
     this.jobControl = new JobControl(page, {
+      ...settings,
       accountConnections,
       stoppedJob,
-      screenWakeLock,
       showStop: (stopCheck) => this.showStop(stopCheck),
       discard,
     })
