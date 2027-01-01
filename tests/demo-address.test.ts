@@ -23,6 +23,8 @@ it.each([
   ['?demo&problem=regional', { kind: 'demo', problem: 'regional', libraryName: null }],
   ['?demo&problem=refused-item', { kind: 'demo', problem: 'refused-item', libraryName: null }],
   ['?demo&problem=not-available', { kind: 'demo', problem: 'not-available', libraryName: null }],
+  ['?demo&problem=no-locks', { kind: 'demo', problem: 'no-locks', libraryName: null }],
+  ['?demo&problem=no-wake-lock', { kind: 'demo', problem: 'no-wake-lock', libraryName: null }],
   ['?demo&problem=nonsense', { kind: 'unknown-problem', problemName: 'nonsense' }],
   ['?demo&problem=', { kind: 'unknown-problem', problemName: '' }],
   ['?library=large', { kind: 'no-demo' }],
