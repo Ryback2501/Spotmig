@@ -57,7 +57,7 @@ export class DemoSpotify {
   private readonly fakeTokens: FakeTokens
   private readonly serverSettings: DemoServerSettings
   private demoServer: DemoServer
-  private readonly accountTokenByRole: Readonly<Record<Role, string>>
+  private readonly accountByRole: Readonly<Record<Role, FakeAccount>>
 
   constructor(
     clock: Clock,
@@ -67,10 +67,7 @@ export class DemoSpotify {
     const demoSource = libraryName === 'large' ? LARGE_SOURCE : USUAL_SOURCE
     const source = demoSource.account()
     const destination = problem === 'same-account' ? source : demoDestination()
-    this.accountTokenByRole = {
-      SOURCE: source.accessToken,
-      DESTINATION: destination.accessToken,
-    }
+    this.accountByRole = { SOURCE: source, DESTINATION: destination }
     this.requestGapMilliseconds = demoSource.requestGapMilliseconds
     this.fakeTokens = new FakeTokens(clock, 'rotated')
     this.formClient = new FakeTokenEndpoint(this.fakeTokens)
@@ -87,7 +84,12 @@ export class DemoSpotify {
   }
 
   signIn(role: Role): AccountTokens {
-    return this.fakeTokens.signIn(role, this.accountTokenByRole[role])
+    return this.fakeTokens.signIn(role, this.accountByRole[role].accessToken)
+  }
+
+  keptTokens(role: Role): AccountTokens {
+    const { accountId, userId, displayName } = this.accountByRole[role]
+    return { ...this.signIn(role), accountIds: { accountId, userId }, displayName }
   }
 
   startAfresh(): void {

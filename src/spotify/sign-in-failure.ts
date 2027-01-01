@@ -50,9 +50,9 @@ export function signInFailure(error: unknown): SignInFailure | null {
   return error instanceof SignInNeededError ? 'spotify-problem' : null
 }
 
-export async function signInResult(signIn: () => Promise<void>): Promise<SignInResult> {
+export async function signInResult(pendingSignIn: Promise<void>): Promise<SignInResult> {
   try {
-    await signIn()
+    await pendingSignIn
     return 'signed-in'
   } catch (error) {
     const failure = signInFailure(error)

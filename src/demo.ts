@@ -44,7 +44,7 @@ async function demoSettings(
     { demoStorage, history: await demoStorage.history() },
   )
   const firstTokens = (role: Role): AccountTokens | null =>
-    hasJob ? demoSpotify.signIn(role) : null
+    hasJob ? demoSpotify.keptTokens(role) : null
   return {
     jobDatabase,
     spotifyAccess: {

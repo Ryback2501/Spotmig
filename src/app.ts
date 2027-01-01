@@ -9,7 +9,7 @@ import { loopbackPageAddress, redirectUri } from './page-address.ts'
 import { SingleTabDatabaseOpener } from './single-tab-database-opener.ts'
 import { RedirectSignIn } from './spotify/redirect-sign-in.ts'
 import type { SignInAttempt } from './spotify/sign-in-attempt.ts'
-import { SignInError } from './spotify/sign-in-failure.ts'
+import { SignInError, signInResult } from './spotify/sign-in-failure.ts'
 import {
   addressWithoutSignIn,
   refusedSignInError,
@@ -64,12 +64,11 @@ class App {
     const isJobStored = await this.isJobStored()
     if (spotifyReturn !== null) {
       this.page.show('connect', connectingScreen(this.pageLanguage))
-      this.page.reportSignInFailure(this.finishSignIn(spotifyReturn), {
-        tryAgain: () => {
-          this.page.reportFailure(this.showSetupOrJob())
-        },
-        changeClientId: this.clientId === null || isJobStored ? null : this.changeClientId,
-      })
+      if (isJobStored && this.clientId !== null) {
+        await this.returnToJob(spotifyReturn, this.clientId)
+      } else {
+        this.reportFirstSignIn(spotifyReturn)
+      }
     } else if (isJobStored || (await this.hasSignIns())) {
       await this.showSetupOrJob()
     } else {
@@ -89,7 +88,22 @@ class App {
     }
   }
 
-  private async finishSignIn(spotifyReturn: SignInReturn): Promise<void> {
+  private async returnToJob(spotifyReturn: SignInReturn, clientId: string): Promise<void> {
+    const result = await signInResult(this.saveSignIn(spotifyReturn))
+    await (await this.jobFlow(clientId)).openAfterSignIn(result)
+  }
+
+  private reportFirstSignIn(spotifyReturn: SignInReturn): void {
+    const showNextStep = (): Promise<void> => this.showSetupOrJob()
+    this.page.reportSignInFailure(this.saveSignIn(spotifyReturn).then(showNextStep), {
+      tryAgain: () => {
+        this.page.reportFailure(showNextStep())
+      },
+      changeClientId: this.clientId === null ? null : this.changeClientId,
+    })
+  }
+
+  private async saveSignIn(spotifyReturn: SignInReturn): Promise<void> {
     if (spotifyReturn.status === 'refused') {
       throw refusedSignInError(spotifyReturn.error)
     }
@@ -99,7 +113,6 @@ class App {
     const redirectSignIn = this.redirectSignIn(this.clientId)
     const { role, tokens } = await redirectSignIn.finish(spotifyReturn)
     await this.tokenStorageByRole[role].saveTokens(tokens)
-    await this.openJob(this.clientId)
   }
 
   private async hasSignIns(): Promise<boolean> {
@@ -134,13 +147,16 @@ class App {
   }
 
   private async openJob(clientId: string): Promise<void> {
-    const jobFlow = new JobFlow(this.page, this.pageLanguage, {
+    await (await this.jobFlow(clientId)).open()
+  }
+
+  private async jobFlow(clientId: string): Promise<JobFlow> {
+    return new JobFlow(this.page, this.pageLanguage, {
       jobDatabase: await this.databaseOpener.ownDatabase(),
       spotifyAccess: this.spotifyAccess(clientId),
       screenWakeLock: new ScreenWakeLock('wakeLock' in navigator ? navigator.wakeLock : null),
       changeClientId: this.changeClientId,
     })
-    await jobFlow.open()
   }
 
   private spotifyAccess(clientId: string): SpotifyAccess {
