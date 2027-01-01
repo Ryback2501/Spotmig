@@ -1,7 +1,7 @@
 import type { ScreenWakeLock } from './browser/screen-wake-lock.ts'
 import type { AccountConnections } from './engine/account-connections.ts'
 import type { JobOutcome } from './engine/pausable-job.ts'
-import type { StoppableJobActions } from './ui/job-button.ts'
+import type { DiscardableJobActions } from './ui/job-button.ts'
 import type { Page } from './ui/page.ts'
 
 interface JobControlSettings {
@@ -24,7 +24,7 @@ export class JobControl {
     this.settings = settings
   }
 
-  actions({ pause, resume }: RunningWork): StoppableJobActions {
+  actions({ pause, resume }: RunningWork): DiscardableJobActions {
     return {
       pause,
       resume: () => {
@@ -39,7 +39,7 @@ export class JobControl {
     }
   }
 
-  async outcome(jobName: string, pendingOutcome: Promise<JobOutcome>): Promise<JobOutcome> {
+  async waitForOutcome(jobName: string, pendingOutcome: Promise<JobOutcome>): Promise<JobOutcome> {
     const outcome = await this.settings.screenWakeLock.keepDuring(pendingOutcome)
     const state = outcome.status === 'paused' ? outcome.pause.state : null
     const canGoOn = state !== null && state !== 'waiting-for-choice'

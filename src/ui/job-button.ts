@@ -9,7 +9,7 @@ export interface JobActions {
   signIn(role: Role): void
 }
 
-export interface StoppableJobActions extends JobActions {
+export interface DiscardableJobActions extends JobActions {
   discard(): void
 }
 

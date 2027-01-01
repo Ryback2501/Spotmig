@@ -11,17 +11,17 @@ type StrikeListener = () => Promise<void>
 export class ProblemCausingHttpClient implements HttpClient {
   private readonly httpClient: HttpClient
   private requestProblem: RequestProblem | null
-  private readonly problemStruck: StrikeListener
+  private readonly strikeListener: StrikeListener
   private hasLetOneThrough = false
   private hasStruck = false
 
   constructor(
     httpClient: HttpClient,
     requestProblem: RequestProblem | null,
-    problemStruck: StrikeListener,
+    strikeListener: StrikeListener,
   ) {
     this.httpClient = httpClient
-    this.problemStruck = problemStruck
+    this.strikeListener = strikeListener
     this.requestProblem = requestProblem
   }
 
@@ -44,7 +44,7 @@ export class ProblemCausingHttpClient implements HttpClient {
     if (requestProblem.endsByItself) {
       this.endProblem()
     }
-    await this.problemStruck()
+    await this.strikeListener()
     return requestProblem.respond()
   }
 }

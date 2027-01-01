@@ -46,7 +46,7 @@ export function buttonWithWarning(
   return [button, warning]
 }
 
-export function discardButton(
+export function discardElements(
   pageLanguage: PageLanguage,
   discard: () => void,
 ): readonly [HTMLButtonElement, HTMLDialogElement] {

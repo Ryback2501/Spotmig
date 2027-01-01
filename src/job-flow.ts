@@ -10,7 +10,7 @@ import { ReviewScreen } from './ui/review-screen.ts'
 import { SnapshotScreen } from './ui/snapshot-screen.ts'
 import { newerJobScreen } from './ui/text-screens.ts'
 
-interface JobFlowSettings {
+export interface JobFlowSettings {
   readonly jobDatabase: JobDatabase
   readonly spotifyAccess: SpotifyAccess
   readonly screenWakeLock: ScreenWakeLock
@@ -119,7 +119,7 @@ export class JobFlow {
   }
 
   private async runSnapshot(): Promise<void> {
-    await this.jobControl.outcome('snapshot', this.browserJob.snapshotJob.run())
+    await this.jobControl.waitForOutcome('snapshot', this.browserJob.snapshotJob.run())
   }
 
   private async discardJob(): Promise<void> {

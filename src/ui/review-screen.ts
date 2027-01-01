@@ -8,7 +8,7 @@ import { PlanSummary } from './plan-summary.ts'
 import { playlistSuggestion } from './playlist-suggestion.ts'
 import { screenPanel } from './screen-panel.ts'
 import { SkippedList } from './skipped-list.ts'
-import { discardButton } from './warning-dialog.ts'
+import { discardElements } from './warning-dialog.ts'
 
 interface ReviewActions {
   startMigration(plan: MigrationPlan, likedOrder: LikedOrder): void
@@ -39,7 +39,7 @@ export class ReviewScreen {
     const actions = document.createElement('div')
     actions.className = 'actions'
     actions.append(
-      ...discardButton(pageLanguage, () => {
+      ...discardElements(pageLanguage, () => {
         reviewActions.discard()
       }),
     )

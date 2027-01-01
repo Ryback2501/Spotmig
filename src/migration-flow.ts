@@ -67,7 +67,7 @@ export class MigrationFlow {
       migrationScreen.showUpdate(update)
     })
     const showEnd = async (pendingOutcome: Promise<JobOutcome>): Promise<void> => {
-      const { status } = await jobControl.outcome('migration', pendingOutcome)
+      const { status } = await jobControl.waitForOutcome('migration', pendingOutcome)
       if (status === 'finished') {
         await this.showResult(await browserJob.report(job), chosenMigration)
       }

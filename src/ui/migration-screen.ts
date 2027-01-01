@@ -8,7 +8,7 @@ import { JobStateArea } from './job-state-area.ts'
 import { JobStepList } from './job-step-list.ts'
 import { liveRegion, showLiveText } from './live-text.ts'
 import { localizedElement } from './localized-element.ts'
-import type { StoppableJobActions } from './job-button.ts'
+import type { DiscardableJobActions } from './job-button.ts'
 import { screenPanel } from './screen-panel.ts'
 import { nextShownStep } from './shown-step.ts'
 import { stepName } from './step-name.ts'
@@ -29,7 +29,7 @@ export class MigrationScreen {
   private shownStep: JobStep | null = null
   private announcedPercentage = 0
 
-  constructor(pageLanguage: PageLanguage, jobActions: StoppableJobActions) {
+  constructor(pageLanguage: PageLanguage, jobActions: DiscardableJobActions) {
     this.pageLanguage = pageLanguage
     this.jobStateArea = new JobStateArea(
       pageLanguage,

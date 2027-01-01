@@ -7,7 +7,7 @@ import type { SnapshotStorage } from './snapshot-storage.ts'
 export type JobStage =
   'not-started' | 'newer-version' | 'snapshot' | 'review' | 'migration' | 'result'
 
-interface StoredJob {
+interface JobStorages {
   readonly jobStorage: JobStorage
   readonly snapshotStorage: SnapshotStorage
   readonly migrationStorage: MigrationStorage
@@ -21,7 +21,7 @@ export async function jobStage({
   jobStorage,
   snapshotStorage,
   migrationStorage,
-}: StoredJob): Promise<JobStage> {
+}: JobStorages): Promise<JobStage> {
   if (await jobStorage.isSavedByNewerVersion()) {
     return 'newer-version'
   }
