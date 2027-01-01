@@ -70,7 +70,7 @@ export class PausableJob {
     if (pause.state !== 'sign-in-needed') {
       return pause
     }
-    return this.userPause.isPending()
+    return this.userPause.hasBeenRequested()
       ? { state: 'paused' }
       : { ...pause, roles: await this.jobAccounts.missingRoles() }
   }

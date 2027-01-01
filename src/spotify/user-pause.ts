@@ -18,7 +18,7 @@ export class UserPause {
     this.isRequested = false
   }
 
-  isPending(): boolean {
+  hasBeenRequested(): boolean {
     return this.isRequested
   }
 

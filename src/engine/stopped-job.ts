@@ -43,27 +43,17 @@ export class StoppedJob {
     const notices = [...failureNotices(result), ...(await this.signOutOtherAccounts())]
     const rolesToSignIn = await missingRoles(this.accountIdsReaderByRole)
     const pause = await storedPause(this.jobStorage, this.clock.now())
-    const neededRoles = await this.storeNeededRoles(pause, rolesToSignIn)
+    const storedRoles = pause.state === 'sign-in-needed' ? pause.roles : []
+    const neededRoles = storedRoles.length > 0 ? combinedRoles(storedRoles, rolesToSignIn) : []
+    if (neededRoles.length > storedRoles.length) {
+      await this.jobStorage.savePause({ state: 'sign-in-needed', roles: neededRoles })
+    }
     const wasOnlyMissingOne = rolesToSignIn.length === 0 && neededRoles.length === 1
     return {
       pause: shownPause(pause, rolesToSignIn),
       notices,
       goesOn: result === 'signed-in' && notices.length === 0 && wasOnlyMissingOne,
     }
-  }
-
-  private async storeNeededRoles(
-    pause: JobPause,
-    rolesToSignIn: readonly Role[],
-  ): Promise<readonly Role[]> {
-    if (pause.state !== 'sign-in-needed') {
-      return []
-    }
-    const neededRoles = combinedRoles(pause.roles, rolesToSignIn)
-    if (neededRoles.length > pause.roles.length) {
-      await this.jobStorage.savePause({ state: 'sign-in-needed', roles: neededRoles })
-    }
-    return neededRoles
   }
 
   private async signOutOtherAccounts(): Promise<readonly SignInNotice[]> {
