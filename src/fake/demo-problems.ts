@@ -15,6 +15,9 @@ export const DEMO_PROBLEMS = [
   'forbidden',
   'sign-in',
   'error',
+  'regional',
+  'refused-item',
+  'not-available',
 ] as const
 
 export type DemoProblem = (typeof DEMO_PROBLEMS)[number]

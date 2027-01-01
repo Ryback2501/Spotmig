@@ -12,6 +12,7 @@ import type { FakeAccount } from './fake-account.ts'
 import { FakeSpotify } from './fake-spotify.ts'
 import { FakeTokenEndpoint } from './fake-token-endpoint.ts'
 import { FakeTokens } from './fake-tokens.ts'
+import { causeLibraryProblem } from './library-problems.ts'
 import { ProblemCausingHttpClient } from './problem-causing-http-client.ts'
 import { TokenCheckingHttpClient } from './token-checking-http-client.ts'
 
@@ -45,23 +46,11 @@ const LARGE_SOURCE: DemoSource = {
   requestGapMilliseconds: 0,
 }
 
-function causeProblem(
-  fakeSpotify: FakeSpotify,
-  problem: DemoProblem | null,
-  { changingPlaylistName }: DemoSource,
-): void {
-  if (problem === 'changing') {
-    fakeSpotify.changeDuringReads(changingPlaylistName, Infinity)
-  }
-  if (problem === 'unavailable') {
-    fakeSpotify.refuseReads('/me/shows', 403)
-  }
-}
-
 export class DemoSpotify {
   readonly httpClient: HttpClient
   readonly formClient: FormClient
   readonly requestGapMilliseconds: number
+  private readonly fakeSpotify: FakeSpotify
   private readonly fakeTokens: FakeTokens
   private readonly problemCausingHttpClient: ProblemCausingHttpClient
   private readonly accountTokenByRole: Readonly<Record<Role, string>>
@@ -77,10 +66,11 @@ export class DemoSpotify {
     this.requestGapMilliseconds = demoSource.requestGapMilliseconds
     this.fakeTokens = new FakeTokens(clock, 'rotated')
     this.formClient = new FakeTokenEndpoint(this.fakeTokens)
-    const fakeSpotify = new FakeSpotify(source)
-    causeProblem(fakeSpotify, problem, demoSource)
+    this.fakeSpotify = new FakeSpotify(source)
+    const { changingPlaylistName } = demoSource
+    causeLibraryProblem(this.fakeSpotify, problem, { source, changingPlaylistName })
     this.problemCausingHttpClient = new ProblemCausingHttpClient(
-      fakeSpotify,
+      this.fakeSpotify,
       requestProblem(problem, this.fakeTokens),
     )
     this.httpClient = new DelayedHttpClient(
@@ -92,6 +82,10 @@ export class DemoSpotify {
 
   signIn(role: Role): AccountTokens {
     return this.fakeTokens.signIn(role, this.accountTokenByRole[role])
+  }
+
+  acceptRefusedItems(): void {
+    this.fakeSpotify.acceptRefusedItems()
   }
 
   endProblem(): void {
