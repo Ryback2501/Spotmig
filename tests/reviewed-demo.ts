@@ -33,6 +33,8 @@ export async function reviewedDemo(problem: DemoOptions['problem'] = null) {
     latestUpdate: () => migrationUpdates().at(-1),
     waits: () => migrationUpdates().filter(({ state }) => state.state === 'waiting-rate-limit'),
     run: (selection = EVERYTHING) => migrationRun.run(migrationPlan(snapshot, selection), 'fast'),
+    retry: () => migrationRun.retry(migrationPlan(snapshot, EVERYTHING), 'fast'),
+    report: () => migrationRun.report(migrationPlan(snapshot, EVERYTHING)),
     resume: () => migrationRun.resume(migrationPlan(snapshot, EVERYTHING), 'fast'),
   }
 }
