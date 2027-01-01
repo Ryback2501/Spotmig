@@ -4,6 +4,7 @@ import { rowTexts } from './row-contents.ts'
 interface SelectionRowContents {
   readonly title: HTMLElement
   readonly coverUrl: string | null
+  readonly isSelectable: boolean
   details(): readonly string[]
 }
 
@@ -16,7 +17,8 @@ export class SelectionRow {
   constructor(contents: SelectionRowContents) {
     this.contents = contents
     this.checkbox.type = 'checkbox'
-    this.checkbox.checked = true
+    this.checkbox.checked = contents.isSelectable
+    this.checkbox.disabled = !contents.isSelectable
     const label = document.createElement('label')
     label.className = 'row selectable-row'
     label.append(this.checkbox, cover(contents.coverUrl), rowTexts(contents.title, this.detailLine))
@@ -33,10 +35,5 @@ export class SelectionRow {
     this.detailLine.replaceChildren(
       ...detailParts.flatMap((part, index) => (index === 0 ? [part] : [' · ', part])),
     )
-  }
-
-  makeUnavailable(): void {
-    this.checkbox.checked = false
-    this.checkbox.disabled = true
   }
 }

@@ -1,4 +1,5 @@
 import { AccountConnections } from './engine/account-connections.ts'
+import { type JobLibrary, jobLibrary } from './engine/job-library.ts'
 import { JobEngine, type JobEngineDependencies } from './engine/job-engine.ts'
 import { MigrationProgress } from './engine/migration-progress.ts'
 import { MigrationRun } from './engine/migration-run.ts'
@@ -52,6 +53,10 @@ export class DemoEngine {
       tokenStorageByRole,
       jobEngine.accountIdsReaderByRole,
     )
+  }
+
+  async jobLibrary(): Promise<JobLibrary> {
+    return jobLibrary(await this.snapshotJob.snapshot(), this.migrationStorage)
   }
 
   migrationRun(migrationListener: ProgressListener<MigrationUpdate>): MigrationRun {

@@ -77,8 +77,8 @@ class Demo {
   }
 
   private async openReview(): Promise<void> {
-    const snapshot = await this.demoEngine.snapshotJob.snapshot()
-    const reviewScreen = new ReviewScreen(snapshot, this.pageLanguage, (plan, likedOrder) => {
+    const jobLibrary = await this.demoEngine.jobLibrary()
+    const reviewScreen = new ReviewScreen(jobLibrary, this.pageLanguage, (plan, likedOrder) => {
       this.reportFailure(this.migrate({ job: plan, likedOrder }))
     })
     this.page.show('review', reviewScreen.element)

@@ -1,6 +1,6 @@
+import type { JobLibrary } from '../engine/job-library.ts'
 import type { LikedOrder } from '../engine/library-migration.ts'
 import { type MigrationPlan, migrationPlan } from '../engine/migration-plan.ts'
-import type { SourceSnapshot } from '../engine/source-snapshot.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { SelectionList } from './selection-list.ts'
 import { LikedOrderOptions } from './liked-order-options.ts'
@@ -13,24 +13,20 @@ type MigrationStart = (plan: MigrationPlan, likedOrder: LikedOrder) => void
 
 export class ReviewScreen {
   readonly element: HTMLElement
-  private readonly snapshot: SourceSnapshot
+  private readonly jobLibrary: JobLibrary
   private readonly pageLanguage: PageLanguage
   private readonly selectionList: SelectionList
   private readonly likedOrderOptions: LikedOrderOptions
   private readonly planSummary: PlanSummary
   private readonly skippedList: SkippedList
 
-  constructor(
-    snapshot: SourceSnapshot,
-    pageLanguage: PageLanguage,
-    startMigration: MigrationStart,
-  ) {
-    this.snapshot = snapshot
+  constructor(jobLibrary: JobLibrary, pageLanguage: PageLanguage, startMigration: MigrationStart) {
+    this.jobLibrary = jobLibrary
     this.pageLanguage = pageLanguage
     const showPlan = (): void => {
       this.showPlan()
     }
-    this.selectionList = new SelectionList(snapshot, pageLanguage, showPlan)
+    this.selectionList = new SelectionList(jobLibrary, pageLanguage, showPlan)
     this.likedOrderOptions = new LikedOrderOptions(pageLanguage, showPlan)
     this.planSummary = new PlanSummary(pageLanguage, () => {
       startMigration(this.plan(), this.likedOrderOptions.likedOrder())
@@ -63,7 +59,7 @@ export class ReviewScreen {
   }
 
   private plan(): MigrationPlan {
-    return migrationPlan(this.snapshot, this.selectionList.selection())
+    return migrationPlan(this.jobLibrary.snapshot, this.selectionList.selection())
   }
 
   private showPlan(): void {
