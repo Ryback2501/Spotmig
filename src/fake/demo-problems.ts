@@ -14,6 +14,7 @@ export const DEMO_PROBLEMS = [
   'connection',
   'forbidden',
   'sign-in',
+  'suspended',
   'error',
   'regional',
   'refused-item',
@@ -37,6 +38,15 @@ function isPostTo(path: RegExp): (request: HttpRequest) => boolean {
 
 function additionProblem(respond: () => Promise<HttpResponse>): RequestProblem {
   return { isAffected: isPostTo(ADDITION_PATH), respond, endsByItself: false }
+}
+
+const UNANSWERED_ADDITION: RequestProblem = {
+  isAffected: isPostTo(ADDITION_PATH),
+  respond: async (apply) => {
+    await apply()
+    return new Promise(() => undefined)
+  },
+  endsByItself: true,
 }
 
 function refusedAddition(response: HttpResponse): RequestProblem {
@@ -63,6 +73,7 @@ export function requestProblem(
     connection: additionProblem(() => Promise.reject(new NetworkError('the connection is lost'))),
     forbidden: refusedAddition(refusal(403, 'user-not-registered')),
     'sign-in': canceledSignIn(fakeTokens),
+    suspended: UNANSWERED_ADDITION,
     error: {
       isAffected: isPostTo(CREATION_PATH),
       respond: () => Promise.resolve(refusal(400, 'refused-creation')),

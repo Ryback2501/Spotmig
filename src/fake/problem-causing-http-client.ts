@@ -2,7 +2,7 @@ import type { HttpClient, HttpRequest, HttpResponse } from '../spotify/http-clie
 
 export interface RequestProblem {
   readonly isAffected: (request: HttpRequest) => boolean
-  readonly respond: () => Promise<HttpResponse>
+  readonly respond: (apply: () => Promise<HttpResponse>) => Promise<HttpResponse>
   readonly endsByItself: boolean
 }
 
@@ -45,6 +45,6 @@ export class ProblemCausingHttpClient implements HttpClient {
       this.endProblem()
     }
     await this.strikeListener()
-    return requestProblem.respond()
+    return requestProblem.respond(() => this.httpClient.send(request))
   }
 }

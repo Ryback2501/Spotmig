@@ -1,3 +1,4 @@
+import { AnswerDeadline } from './browser/answer-deadline.ts'
 import { PageVisibility } from './browser/page-visibility.ts'
 import { ScreenWakeLock } from './browser/screen-wake-lock.ts'
 import { isJobStored } from './engine/job-stage.ts'
@@ -37,6 +38,7 @@ async function demoSettings(
   options: DemoOptions,
 ): Promise<JobFlowSettings> {
   const pageVisibility = new PageVisibility(document)
+  const answerDeadline = new AnswerDeadline(pageVisibility)
   const hasWakeLock = options.problem !== 'no-wake-lock' && 'wakeLock' in navigator
   const hasJob = await isJobStored(new IndexedDbJobStorage(jobDatabase))
   const demoStorage = new IndexedDbDemoStorage(jobDatabase)
@@ -50,7 +52,9 @@ async function demoSettings(
   return {
     jobDatabase,
     spotifyAccess: {
-      httpClient: demoSpotify.httpClient,
+      httpClient: {
+        send: (request) => answerDeadline.answerOf(() => demoSpotify.httpClient.send(request)),
+      },
       formClient: demoSpotify.formClient,
       clientId: DEMO_CLIENT_ID,
       requestGapMilliseconds: demoSpotify.requestGapMilliseconds,

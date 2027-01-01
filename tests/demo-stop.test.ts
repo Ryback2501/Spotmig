@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
 import { FINAL_FIGURES, reviewedDemo } from './reviewed-demo.ts'
 
@@ -65,4 +65,21 @@ it('the demo problem "sign-in" stops the migration until DESTINATION signs in ag
     container: { name: 'Road trip' },
     figures: ROAD_TRIP_FIGURES,
   })
+})
+
+it('the demo problem "suspended" applies the second add, and never answers it', async () => {
+  const { latestUpdate, run, storedDemo } = await reviewedDemo('suspended')
+  const ended = vi.fn()
+
+  void run().finally(ended)
+  await vi.waitFor(async () => {
+    const { struckProblems } = await storedDemo.demoStorage.history()
+    expect(struckProblems).toEqual(['suspended'])
+  })
+  await new Promise(setImmediate)
+
+  const { writes } = await storedDemo.demoStorage.history()
+  expect(writes.filter(({ url }) => url.endsWith('/items'))).toHaveLength(2)
+  expect(latestUpdate()?.jobFigures.migratedCount).toBe(FIRST_ADDITION_COUNT)
+  expect(ended).not.toHaveBeenCalled()
 })

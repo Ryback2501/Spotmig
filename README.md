@@ -64,6 +64,11 @@ Four others stop the migration, and the page says why. `problem=connection` lose
 the second playlist, with status 400. `problem=sign-in` cancels the sign-in of the destination account at the second
 add, and signing in again ends it. Resuming the migration ends all the other problems.
 
+`problem=suspended` behaves like a phone that stops the app in the background: the second add is applied, but its
+answer never comes. Leaving the page and coming back makes the migration check what was copied and go on. With real
+accounts too, a request that still has no answer 3 seconds after the page is shown again, and 10 seconds after it was
+sent, is given up and checked in the same way.
+
 Three others show in the result, and do not stop the migration. `problem=regional` makes the first 3 tracks of
 "Road trip" come back as other regional versions. `problem=refused-item` makes Spotify refuse the entry at position
 58 of "Road trip" until the failed items are retried. `problem=not-available` leaves out two episodes, as if they
