@@ -1,8 +1,8 @@
 import { DemoEngine } from './demo-engine.ts'
+import { jsonFileName, jsonFileText } from './engine/json-file.ts'
 import type { LikedOrder } from './engine/library-migration.ts'
 import type { MigrationJob } from './engine/migration.ts'
 import type { JobOutcome } from './engine/pausable-job.ts'
-import { snapshotFileName, snapshotFileText } from './engine/snapshot-file.ts'
 import type { DemoOptions } from './fake/demo-spotify.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
 import { DEMO_DATABASE_NAME, JobDatabase } from './storage/job-database.ts'
@@ -72,7 +72,7 @@ class Demo {
 
   private async downloadSnapshot(): Promise<void> {
     const snapshot = await this.demoEngine.snapshotJob.snapshot()
-    downloadJson(snapshotFileName(new Date()), snapshotFileText(snapshot))
+    downloadJson(jsonFileName('snapshot', new Date()), jsonFileText(snapshot))
   }
 
   private async openReview(): Promise<void> {
