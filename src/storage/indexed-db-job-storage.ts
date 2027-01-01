@@ -1,5 +1,5 @@
 import type { JobPause } from '../engine/job-pause.ts'
-import type { AccountIdByRole, JobStorage } from '../engine/job-storage.ts'
+import type { AccountProfileByRole, JobStorage } from '../engine/job-storage.ts'
 import type { Wait } from '../spotify/stored-wait.ts'
 import type { JobDatabase } from './job-database.ts'
 
@@ -22,12 +22,14 @@ export class IndexedDbJobStorage implements JobStorage {
     return this.database.change((records) => records.save('wait', wait))
   }
 
-  accountIdByRole(): Promise<AccountIdByRole | null> {
-    return this.database.read((records) => records.value('account-id-by-role'))
+  accountProfileByRole(): Promise<AccountProfileByRole | null> {
+    return this.database.read((records) => records.value('account-profile-by-role'))
   }
 
-  saveAccountIdByRole(accountIdByRole: AccountIdByRole): Promise<void> {
-    return this.database.change((records) => records.save('account-id-by-role', accountIdByRole))
+  saveAccountProfileByRole(accountProfileByRole: AccountProfileByRole): Promise<void> {
+    return this.database.change((records) =>
+      records.save('account-profile-by-role', accountProfileByRole),
+    )
   }
 
   pause(): Promise<JobPause | null> {

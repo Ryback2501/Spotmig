@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest'
 import type { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
 import { DESTINATION_IDS, OTHER_IDS, jobAccountsParts, SOURCE_IDS } from './account-parts.ts'
 
-const STORED_ACCOUNT_IDS = { SOURCE: 'source-account', DESTINATION: 'destination-account' }
+const STORED_PROFILES = {
+  SOURCE: { accountIds: SOURCE_IDS, displayName: 'source-user' },
+  DESTINATION: { accountIds: DESTINATION_IDS, displayName: 'destination-user' },
+}
 const ACCEPTED_CHECK = {
   status: 'accepted',
   accountIdsByRole: { SOURCE: SOURCE_IDS, DESTINATION: DESTINATION_IDS },
@@ -22,7 +25,7 @@ describe('JobAccounts when a job starts', () => {
     expect(await jobAccounts.checkAndStore()).toEqual(ACCEPTED_CHECK)
 
     expect(askedRoles).toEqual(['SOURCE', 'DESTINATION'])
-    expect(await jobStorage.accountIdByRole()).toEqual(STORED_ACCOUNT_IDS)
+    expect(await jobStorage.accountProfileByRole()).toEqual(STORED_PROFILES)
   })
 
   it('refuses the same account twice, and stores nothing', async () => {
@@ -33,7 +36,7 @@ describe('JobAccounts when a job starts', () => {
       refusal: { reason: 'same-account', accountId: 'source-account' },
     })
 
-    expect(await jobStorage.accountIdByRole()).toBeNull()
+    expect(await jobStorage.accountProfileByRole()).toBeNull()
   })
 })
 
@@ -70,7 +73,7 @@ describe('JobAccounts when a job continues', () => {
     })
 
     expect(askedRoles).toEqual(['SOURCE'])
-    expect(await jobStorage.accountIdByRole()).toEqual(STORED_ACCOUNT_IDS)
+    expect(await jobStorage.accountProfileByRole()).toEqual(STORED_PROFILES)
   })
 
   it.each([
@@ -92,6 +95,6 @@ describe('JobAccounts when a job continues', () => {
       },
     })
 
-    expect(await jobStorage.accountIdByRole()).toEqual(STORED_ACCOUNT_IDS)
+    expect(await jobStorage.accountProfileByRole()).toEqual(STORED_PROFILES)
   })
 })

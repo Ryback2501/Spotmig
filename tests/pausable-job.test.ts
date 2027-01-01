@@ -353,6 +353,6 @@ describe('PausableJob checks the accounts', () => {
     expect(await job.run(() => Promise.resolve())).toEqual({ status: 'paused', pause })
 
     expect(await jobStorage.pause()).toEqual(pause)
-    expect(await jobStorage.accountIdByRole()).toBeNull()
+    expect(await jobStorage.accountProfileByRole()).toBeNull()
   })
 })

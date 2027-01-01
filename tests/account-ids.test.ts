@@ -11,14 +11,18 @@ function readerOver(tokenStorage: MemoryTokenStorage, accountIds = DESTINATION_I
 }
 
 describe('AccountIdsReader', () => {
-  it('asks Spotify who signed in, and keeps the ids with the tokens', async () => {
+  it('asks Spotify who signed in, and keeps the ids and the name with the tokens', async () => {
     const tokenStorage = new MemoryTokenStorage('DESTINATION', FIRST_TOKENS)
     const { accountClient, reader } = readerOver(tokenStorage)
 
     expect(await reader.accountIds()).toEqual(DESTINATION_IDS)
 
     expect(accountClient.requests).toEqual([{ method: 'GET', path: '/me' }])
-    expect(await tokenStorage.tokens()).toEqual({ ...FIRST_TOKENS, accountIds: DESTINATION_IDS })
+    expect(await tokenStorage.tokens()).toEqual({
+      ...FIRST_TOKENS,
+      accountIds: DESTINATION_IDS,
+      displayName: 'destination-user',
+    })
   })
 
   it('gives the ids kept with the tokens, without a request', async () => {
@@ -43,7 +47,11 @@ describe('AccountIdsReader', () => {
 
     await new AccountIdsReader(refreshingClient, tokenStorage).accountIds()
 
-    expect(await tokenStorage.tokens()).toEqual({ ...refreshedTokens, accountIds: DESTINATION_IDS })
+    expect(await tokenStorage.tokens()).toEqual({
+      ...refreshedTokens,
+      accountIds: DESTINATION_IDS,
+      displayName: 'destination-user',
+    })
   })
 
   it('asks again after a new sign-in', async () => {
