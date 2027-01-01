@@ -65,6 +65,7 @@ export class SpotifyServer {
   readonly forms: URLSearchParams[] = []
   readonly apiRequests: SentRequest[] = []
   private passedMilliseconds = 0
+  private apiAnswer = Promise.resolve()
   private readonly codes = new Map<string, GivenCode>()
   private readonly accounts = [demoAccount(), demoDestination(), demoOtherAccount()]
   private readonly fakeTokens = new FakeTokens(
@@ -90,6 +91,14 @@ export class SpotifyServer {
 
   letTimePass(milliseconds: number): void {
     this.passedMilliseconds += milliseconds
+  }
+
+  holdApiAnswers(): () => void {
+    let letGo = (): void => undefined
+    this.apiAnswer = new Promise((resolve) => {
+      letGo = resolve
+    })
+    return letGo
   }
 
   accessTokens(role: Role): readonly string[] {
@@ -158,6 +167,7 @@ export class SpotifyServer {
     const method = httpMethod(request.method())
     this.apiRequests.push({ method, accessToken })
     const body: unknown = request.postDataJSON()
+    await this.apiAnswer
     await respond(
       route,
       await this.httpClient.send({ method, url: request.url(), accessToken, body }),

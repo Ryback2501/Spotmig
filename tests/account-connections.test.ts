@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { NetworkError } from '../src/spotify/http-client.ts'
 import { demoParts } from './demo-parts.ts'
 
 const DEMO_SOURCE = {
@@ -91,6 +92,35 @@ describe('AccountConnections', () => {
 
     expect(await accountConnections.savedConnection('DESTINATION')).toBeNull()
     expect(await accountConnections.savedConnection('SOURCE')).not.toBeNull()
+  })
+
+  it.each([429, 503])(
+    'keeps new tokens when Spotify answers with the temporary status %i',
+    async (status) => {
+      const { accountConnections, demoSpotify, tokenStorageByRole } = demoParts()
+      await tokenStorageByRole.SOURCE.saveTokens(demoSpotify.signIn('SOURCE'))
+      const send = vi.spyOn(demoSpotify.httpClient, 'send')
+      send.mockResolvedValue({ status, body: null })
+      await expect(accountConnections.savedConnection('SOURCE')).rejects.toThrow(
+        `GET /me failed with status ${status}`,
+      )
+      send.mockRestore()
+
+      expect(await accountConnections.savedConnection('SOURCE')).toEqual({
+        status: 'connected',
+        accountProfile: DEMO_SOURCE,
+      })
+    },
+  )
+
+  it('keeps new tokens when the connection is lost', async () => {
+    const { accountConnections, demoSpotify, tokenStorageByRole } = demoParts()
+    await tokenStorageByRole.SOURCE.saveTokens(demoSpotify.signIn('SOURCE'))
+    vi.spyOn(demoSpotify.httpClient, 'send').mockRejectedValue(new NetworkError('offline'))
+
+    await expect(accountConnections.savedConnection('SOURCE')).rejects.toThrow('offline')
+
+    expect(await tokenStorageByRole.SOURCE.tokens()).not.toBeNull()
   })
 
   it('signs an account in again with new tokens, and leaves checking it to the job', async () => {

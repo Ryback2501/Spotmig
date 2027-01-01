@@ -203,6 +203,53 @@ test('the same Client ID keeps the sign-ins, and a different one forgets them', 
   await expect(page.getByText(SOURCE_CONNECTED)).toBeVisible()
 })
 
+test('the Client ID cannot be changed while Spotify is asked who signed in', async ({
+  page,
+  context,
+}) => {
+  const spotifyServer = await openSpotifyServer(context)
+  await page.goto('./')
+  await enterClientId(page)
+  await button(page, SOURCE_BUTTON).click()
+  const letGo = spotifyServer.holdApiAnswers()
+  await chooseAccount(page, 'Demo Source')
+
+  await expect(page.getByText('Connecting…')).toBeVisible()
+  await expect(button(page, CHANGE_CLIENT_ID_BUTTON)).toBeDisabled()
+  letGo()
+
+  await expect(page.getByText(SOURCE_CONNECTED)).toBeVisible()
+  await expect(button(page, CHANGE_CLIENT_ID_BUTTON)).toBeEnabled()
+})
+
+test('a Client ID changed in another tab does not touch the sign-ins of this one', async ({
+  page,
+  context,
+}) => {
+  const spotifyServer = await openSpotifyServer(context)
+  await page.goto('./')
+  await enterClientId(page)
+  await button(page, SOURCE_BUTTON).click()
+  await expect(page.getByRole('heading', { name: 'Spotify' })).toBeVisible()
+  const otherPage = await context.newPage()
+  await otherPage.goto('./')
+  await enterClientId(otherPage, OTHER_CLIENT_ID)
+  await expect(currentStep(otherPage)).toHaveText(['Connect'])
+  await otherPage.close()
+
+  await chooseAccount(page, 'Demo Source')
+  await expect(page.getByText(SOURCE_CONNECTED)).toBeVisible()
+  await page.reload()
+  await button(page, DESTINATION_BUTTON).click()
+  await chooseAccount(page, 'Demo Destination')
+
+  await expectBothConnected(page)
+  expect(spotifyServer.authorizations.map((query) => query.get('client_id'))).toEqual([
+    CLIENT_ID,
+    CLIENT_ID,
+  ])
+})
+
 test('a snapshot works more than an hour later, without signing in again', async ({
   page,
   context,
