@@ -1,5 +1,6 @@
 import type { JobLibrary } from '../engine/job-library.ts'
 import type { Selection } from '../engine/selection.ts'
+import type { SnapshotEntry } from '../engine/snapshot-entries.ts'
 import type { SnapshotPlaylist } from '../engine/snapshot-playlists.ts'
 import { CATEGORY_NAMES, type CategoryName } from '../engine/source-snapshot.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
@@ -114,15 +115,15 @@ export class SelectionList {
     unprocessedPlaylists: readonly OwnedPlaylist[],
   ): SelectionRow {
     const areAllProcessed = ownedPlaylists.length > 0 && unprocessedPlaylists.length === 0
-    const entries = unprocessedPlaylists.flatMap((owned) =>
+    const countedPlaylists = areAllProcessed ? ownedPlaylists : unprocessedPlaylists
+    const entries = countedPlaylists.flatMap((owned) =>
       owned.kind === 'to-copy' ? owned.entries : [],
     )
     return new SelectionRow({
       title: localizedElement('div', 'review.allPlaylists', this.pageLanguage),
       coverUrl: null,
       isSelectable: unprocessedPlaylists.length > 0,
-      details: () =>
-        areAllProcessed ? [this.processedMark()] : entryCounts(entries, this.pageLanguage),
+      details: () => this.entryDetails(entries, !areAllProcessed),
     })
   }
 
@@ -131,12 +132,10 @@ export class SelectionList {
       title: spotifyName(owned.playlist.name),
       coverUrl: owned.playlist.coverUrl,
       isSelectable: isUnprocessed,
-      details: () => [
-        ...(isUnprocessed ? [] : [this.processedMark()]),
-        ...(owned.kind === 'to-copy'
-          ? entryCounts(owned.entries, this.pageLanguage)
-          : [this.pageLanguage.text(`reason.${owned.reason}`)]),
-      ],
+      details: () =>
+        owned.kind === 'to-copy'
+          ? this.entryDetails(owned.entries, isUnprocessed)
+          : [this.pageLanguage.text(`reason.${owned.reason}`)],
     })
   }
 
@@ -149,15 +148,20 @@ export class SelectionList {
       isSelectable: isUnprocessed && status === 'complete',
       details: () =>
         status === 'complete'
-          ? [
-              ...(isUnprocessed ? [] : [this.processedMark()]),
-              ...entryCounts(entries, this.pageLanguage),
-            ]
+          ? this.entryDetails(entries, isUnprocessed)
           : [this.pageLanguage.text('review.unavailable')],
     })
   }
 
-  private processedMark(): string {
-    return this.pageLanguage.text('jobStep.processed')
+  private entryDetails(
+    entries: readonly SnapshotEntry[],
+    isUnprocessed: boolean,
+  ): readonly string[] {
+    return isUnprocessed
+      ? entryCounts(entries, this.pageLanguage)
+      : [
+          this.pageLanguage.text('jobStep.processed'),
+          this.pageLanguage.countText('count.items', entries.length),
+        ]
   }
 }
