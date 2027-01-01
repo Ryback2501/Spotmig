@@ -39,7 +39,11 @@ export class PlaylistAddition {
   async resume(copy: PlaylistCopy, entries: PlaylistEntries): Promise<CopyEdit | null> {
     const lastProgress = await storedProgress(this.migrationStorage, copy.sourcePlaylistId)
     const progress = await this.checkedProgress(lastProgress, copy, entries)
-    return isEdit(progress) ? progress : this.addAfter(progress, copy, entries)
+    if (isEdit(progress)) {
+      return progress
+    }
+    await this.migrationStorage.saveAdditionProgress(copy.sourcePlaylistId, progress)
+    return this.addAfter(progress, copy, entries)
   }
 
   private async addAfter(
