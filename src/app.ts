@@ -2,6 +2,7 @@ import { FetchFormClient } from './browser/fetch-form-client.ts'
 import { FetchHttpClient } from './browser/fetch-http-client.ts'
 import { PageVisibility } from './browser/page-visibility.ts'
 import { ScreenWakeLock } from './browser/screen-wake-lock.ts'
+import { StoragePersistence } from './browser/storage-persistence.ts'
 import type { SpotifyAccess } from './browser-job.ts'
 import { isJobStored } from './engine/job-stage.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
@@ -160,6 +161,7 @@ class App {
         'wakeLock' in navigator ? navigator.wakeLock : null,
         this.pageVisibility,
       ),
+      storagePersistence: new StoragePersistence('storage' in navigator ? navigator.storage : null),
       changeClientId: this.changeClientId,
     })
   }

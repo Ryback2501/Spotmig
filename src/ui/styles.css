@@ -54,6 +54,12 @@ main {
   color: var(--warning);
 }
 
+.persistence-warning {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
 footer {
   margin-top: auto;
   color: var(--secondary-text);

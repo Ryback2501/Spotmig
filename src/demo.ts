@@ -1,5 +1,6 @@
 import { PageVisibility } from './browser/page-visibility.ts'
 import { ScreenWakeLock } from './browser/screen-wake-lock.ts'
+import { StoragePersistence } from './browser/storage-persistence.ts'
 import type { SpotifyAccess } from './browser-job.ts'
 import { isJobStored } from './engine/job-stage.ts'
 import { DEMO_CLIENT_ID, type DemoOptions, DemoSpotify } from './fake/demo-spotify.ts'
@@ -31,6 +32,11 @@ const NO_INDEXED_DB: IndexedDbEnvironment = {
 
 function demoDatabaseName({ libraryName }: DemoOptions): string {
   return libraryName === null ? DEMO_DATABASE_NAME : `${DEMO_DATABASE_NAME}:${libraryName}`
+}
+
+function demoPersistence({ problem }: DemoOptions): StoragePersistence {
+  const answer = (): Promise<boolean> => Promise.resolve(problem !== 'no-persistence')
+  return new StoragePersistence({ persisted: answer, persist: answer })
 }
 
 function demoAccess(demoSpotify: DemoSpotify, hasJob: boolean): SpotifyAccess {
@@ -69,6 +75,7 @@ async function demoSettings(
     jobDatabase,
     spotifyAccess: demoAccess(demoSpotify, hasJob),
     screenWakeLock: new ScreenWakeLock(hasWakeLock ? navigator.wakeLock : null, pageVisibility),
+    storagePersistence: demoPersistence(options),
     changeClientId: null,
     onResume: () => {
       demoSpotify.endProblem()
