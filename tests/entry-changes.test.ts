@@ -13,7 +13,7 @@ const EPISODE_ENTRY: FakeEntry = {
   item: { type: 'episode', uri: 'spotify:episode:talk', name: 'Talk', images: [] },
 }
 
-function itemNames(entries: readonly FakeEntry[]): readonly (string | undefined)[] {
+function itemNames(entries: readonly FakeEntry[]): readonly (string | null | undefined)[] {
   return entries.map(({ item }) => item?.name)
 }
 

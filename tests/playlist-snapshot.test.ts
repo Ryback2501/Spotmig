@@ -61,6 +61,26 @@ describe('PlaylistSnapshot', () => {
     ])
   })
 
+  it('reads a local file whose title and artist are unknown', async () => {
+    const namelessFile = {
+      type: 'track',
+      uri: 'spotify:local:::recording:201',
+      name: null,
+      artists: [{ name: null }],
+      album: { images: [] },
+    } as const
+    const entries = [{ is_local: true, item: namelessFile }, trackEntry('after it')]
+
+    expect(await playlistsOf(sourceWith(playlistOf({ entries })))).toMatchObject([
+      {
+        entries: [
+          { position: 0, skipReason: 'local-file', item: { name: null, artists: [] } },
+          { position: 1, skipReason: null, item: { name: 'after it' } },
+        ],
+      },
+    ])
+  })
+
   it('stores tracks, episodes, local files and unavailable items with their position', async () => {
     const episode = {
       type: 'episode',

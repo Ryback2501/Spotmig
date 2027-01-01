@@ -31,7 +31,14 @@ describe('isRegionalVersion', () => {
     ['one artist less', { artists: ['Ana'] }],
     ['one artist more', { artists: ['Ana', 'Los Faroles', 'Northbound'] }],
     ['the artists joined in one name', { artists: ['Ana, Los Faroles'] }],
+    ['no name', { name: null }],
   ])('refuses %s', (_difference, changes) => {
     expect(isRegionalVersion(CAFE, { ...CAFE, uri: 'spotify:track:other', ...changes })).toBe(false)
+  })
+
+  it('refuses two items with no name, because nothing says they are the same', () => {
+    const nameless = { ...CAFE, name: null }
+
+    expect(isRegionalVersion(nameless, { ...nameless, uri: 'spotify:track:other' })).toBe(false)
   })
 })
