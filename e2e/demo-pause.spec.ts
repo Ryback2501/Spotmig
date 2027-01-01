@@ -8,30 +8,25 @@ import {
   SNAPSHOT_TIMEOUT,
 } from './demo-parts.ts'
 import {
-  FINAL_COUNTS,
+  countdown,
+  expectCompleteMigration,
   FINISH_TIMEOUT,
   JOB_BAR,
   jobBar,
   loweredBars,
   migrationState,
+  PAUSE_BUTTON,
+  RESUME_BUTTON,
   runningRow,
   shownBars,
   shownSeconds,
   startMigration,
   stepRows,
-  waitForEnd,
 } from './migration-parts.ts'
 import { isGreen, languageButton, overflowingElements, shownColours } from './page-parts.ts'
 import { changeTimeSpeed, speedUpTime } from './time-parts.ts'
 
-const PAUSE_BUTTON = 'Pause'
-const RESUME_BUTTON = 'Resume'
-
 test.setTimeout(60_000)
-
-function countdown(page: Page): Locator {
-  return page.getByRole('timer')
-}
 
 async function waitForCountdown(page: Page): Promise<void> {
   await expect(countdown(page)).toBeVisible(FINISH_TIMEOUT)
@@ -48,14 +43,6 @@ async function startSnapshot(page: Page): Promise<void> {
 
 function readRows(page: Page): Locator {
   return page.getByRole('list', { name: 'Already read' }).getByRole('listitem')
-}
-
-async function expectCompleteMigration(page: Page): Promise<void> {
-  await waitForEnd(page)
-  await expect(page.getByText(FINAL_COUNTS)).toBeVisible()
-  await expect(button(page, PAUSE_BUTTON)).toBeHidden()
-  await expect(button(page, RESUME_BUTTON)).toBeHidden()
-  await expect(countdown(page)).toBeHidden()
 }
 
 test('a paused migration stands still, and goes on to the end when it is resumed', async ({
