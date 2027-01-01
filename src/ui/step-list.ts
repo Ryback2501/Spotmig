@@ -24,7 +24,7 @@ export class StepList {
     })
   }
 
-  removeSetup(): void {
+  removeSetupStep(): void {
     this.itemByStep.get('setup')?.remove()
   }
 

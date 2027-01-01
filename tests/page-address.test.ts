@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 
-import { loopbackAddress, redirectUri } from '../src/page-address.ts'
+import { loopbackPageAddress, redirectUri } from '../src/page-address.ts'
 
 it.each([
   ['http://127.0.0.1:5173/', 'http://127.0.0.1:5173/'],
@@ -12,7 +12,7 @@ it.each([
 })
 
 it('has the same page on 127.0.0.1 for an address on localhost', () => {
-  expect(loopbackAddress('http://localhost:5173/index.html?x=1#y')).toBe(
+  expect(loopbackPageAddress('http://localhost:5173/index.html?x=1#y')).toBe(
     'http://127.0.0.1:5173/index.html?x=1#y',
   )
 })
@@ -20,6 +20,6 @@ it('has the same page on 127.0.0.1 for an address on localhost', () => {
 it.each(['http://127.0.0.1:5173/', 'https://someone.github.io/Spotmig/?from=localhost'])(
   'has no other address for %s, which Spotify accepts',
   (pageAddress) => {
-    expect(loopbackAddress(pageAddress)).toBeNull()
+    expect(loopbackPageAddress(pageAddress)).toBeNull()
   },
 )

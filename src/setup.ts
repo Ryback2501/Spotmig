@@ -1,31 +1,31 @@
 import type { PageLanguage } from './i18n/page-language.ts'
-import { loopbackAddress, redirectUri } from './page-address.ts'
-import { LocalText } from './storage/local-text.ts'
+import { loopbackPageAddress, redirectUri } from './page-address.ts'
+import { LocalTextStorage } from './storage/local-text-storage.ts'
 import type { Page } from './ui/page.ts'
 import { setupScreen } from './ui/setup-screen.ts'
 import { localhostScreen, signInMissingScreen } from './ui/text-screens.ts'
 
 function showClientIdSetup(page: Page, pageLanguage: PageLanguage): void {
-  const storedClientId = new LocalText('spotmig:client-id', () => localStorage)
+  const clientIdStorage = new LocalTextStorage('spotmig:client-id', () => localStorage)
   const setupValues = {
     redirectUri: redirectUri(location.href),
-    firstClientId: storedClientId.text() ?? '',
+    firstClientId: clientIdStorage.text() ?? '',
   }
-  const setup = setupScreen(pageLanguage, setupValues, (clientId) => {
-    storedClientId.save(clientId)
-    page.show('connect', signInMissing)
+  const shownSetupScreen = setupScreen(pageLanguage, setupValues, (clientId) => {
+    clientIdStorage.save(clientId)
+    page.show('connect', shownSignInMissingScreen)
   })
-  const signInMissing = signInMissingScreen(pageLanguage, () => {
-    page.show('setup', setup)
+  const shownSignInMissingScreen = signInMissingScreen(pageLanguage, () => {
+    page.show('setup', shownSetupScreen)
   })
-  page.show('setup', setup)
+  page.show('setup', shownSetupScreen)
 }
 
 export function startSetup(page: Page, pageLanguage: PageLanguage): void {
-  const acceptedAddress = loopbackAddress(location.href)
-  if (acceptedAddress === null) {
+  const pageAddressOnLoopback = loopbackPageAddress(location.href)
+  if (pageAddressOnLoopback === null) {
     showClientIdSetup(page, pageLanguage)
   } else {
-    page.show('setup', localhostScreen(acceptedAddress, pageLanguage))
+    page.show('setup', localhostScreen(pageAddressOnLoopback, pageLanguage))
   }
 }

@@ -4,7 +4,7 @@ function rethrowUnlessRefused(error: unknown): void {
   }
 }
 
-export class LocalText {
+export class LocalTextStorage {
   private readonly key: string
   private readonly openStorage: () => Storage | null
 

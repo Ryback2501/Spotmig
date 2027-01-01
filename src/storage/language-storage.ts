@@ -1,19 +1,19 @@
 import { isLanguage, type Language } from '../i18n/language.ts'
-import { LocalText } from './local-text.ts'
+import { LocalTextStorage } from './local-text-storage.ts'
 
 export class LanguageStorage {
-  private readonly storedLanguage: LocalText
+  private readonly localTextStorage: LocalTextStorage
 
   constructor(openStorage: () => Storage | null) {
-    this.storedLanguage = new LocalText('spotmig:language', openStorage)
+    this.localTextStorage = new LocalTextStorage('spotmig:language', openStorage)
   }
 
   language(): Language | null {
-    const text = this.storedLanguage.text()
+    const text = this.localTextStorage.text()
     return isLanguage(text) ? text : null
   }
 
   saveLanguage(language: Language): void {
-    this.storedLanguage.save(language)
+    this.localTextStorage.save(language)
   }
 }

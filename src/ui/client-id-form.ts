@@ -1,5 +1,5 @@
 import type { PageLanguage } from '../i18n/page-language.ts'
-import { clientIdEntry } from '../spotify/client-id.ts'
+import { clientIdCheck } from '../spotify/client-id.ts'
 import { localizedElement } from './localized-element.ts'
 
 const FIELD_ID = 'client-id'
@@ -49,13 +49,13 @@ export class ClientIdForm {
   }
 
   private submit(): void {
-    const entry = clientIdEntry(this.field.value)
-    if (entry.status === 'valid') {
+    const check = clientIdCheck(this.field.value)
+    if (check.status === 'valid') {
       this.showRefusal(null)
-      this.field.value = entry.clientId
-      this.acceptClientId(entry.clientId)
+      this.field.value = check.clientId
+      this.acceptClientId(check.clientId)
     } else {
-      this.showRefusal(entry.status)
+      this.showRefusal(check.status)
       this.field.focus()
     }
   }

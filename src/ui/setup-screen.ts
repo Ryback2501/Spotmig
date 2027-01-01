@@ -1,6 +1,6 @@
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { ClientIdForm } from './client-id-form.ts'
-import { CopyButton } from './copy-button.ts'
+import { RedirectUriCopyButton } from './redirect-uri-copy-button.ts'
 import { localizedElement } from './localized-element.ts'
 import { introductionScreen } from './text-screens.ts'
 
@@ -24,12 +24,12 @@ function redirectUriElements(redirectUri: string, pageLanguage: PageLanguage): r
   const address = document.createElement('code')
   address.className = 'redirect-uri'
   address.textContent = redirectUri
-  const copyButton = new CopyButton(pageLanguage, redirectUri)
+  const copyButton = new RedirectUriCopyButton(pageLanguage, redirectUri)
   return [address, copyButton.element, copyButton.statusLine]
 }
 
 function instructionList(redirectUri: string, pageLanguage: PageLanguage): HTMLElement {
-  const extraElementsByStep = {
+  const extraElementsByInstruction = {
     create: [dashboardLink(pageLanguage)],
     redirectUri: redirectUriElements(redirectUri, pageLanguage),
     webApi: [],
@@ -39,11 +39,11 @@ function instructionList(redirectUri: string, pageLanguage: PageLanguage): HTMLE
   const list = document.createElement('ol')
   list.className = 'instructions'
   list.append(
-    ...(['create', 'redirectUri', 'webApi', 'accounts', 'clientId'] as const).map((step) => {
+    ...(['create', 'redirectUri', 'webApi', 'accounts', 'clientId'] as const).map((instruction) => {
       const item = document.createElement('li')
       item.append(
-        localizedElement('p', `instructions.${step}`, pageLanguage),
-        ...extraElementsByStep[step],
+        localizedElement('p', `instructions.${instruction}`, pageLanguage),
+        ...extraElementsByInstruction[instruction],
       )
       return item
     }),

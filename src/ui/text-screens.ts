@@ -13,12 +13,15 @@ export function introductionScreen(pageLanguage: PageLanguage): HTMLElement {
   return screen
 }
 
-export function localhostScreen(acceptedAddress: string, pageLanguage: PageLanguage): HTMLElement {
+export function localhostScreen(
+  pageAddressOnLoopback: string,
+  pageLanguage: PageLanguage,
+): HTMLElement {
   const screen = screenPanel('localhost.heading', pageLanguage)
   const link = document.createElement('a')
   link.className = 'text-link'
-  link.href = acceptedAddress
-  link.textContent = acceptedAddress
+  link.href = pageAddressOnLoopback
+  link.textContent = pageAddressOnLoopback
   screen.append(localizedElement('p', 'localhost.explanation', pageLanguage), link)
   return screen
 }

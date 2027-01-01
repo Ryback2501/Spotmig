@@ -2,16 +2,16 @@ import type { PageLanguage } from '../i18n/page-language.ts'
 import { textButton } from './buttons.ts'
 import { liveRegion, showLiveText } from './live-text.ts'
 
-export class CopyButton {
+export class RedirectUriCopyButton {
   readonly element: HTMLButtonElement
   readonly statusLine = liveRegion('copy-status')
   private readonly pageLanguage: PageLanguage
   private status: 'not-copied' | 'copied' | 'failed' = 'not-copied'
 
-  constructor(pageLanguage: PageLanguage, textToCopy: string) {
+  constructor(pageLanguage: PageLanguage, redirectUri: string) {
     this.pageLanguage = pageLanguage
     this.element = textButton('copy.redirectUri', pageLanguage, () => {
-      this.copy(textToCopy).then(
+      this.copy(redirectUri).then(
         () => {
           this.showStatus('copied')
         },
