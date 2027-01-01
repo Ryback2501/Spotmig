@@ -543,7 +543,7 @@ button[aria-disabled='true'] {
   gap: 16px;
 }
 
-.warning-dialog::backdrop {
+:is(.warning-dialog, .entry-dialog)::backdrop {
   background: rgb(0 0 0 / 70%);
 }
 
@@ -652,6 +652,12 @@ button[aria-disabled='true'] {
   }
 }
 
+@media (min-width: 800px) and (min-height: 600px) {
+  .entry-dialog {
+    height: min(960px, 100dvh - 64px);
+  }
+}
+
 @media (min-width: 800px) {
   .migration-body {
     display: grid;
@@ -661,9 +667,40 @@ button[aria-disabled='true'] {
   }
 }
 
+@media (max-width: 479px) {
+  .selection-line {
+    gap: 0;
+  }
+
+  .selection-line .row {
+    grid-template-columns: 24px 40px minmax(0, 1fr);
+    gap: 8px;
+    padding-inline: 4px 0;
+  }
+
+  .selection-line .cover {
+    width: 40px;
+    height: 40px;
+  }
+
+  .nested-rows {
+    margin-inline-start: 8px;
+  }
+}
+
 @media (min-width: 640px) {
   .long-list .text-row {
     height: 5.25rem;
+  }
+
+  .entry-dialog {
+    border-radius: 12px;
+    background: var(--raised-surface);
+  }
+
+  .entry-dialog-header button,
+  .entry-dialog .row:hover {
+    background: var(--hover-surface);
   }
 
   .account-cards {
