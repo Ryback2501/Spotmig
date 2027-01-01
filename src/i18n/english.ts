@@ -22,6 +22,14 @@ export const ENGLISH = {
   'demo.unknown.heading': 'This demo cannot start',
   'demo.unknownProblem.explanation': 'There is no demo problem called “{name}”.',
   'demo.unknownLibrary.explanation': 'There is no demo library called “{name}”.',
+  'busyTab.heading': 'Open in another tab',
+  'busyTab.explanation':
+    'The migration is open in another tab of this browser. Go on there, or close that tab to use this one.',
+  'freeTab.heading': 'You can use this tab now',
+  'freeTab.explanation': 'The migration is no longer open in the other tab.',
+  'freeTab.use': 'Use this tab',
+  'unlockedTabs.warning':
+    'Use only one tab: this browser cannot stop two tabs from changing the same migration.',
   'connect.heading': 'Connect your two accounts',
   'connect.source.heading': 'Source account',
   'connect.source.purpose': 'Your library is copied from here. It is only read, never changed.',

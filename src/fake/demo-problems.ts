@@ -18,6 +18,8 @@ export const DEMO_PROBLEMS = [
   'regional',
   'refused-item',
   'not-available',
+  'no-locks',
+  'no-wake-lock',
 ] as const
 
 export type DemoProblem = (typeof DEMO_PROBLEMS)[number]

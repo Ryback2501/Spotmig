@@ -8,17 +8,17 @@ import { type PageStep, StepList } from './step-list.ts'
 export class Page {
   private readonly pageLanguage: PageLanguage
   private readonly appName = document.createElement('div')
+  private readonly main = document.createElement('main')
   private readonly stepList: StepList
   private readonly screenArea = document.createElement('div')
 
   constructor(pageLanguage: PageLanguage) {
     this.pageLanguage = pageLanguage
     this.stepList = new StepList(pageLanguage)
-    const main = document.createElement('main')
-    main.append(this.stepList.element, this.screenArea)
+    this.main.append(this.stepList.element, this.screenArea)
     const footer = document.createElement('footer')
     footer.append(localizedElement('p', 'affiliation.notice', pageLanguage))
-    document.body.append(this.header(), main, footer)
+    document.body.append(this.header(), this.main, footer)
     pageLanguage.follow(() => {
       document.title = pageLanguage.text('page.title')
       document.documentElement.lang = pageLanguage.language()
@@ -29,6 +29,12 @@ export class Page {
     const demoLabel = localizedElement('p', 'demo.label', this.pageLanguage)
     demoLabel.className = 'demo-label'
     this.appName.append(demoLabel)
+  }
+
+  showUnlockedTabsWarning(): void {
+    const warning = localizedElement('p', 'unlockedTabs.warning', this.pageLanguage)
+    warning.className = 'page-warning'
+    this.main.prepend(warning)
   }
 
   show(pageStep: PageStep, screen: HTMLElement): void {

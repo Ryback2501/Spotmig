@@ -49,6 +49,11 @@ main {
   gap: 16px;
 }
 
+.page-warning {
+  max-width: 65ch;
+  color: var(--warning);
+}
+
 footer {
   margin-top: auto;
   color: var(--secondary-text);

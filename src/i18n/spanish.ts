@@ -24,6 +24,14 @@ export const SPANISH: Dictionary = {
   'demo.unknown.heading': 'Esta demo no puede empezar',
   'demo.unknownProblem.explanation': 'No existe ningún problema de la demo llamado «{name}».',
   'demo.unknownLibrary.explanation': 'No existe ninguna biblioteca de la demo llamada «{name}».',
+  'busyTab.heading': 'Abierta en otra pestaña',
+  'busyTab.explanation':
+    'La migración está abierta en otra pestaña de este navegador. Sigue allí, o cierra esa pestaña para usar esta.',
+  'freeTab.heading': 'Ya puedes usar esta pestaña',
+  'freeTab.explanation': 'La migración ya no está abierta en la otra pestaña.',
+  'freeTab.use': 'Usar esta pestaña',
+  'unlockedTabs.warning':
+    'Usa solo una pestaña: este navegador no puede evitar que dos pestañas cambien la misma migración.',
   'connect.heading': 'Conecta tus dos cuentas',
   'connect.source.heading': 'Cuenta de origen',
   'connect.source.purpose': 'Tu biblioteca se copia desde aquí. Solo se lee, nunca se modifica.',
