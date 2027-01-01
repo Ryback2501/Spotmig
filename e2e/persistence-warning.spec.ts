@@ -94,7 +94,6 @@ test('discarding the job takes its warning away, and the next job has its own', 
 
   await expect(currentStep(page)).toHaveText(['Connect'])
   await expect(warning(page)).toHaveCount(0)
-  await connectBothAccounts(page)
   await button(page, SNAPSHOT_BUTTON).click()
   await expect(warning(page)).toBeVisible()
 })
