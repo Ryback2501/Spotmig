@@ -187,9 +187,10 @@ hand.
 A job can have several runs on the same snapshot. From the result, the page goes back to the review to migrate
 the rest: what an earlier run processed says "Done" there and cannot be chosen again, and the totals, the
 progress and the result cover only the new run. Once it starts, the failed items of the earlier runs can no longer
-be retried in the page, so it warns about them first. The button is there only while something is left to
-migrate. A new snapshot needs a new job, and the page deletes the stored one first, also after a warning: the
-engine then no longer knows what was copied, and would copy it again. Both accounts stay connected.
+be retried in the page, and the review has no way back to the result, so it warns about them first. The button
+is there only while something is left to migrate. A new snapshot needs a new job, and the page deletes the stored
+one first, also after a warning: the engine then no longer knows what was copied, and would copy it again. Both
+accounts stay connected.
 
 A job can stop at any request and continue from the last write that was confirmed. When the user pauses it, the
 request on its way finishes first, and so does the check after an uncertain write; then nothing more is sent.

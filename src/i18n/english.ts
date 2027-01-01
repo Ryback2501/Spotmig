@@ -133,7 +133,7 @@ export const ENGLISH = {
   'result.appAccess': 'Open the apps page of Spotify',
   'retryWarning.heading': 'Some items failed',
   'retryWarning.explanation':
-    'You can retry the failed items only before the next migration starts. If you want to retry them, cancel and do it first. The report keeps the list of them.',
+    'You can retry the failed items only before the next migration starts, and the review has no way back to this page. If you want to retry them, cancel and do it first. The report keeps the list of them.',
   'retryWarning.confirm': 'Go to the review',
   'newJobWarning.heading': 'Forget this migration?',
   'newJobWarning.explanation':

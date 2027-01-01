@@ -137,7 +137,7 @@ export const SPANISH: Dictionary = {
   'result.appAccess': 'Abrir la página de apps de Spotify',
   'retryWarning.heading': 'Algunos elementos han fallado',
   'retryWarning.explanation':
-    'Solo puedes reintentar los elementos fallidos antes de que empiece la siguiente migración. Si quieres reintentarlos, cancela y hazlo primero. El informe guarda la lista.',
+    'Solo puedes reintentar los elementos fallidos antes de que empiece la siguiente migración, y desde la revisión no se puede volver a esta página. Si quieres reintentarlos, cancela y hazlo primero. El informe guarda la lista.',
   'retryWarning.confirm': 'Ir a la revisión',
   'newJobWarning.heading': '¿Olvidar esta migración?',
   'newJobWarning.explanation':
