@@ -8,11 +8,17 @@ import {
   SOURCE_BUTTON,
 } from './demo-parts.ts'
 import { isGreen, languageButton, overflowingElements, shownColours } from './page-parts.ts'
-import { chooseAccount, enterClientId, openSpotifyServer } from './spotify-parts.ts'
+import {
+  chooseAccount,
+  enterClientId,
+  openSpotifyServer,
+  OTHER_CLIENT_ID,
+} from './spotify-parts.ts'
 
 const PAGE_ADDRESS = 'http://127.0.0.1:4173/'
 const TOKEN_ADDRESS = 'https://accounts.spotify.com/api/token'
 const TRY_AGAIN_BUTTON = 'Try again'
+const CHANGE_CLIENT_ID_BUTTON = 'Change the Client ID'
 const SOURCE_CONNECTED = 'Connected: Demo Source (source)'
 const DESTINATION_CONNECTED = 'Connected: Demo Destination (destination)'
 
@@ -152,6 +158,25 @@ test('a code that Spotify no longer accepts is explained', async ({ page, contex
 
   await expectExplanation(page, 'no longer accepts')
   await expect(button(page, TRY_AGAIN_BUTTON)).toBeVisible()
+})
+
+test('with the quota used up, another Client ID can be entered', async ({ page, context }) => {
+  const spotifyServer = await openSpotifyServer(context)
+  await openSourceSignIn(page)
+  spotifyServer.refuseRequests(429, { error: { status: 429, reason: 'QUOTA_EXCEEDED' } })
+
+  await chooseAccount(page, 'Demo Source')
+  await expectExplanation(page, 'quota')
+  await button(page, TRY_AGAIN_BUTTON).click()
+  await expectExplanation(page, 'quota')
+  await button(page, CHANGE_CLIENT_ID_BUTTON).click()
+  spotifyServer.acceptRequests()
+  await enterClientId(page, OTHER_CLIENT_ID)
+
+  await expect(currentStep(page)).toHaveText(['Connect'])
+  await button(page, SOURCE_BUTTON).click()
+  await chooseAccount(page, 'Demo Source')
+  await expect(page.getByText(SOURCE_CONNECTED)).toBeVisible()
 })
 
 test('the connect step says what to check when Spotify shows INVALID_CLIENT', async ({ page }) => {

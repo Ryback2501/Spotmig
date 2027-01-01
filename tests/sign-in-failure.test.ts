@@ -6,14 +6,19 @@ import { SignInNeededError } from '../src/spotify/signed-in-account.ts'
 import { SpotifyRequestError } from '../src/spotify/spotify-request.ts'
 import { TokenRefreshError } from '../src/spotify/token-refresh.ts'
 
-function refusedRequest(status: number): SpotifyRequestError {
-  return new SpotifyRequestError('GET /me failed', 'SOURCE', { status, body: null })
+function refusedRequest(status: number, body: unknown = null): SpotifyRequestError {
+  return new SpotifyRequestError('GET /me failed', 'SOURCE', { status, body })
 }
 
 it.each([
   ['an error of the sign-in itself', new SignInError('code-refused', 'used'), 'code-refused'],
   ['a 403', refusedRequest(403), 'account-not-allowed'],
   ['a 429', refusedRequest(429), 'spotify-problem'],
+  [
+    'a quota that is used up',
+    refusedRequest(429, { error: { reason: 'QUOTA_EXCEEDED' } }),
+    'quota-exhausted',
+  ],
   ['a 503', refusedRequest(503), 'spotify-problem'],
   ['a lost connection', new NetworkError('offline'), 'no-connection'],
   [
