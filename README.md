@@ -32,8 +32,10 @@ and `src/i18n/spanish.ts`, and `npm run lint` fails when the Spanish one lacks a
 that takes 600 ms to respond. It needs no account and sends nothing to Spotify. It keeps its job in its own IndexedDB
 database, `spotmig:demo`, which is emptied each time the demo opens. `?demo&problem=same-account` signs the same
 account in on both sides, `problem=changing` changes the playlist "Focus" every time it is read, and
-`problem=unavailable` makes Spotify refuse to read the podcasts. An unknown problem is named on the page, and the demo
-does not start. The review shows the same figures as `npm run sim -- plan` for the same choices.
+`problem=unavailable` makes Spotify refuse to read the podcasts. `?demo&library=large` has another library, with one
+playlist of 5,000 entries and 3,000 liked songs, and responds in 20 ms. An unknown problem or library is named on the
+page, and the demo does not start. The review shows the same figures as `npm run sim -- plan` for the same choices, and
+the migration the same as `npm run sim -- migrate --progress`.
 
 The simulator runs the migration engine against a fake Spotify held in memory, with simulated time, so
 it needs no account. Its commands:
