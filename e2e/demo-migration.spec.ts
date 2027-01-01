@@ -4,6 +4,7 @@ import { currentStep } from './demo-parts.ts'
 import {
   announcements,
   countsIn,
+  FINAL_COUNTS,
   FINISH_TIMEOUT,
   JOB_BAR,
   jobBar,
@@ -17,7 +18,7 @@ import {
   waitForEnd,
 } from './migration-parts.ts'
 import { isGreen, languageButton, overflowingElements, shownColours } from './page-parts.ts'
-import { changeTimerSpeed } from './review-parts.ts'
+import { changeTimeSpeed } from './time-parts.ts'
 
 const STEP_NAMES = [
   'Focus',
@@ -31,7 +32,6 @@ const STEP_NAMES = [
   'Episodes',
   'Audiobooks',
 ]
-const FINAL_COUNTS = '495 migrated, 3 skipped, 0 failed of 498'
 
 test.setTimeout(60_000)
 
@@ -76,13 +76,13 @@ test('the bar of the step shows the playlist by its name, up to its last entry',
 
 test('the list says what is done, what is running and what waits', async ({ page }) => {
   await startMigration(page)
-  await changeTimerSpeed(page, 1)
+  await changeTimeSpeed(page, 1)
 
   await expect(stepRows(page)).toHaveCount(10)
   await expect(stepRows(page)).toContainText(STEP_NAMES)
   await expect(runningRow(page)).toHaveCount(1)
   await expect(stepRows(page).filter({ hasText: 'Audiobooks' })).toContainText('Waiting')
-  await changeTimerSpeed(page, 20)
+  await changeTimeSpeed(page, 20)
   await waitForEnd(page)
 
   await expect(stepRows(page).filter({ hasText: 'Done' })).toHaveCount(10)
@@ -106,7 +106,7 @@ test('another language in the middle changes every text, and the migration goes 
   page,
 }) => {
   await startMigration(page)
-  await changeTimerSpeed(page, 1)
+  await changeTimeSpeed(page, 1)
   await expect(jobBar(page)).not.toHaveAttribute('aria-valuenow', '0', FINISH_TIMEOUT)
 
   await languageButton(page, 'Español').click()
@@ -119,7 +119,7 @@ test('another language in the middle changes every text, and the migration goes 
   const rows = page.getByRole('list', { name: 'Playlists y categorías' }).getByRole('listitem')
   await expect(rows.nth(3)).toContainText('Canciones que te gustan')
   await expect(page.getByRole('listitem').filter({ hasText: 'En espera' })).not.toHaveCount(0)
-  await changeTimerSpeed(page, 20)
+  await changeTimeSpeed(page, 20)
   await expect(migrationState(page)).toHaveText('Terminada', FINISH_TIMEOUT)
   await expect(page.getByText('495 migrados, 3 omitidos, 0 fallidos de 498')).toBeVisible()
   const bars = await shownBars(page, 'Toda la migración')
@@ -181,7 +181,7 @@ test('the state is announced, and the percentage at most once every 10%', async 
 test('the progress stays in view on a phone, above the list', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 })
   await startMigration(page)
-  await changeTimerSpeed(page, 1)
+  await changeTimeSpeed(page, 1)
   const lastRow = stepRows(page).last()
   await expect(lastRow).not.toBeInViewport()
 
@@ -213,11 +213,11 @@ test('the list is beside the progress on a wide screen', async ({ page }) => {
 test('nothing is cut off at 320 px, and nothing is green', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await startMigration(page)
-  await changeTimerSpeed(page, 1)
+  await changeTimeSpeed(page, 1)
   await expect(runningRow(page)).toHaveCount(1)
   expect(await overflowingElements(page)).toEqual([])
   expect((await shownColours(page)).filter(isGreen)).toEqual([])
-  await changeTimerSpeed(page, 20)
+  await changeTimeSpeed(page, 20)
   await waitForEnd(page)
 
   expect(await overflowingElements(page)).toEqual([])

@@ -5,6 +5,7 @@ import { openReview, START_BUTTON } from './review-parts.ts'
 
 export const FINISH_TIMEOUT = { timeout: 30_000 }
 export const JOB_BAR = 'Whole migration'
+export const FINAL_COUNTS = '495 migrated, 3 skipped, 0 failed of 498'
 
 interface ShownBar {
   readonly name: string
@@ -19,7 +20,7 @@ export async function startMigration(page: Page, address = './?demo'): Promise<v
 }
 
 export function migrationState(page: Page): Locator {
-  return page.locator('.migration-state')
+  return page.locator('.job-state')
 }
 
 export function jobBar(page: Page, name = JOB_BAR): Locator {
@@ -43,7 +44,8 @@ async function recordMigration(page: Page): Promise<void> {
     const bars: { name: string | null; counts: string | null; percentage: number }[] = []
     const announcements: string[] = []
     const rows: string[] = []
-    Object.assign(window, { shownBars: bars, announcements, shownRows: rows })
+    const countdowns: string[] = []
+    Object.assign(window, { shownBars: bars, announcements, shownRows: rows, countdowns })
     new MutationObserver(() => {
       for (const bar of document.querySelectorAll('[role="progressbar"]')) {
         bars.push({
@@ -59,6 +61,10 @@ async function recordMigration(page: Page): Promise<void> {
       const running = document.querySelector('[aria-current="true"]')?.textContent ?? ''
       if (running !== '' && running !== rows.at(-1)) {
         rows.push(running)
+      }
+      const countdown = document.querySelector('[role="timer"]:not([hidden])')?.textContent ?? ''
+      if (countdown !== '' && countdown !== countdowns.at(-1)) {
+        countdowns.push(countdown)
       }
     }).observe(document.body, {
       subtree: true,
@@ -80,6 +86,11 @@ export function announcements(page: Page): Promise<readonly string[]> {
 
 export function runningRowTexts(page: Page): Promise<readonly string[]> {
   return page.evaluate((): readonly string[] => Reflect.get(window, 'shownRows'))
+}
+
+export async function shownSeconds(page: Page): Promise<readonly number[]> {
+  const countdowns = await page.evaluate((): readonly string[] => Reflect.get(window, 'countdowns'))
+  return countdowns.map((countdown) => Number(/^0:(\d\d) left$/.exec(countdown)?.[1]))
 }
 
 export function countsIn({ counts }: ShownBar): readonly number[] {
