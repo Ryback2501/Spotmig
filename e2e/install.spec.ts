@@ -13,6 +13,8 @@ const INSTRUCTIONS =
   'To install Spotmig, tap Share and then “Add to Home Screen”. Do it before you start a migration: the installed app does not see a job started in the browser.'
 const SPANISH_INSTRUCTIONS =
   'Para instalar Spotmig, toca Compartir y después «Añadir a pantalla de inicio». Hazlo antes de empezar una migración: la app instalada no ve un trabajo empezado en el navegador.'
+const REFUSAL = 'The browser could not install Spotmig. Look for the option in its menu.'
+const SPANISH_REFUSAL = 'El navegador no pudo instalar Spotmig. Busca la opción en su menú.'
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
 
@@ -157,6 +159,25 @@ test('the button appears when the browser offers installing, and goes away once 
   await expect(installButton(page)).toBeVisible()
   await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')))
   await expect(installButton(page)).toBeHidden()
+})
+
+test('a refusal of the browser is explained until it offers installing again', async ({ page }) => {
+  await page.goto('./')
+  await page.evaluate(() => {
+    const prompt = (): Promise<unknown> =>
+      Promise.reject(new DOMException('The offer is over', 'InvalidStateError'))
+    const offer = new Event('beforeinstallprompt', { cancelable: true })
+    window.dispatchEvent(Object.assign(offer, { prompt }))
+  })
+
+  await installButton(page).click()
+
+  await expect(page.getByText(REFUSAL)).toBeVisible()
+  await expect(page.getByRole('textbox')).toBeVisible()
+  await languageButton(page, 'Español').click()
+  await expect(page.getByText(SPANISH_REFUSAL)).toBeVisible()
+  await offerInstalling(page)
+  await expect(page.getByText(SPANISH_REFUSAL)).toBeHidden()
 })
 
 test('a browser that does not offer installing shows neither', async ({ page }) => {
