@@ -6,8 +6,8 @@ export interface FakeImage {
 export interface FakeTrack {
   readonly type: 'track'
   readonly uri: string
-  readonly name: string
-  readonly artists: readonly { readonly name: string }[]
+  readonly name: string | null
+  readonly artists: readonly { readonly name: string | null }[]
   readonly album: { readonly images: readonly FakeImage[] }
 }
 

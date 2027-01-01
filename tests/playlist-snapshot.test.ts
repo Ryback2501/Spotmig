@@ -61,6 +61,46 @@ describe('PlaylistSnapshot', () => {
     ])
   })
 
+  it.each([
+    ['missing', null],
+    ['empty', ''],
+    ['only a space', ' '],
+  ])(
+    'reads a local file whose title and artist are %s as one with no name',
+    async (_form, name) => {
+      const namelessFile = {
+        type: 'track',
+        uri: 'spotify:local:::recording:201',
+        name,
+        artists: [{ name }],
+        album: { images: [] },
+      } as const
+      const entries = [{ is_local: true, item: namelessFile }, trackEntry('after it')]
+
+      expect(await playlistsOf(sourceWith(playlistOf({ entries })))).toMatchObject([
+        {
+          entries: [
+            { position: 0, skipReason: 'local-file', item: { name: null, artists: [] } },
+            { position: 1, skipReason: null, item: { name: 'after it' } },
+          ],
+        },
+      ])
+    },
+  )
+
+  it('does not leave out an artist with no name when the track is not a local file', async () => {
+    const track = {
+      type: 'track',
+      uri: 'spotify:track:duet',
+      name: 'Duet',
+      artists: [{ name: 'Ana' }, { name: null }],
+      album: { images: [] },
+    } as const
+    const source = sourceWith(playlistOf({ entries: [{ is_local: false, item: track }] }))
+
+    await expect(playlistsOf(source)).rejects.toThrow('no text in "name"')
+  })
+
   it('stores tracks, episodes, local files and unavailable items with their position', async () => {
     const episode = {
       type: 'episode',

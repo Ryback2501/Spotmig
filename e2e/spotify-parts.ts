@@ -5,7 +5,7 @@ import type { BrowserContext, Page, Route } from '@playwright/test'
 import { demoAccount } from '../src/fake/demo-account.ts'
 import { demoDestination } from '../src/fake/demo-destination.ts'
 import { demoOtherAccount } from '../src/fake/demo-other-account.ts'
-import type { FakeAccount } from '../src/fake/fake-account.ts'
+import type { FakeAccount, FakeEntry, FakePlaylist } from '../src/fake/fake-account.ts'
 import { FakeSpotify } from '../src/fake/fake-spotify.ts'
 import { FakeTokenEndpoint } from '../src/fake/fake-token-endpoint.ts'
 import { FakeTokens } from '../src/fake/fake-tokens.ts'
@@ -27,6 +27,21 @@ interface SentRequest {
 interface GivenCode {
   readonly account: FakeAccount
   readonly authorization: URLSearchParams
+}
+
+function withoutNames(entry: FakeEntry): FakeEntry {
+  return entry.is_local && entry.item?.type === 'track'
+    ? { ...entry, item: { ...entry.item, name: null, artists: [{ name: null }] } }
+    : entry
+}
+
+function sourceAccount(): FakeAccount {
+  const account = demoAccount()
+  const playlists = account.playlists.map((playlist) => ({
+    ...playlist,
+    entries: playlist.entries.map(withoutNames),
+  }))
+  return { ...account, playlists }
 }
 
 function httpMethod(name: string): HttpMethod {
@@ -56,7 +71,7 @@ function respond(route: Route, { status, body }: HttpResponse): Promise<void> {
   return route.fulfill({
     status,
     headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' },
-    body: JSON.stringify(body),
+    body: body === null ? '' : JSON.stringify(body),
   })
 }
 
@@ -67,6 +82,7 @@ class SpotifyServer {
   private passedMilliseconds = 0
   private refusal: HttpResponse | null = null
   private apiAnswer = Promise.resolve()
+  private lostWriteNumber: number | null = null
   private readonly codes = new Map<string, GivenCode>()
   private readonly accounts = [demoAccount(), demoDestination(), demoOtherAccount()]
   private readonly fakeTokens = new FakeTokens(
@@ -77,10 +93,8 @@ class SpotifyServer {
     'rotated',
   )
   private readonly tokenEndpoint = new FakeTokenEndpoint(this.fakeTokens)
-  private readonly httpClient = new TokenCheckingHttpClient(
-    new FakeSpotify(demoAccount()),
-    this.fakeTokens,
-  )
+  private readonly fakeSpotify = new FakeSpotify(sourceAccount())
+  private readonly httpClient = new TokenCheckingHttpClient(this.fakeSpotify, this.fakeTokens)
 
   async answer(context: BrowserContext): Promise<void> {
     await context.route('https://accounts.spotify.com/authorize?*', (route) =>
@@ -110,10 +124,30 @@ class SpotifyServer {
     this.refusal = null
   }
 
+  loseAnswerOfWrite(writeNumber: number): void {
+    this.lostWriteNumber = writeNumber
+  }
+
   accessTokens(role: Role): readonly string[] {
-    return this.apiRequests
-      .map(({ accessToken }) => accessToken)
-      .filter((accessToken) => this.fakeTokens.accountRole(accessToken) === role)
+    return this.requests(role).map(({ accessToken }) => accessToken)
+  }
+
+  requests(role: Role): readonly SentRequest[] {
+    return this.apiRequests.filter(
+      ({ accessToken }) => this.fakeTokens.accountRole(accessToken) === role,
+    )
+  }
+
+  writeCount(): number {
+    return this.apiRequests.filter(({ method }) => method !== 'GET').length
+  }
+
+  copies(playlistName: string): readonly FakePlaylist[] {
+    return this.fakeSpotify.destinationPlaylists().filter(({ name }) => name === playlistName)
+  }
+
+  savedUris(): readonly string[] {
+    return this.fakeSpotify.destinationLibraryUris()
   }
 
   private showAccounts(route: Route): Promise<void> {
@@ -181,10 +215,11 @@ class SpotifyServer {
       await respond(route, this.refusal)
       return
     }
-    await respond(
-      route,
-      await this.httpClient.send({ method, url: request.url(), accessToken, body }),
-    )
+    const isAnswerLost = method !== 'GET' && this.writeCount() === this.lostWriteNumber
+    const response = await this.httpClient.send({ method, url: request.url(), accessToken, body })
+    if (!isAnswerLost) {
+      await respond(route, response)
+    }
   }
 }
 

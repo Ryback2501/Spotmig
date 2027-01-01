@@ -14,6 +14,8 @@ export function isSameItem(expectedItem: PlaylistItem, foundItem: PlaylistItem |
 export function isRegionalVersion(expectedItem: PlaylistItem, foundItem: PlaylistItem): boolean {
   return (
     foundItem.type === expectedItem.type &&
+    foundItem.name !== null &&
+    expectedItem.name !== null &&
     normalisedText(foundItem.name) === normalisedText(expectedItem.name) &&
     foundItem.artists.length === expectedItem.artists.length &&
     foundItem.artists.every(

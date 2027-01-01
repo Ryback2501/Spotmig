@@ -21,6 +21,11 @@ export function coverUrl(images: unknown): string | null {
   return (smallestWideEnough ?? coverImages[0])?.url ?? null
 }
 
+function nameIn(body: unknown): string | null {
+  const name = field(body, 'name') === null ? '' : textField(body, 'name')
+  return name.trim() === '' ? null : name
+}
+
 export function namesIn(body: unknown, listName: string): readonly string[] {
   return listField(body, listName).map((named) => textField(named, 'name'))
 }
@@ -31,6 +36,16 @@ export function trackItem(body: unknown): PlaylistItem {
     type: 'track',
     name: textField(body, 'name'),
     artists: namesIn(body, 'artists'),
+    coverUrl: coverUrl(field(field(body, 'album'), 'images')),
+  }
+}
+
+export function localFileItem(body: unknown): PlaylistItem {
+  return {
+    uri: textField(body, 'uri'),
+    type: 'track',
+    name: nameIn(body),
+    artists: listField(body, 'artists').flatMap((artist) => nameIn(artist) ?? []),
     coverUrl: coverUrl(field(field(body, 'album'), 'images')),
   }
 }
