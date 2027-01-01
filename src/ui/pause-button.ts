@@ -24,8 +24,8 @@ export class PauseButton {
   }
 
   show(jobState: JobState): void {
-    const isStillRunning = !isPause(jobState) && !isPause(this.jobState)
-    this.isChanging = this.isChanging && isStillRunning
+    const staysUnpaused = !isPause(jobState) && !isPause(this.jobState)
+    this.isChanging = this.isChanging && staysUnpaused
     this.jobState = jobState
     this.refresh()
   }

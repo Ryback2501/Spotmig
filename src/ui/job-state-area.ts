@@ -105,7 +105,7 @@ export class JobStateArea {
       return this.pageLanguage.text('resume.unknown')
     }
     return Date.now() < notBefore
-      ? this.pageLanguage.text('resume.from', { time: this.pageLanguage.momentText(notBefore) })
+      ? this.pageLanguage.text('resume.from', { time: this.pageLanguage.dateTimeText(notBefore) })
       : this.pageLanguage.text('resume.now')
   }
 }

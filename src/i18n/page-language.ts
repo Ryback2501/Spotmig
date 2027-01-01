@@ -44,11 +44,11 @@ export class PageLanguage {
     )
   }
 
-  momentText(moment: number): string {
+  dateTimeText(time: number): string {
     return new Intl.DateTimeFormat(this.currentLanguage, {
       dateStyle: 'medium',
       timeStyle: 'medium',
-    }).format(moment)
+    }).format(time)
   }
 
   follow(follower: LanguageFollower): void {
