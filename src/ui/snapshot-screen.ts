@@ -2,13 +2,15 @@ import { percentageOf } from '../engine/progress-figures.ts'
 import type { SnapshotPart, SnapshotUpdate } from '../engine/progress-update.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { mainButton, textButton } from './buttons.ts'
-import { showLiveText } from './live-text.ts'
+import { JobStateArea } from './job-state-area.ts'
+import { liveRegion, showLiveText } from './live-text.ts'
+import type { JobActions } from './pause-button.ts'
 import { ProgressBar } from './progress-bar.ts'
 import { rowList } from './row-contents.ts'
 import { screenPanel } from './screen-panel.ts'
 import { snapshotRow } from './snapshot-row.ts'
 
-interface SnapshotActions {
+interface SnapshotActions extends JobActions {
   openReview(): void
   download(): Promise<void>
 }
@@ -21,33 +23,40 @@ export class SnapshotScreen {
   readonly element: HTMLElement
   private readonly pageLanguage: PageLanguage
   private readonly progressBar: ProgressBar
-  private readonly statusLine = document.createElement('p')
+  private readonly jobStateArea: JobStateArea
+  private readonly downloadFailureLine = liveRegion('download-failure is-error')
   private readonly actions = document.createElement('div')
   private readonly rowList = rowList([])
   private readonly shownPartKeys = new Set<string>()
   private readCount = 0
   private totalCount: number | null = null
-  private isFinished = false
   private downloadFailure: string | null = null
 
-  constructor(pageLanguage: PageLanguage, { openReview, download }: SnapshotActions) {
+  constructor(pageLanguage: PageLanguage, snapshotActions: SnapshotActions) {
     this.pageLanguage = pageLanguage
+    this.jobStateArea = new JobStateArea(
+      pageLanguage,
+      { running: 'snapshot.reading', finished: 'snapshot.finished' },
+      snapshotActions,
+    )
     this.progressBar = new ProgressBar(pageLanguage)
-    this.statusLine.role = 'status'
     this.actions.className = 'actions'
     this.actions.hidden = true
     this.actions.append(
-      mainButton('snapshot.review', pageLanguage, openReview),
-      textButton('snapshot.download', pageLanguage, () => {
-        this.showDownload(download())
+      mainButton('snapshot.review', pageLanguage, () => {
+        snapshotActions.openReview()
       }),
+      textButton('snapshot.download', pageLanguage, () => {
+        this.showDownload(snapshotActions.download())
+      }),
+      this.downloadFailureLine,
     )
     this.element = screenPanel('snapshot.heading', pageLanguage)
-    this.element.append(this.statusLine, this.progressBar.element, this.actions, this.rowList)
+    this.element.append(this.body())
     pageLanguage.follow(() => {
       this.rowList.ariaLabel = pageLanguage.text('snapshot.list.label')
       this.showProgress()
-      this.showStatus()
+      this.refreshDownloadFailure()
     })
   }
 
@@ -59,9 +68,18 @@ export class SnapshotScreen {
       this.shownPartKeys.add(partKey(part))
       this.rowList.append(snapshotRow(part, this.pageLanguage))
     }
-    this.isFinished = state.state === 'finished'
-    this.actions.hidden = !this.isFinished
-    this.showStatus()
+    this.actions.hidden = state.state !== 'finished'
+    this.jobStateArea.show(state)
+  }
+
+  private body(): HTMLElement {
+    const progressArea = document.createElement('div')
+    progressArea.className = 'job-progress'
+    progressArea.append(this.jobStateArea.element, this.progressBar.element)
+    const body = document.createElement('div')
+    body.className = 'job-body'
+    body.append(progressArea, this.actions, this.rowList)
+    return body
   }
 
   private showProgress(): void {
@@ -83,18 +101,14 @@ export class SnapshotScreen {
 
   private showDownloadFailure(downloadFailure: string | null): void {
     this.downloadFailure = downloadFailure
-    this.statusLine.classList.toggle('is-error', downloadFailure !== null)
-    this.showStatus()
+    this.refreshDownloadFailure()
   }
 
-  private statusText(): string {
-    if (this.downloadFailure !== null) {
-      return this.pageLanguage.text('snapshot.downloadFailed', { message: this.downloadFailure })
-    }
-    return this.pageLanguage.text(this.isFinished ? 'snapshot.finished' : 'snapshot.reading')
-  }
-
-  private showStatus(): void {
-    showLiveText(this.statusLine, this.statusText())
+  private refreshDownloadFailure(): void {
+    const failureText =
+      this.downloadFailure === null
+        ? ''
+        : this.pageLanguage.text('snapshot.downloadFailed', { message: this.downloadFailure })
+    showLiveText(this.downloadFailureLine, failureText)
   }
 }

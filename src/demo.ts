@@ -1,6 +1,8 @@
 import { DemoEngine } from './demo-engine.ts'
+import type { JobState } from './engine/job-state.ts'
 import type { LikedOrder } from './engine/library-migration.ts'
 import type { MigrationJob } from './engine/migration.ts'
+import type { JobOutcome } from './engine/pausable-job.ts'
 import { snapshotFileName, snapshotFileText } from './engine/snapshot-file.ts'
 import type { DemoOptions } from './fake/demo-spotify.ts'
 import type { PageLanguage } from './i18n/page-language.ts'
@@ -17,36 +19,51 @@ interface DemoSettings {
   readonly options: DemoOptions
 }
 
+const RESUMABLE_STATES: readonly JobState['state'][] = [
+  'paused',
+  'paused-rate-limit',
+  'quota-exhausted',
+]
+
+function checkOutcome(jobName: string, outcome: JobOutcome): void {
+  const state = outcome.status === 'paused' ? outcome.pause.state : null
+  const canBeResumed = state !== null && RESUMABLE_STATES.includes(state)
+  if (outcome.status !== 'finished' && !canBeResumed) {
+    throw new Error(`the ${jobName} did not finish: ${state ?? outcome.status}`)
+  }
+}
+
 class Demo {
   private readonly page: Page
   private readonly pageLanguage: PageLanguage
   private readonly demoEngine: DemoEngine
   private readonly snapshotScreen: SnapshotScreen
-  private readonly migrationScreen: MigrationScreen
 
   constructor(page: Page, pageLanguage: PageLanguage, { jobDatabase, options }: DemoSettings) {
     this.page = page
     this.pageLanguage = pageLanguage
     this.snapshotScreen = new SnapshotScreen(pageLanguage, {
+      pause: () => {
+        this.demoEngine.snapshotJob.pause()
+      },
+      resume: () => {
+        this.reportFailure(this.runSnapshot())
+      },
       openReview: () => {
         this.reportFailure(this.openReview())
       },
       download: () => this.downloadSnapshot(),
     })
-    this.migrationScreen = new MigrationScreen(pageLanguage)
     this.demoEngine = new DemoEngine(jobDatabase, options, (update) => {
-      if (update.phase === 'snapshot') {
-        this.snapshotScreen.showUpdate(update)
-      } else {
-        this.migrationScreen.showUpdate(update)
-      }
+      this.snapshotScreen.showUpdate(update)
     })
   }
 
   start(): void {
     const connectScreen = new ConnectScreen(this.pageLanguage, this.demoEngine.accountConnections, {
       startSnapshot: () => {
-        this.reportFailure(this.takeSnapshot())
+        this.page.show('snapshot', this.snapshotScreen.element)
+        this.reportFailure(this.runSnapshot())
       },
       showFailure: (error) => {
         this.page.showFailure(error)
@@ -55,12 +72,8 @@ class Demo {
     this.page.show('connect', connectScreen.element)
   }
 
-  private async takeSnapshot(): Promise<void> {
-    this.page.show('snapshot', this.snapshotScreen.element)
-    const { status } = await this.demoEngine.snapshotJob.run()
-    if (status !== 'finished') {
-      throw new Error(`the snapshot did not finish: ${status}`)
-    }
+  private async runSnapshot(): Promise<void> {
+    checkOutcome('snapshot', await this.demoEngine.snapshotJob.run())
   }
 
   private async downloadSnapshot(): Promise<void> {
@@ -77,11 +90,23 @@ class Demo {
   }
 
   private async migrate(job: MigrationJob, likedOrder: LikedOrder): Promise<void> {
-    this.page.show('migrate', this.migrationScreen.element)
-    const { status } = await this.demoEngine.migrationRun.run(job, likedOrder)
-    if (status !== 'finished') {
-      throw new Error(`the migration did not finish: ${status}`)
+    const migrationRun = this.demoEngine.migrationRun((update) => {
+      migrationScreen.showUpdate(update)
+    })
+    const resume = async (): Promise<void> => {
+      this.demoEngine.endLimit()
+      checkOutcome('migration', await migrationRun.resume(job, likedOrder))
     }
+    const migrationScreen = new MigrationScreen(this.pageLanguage, {
+      pause: () => {
+        migrationRun.pause()
+      },
+      resume: () => {
+        this.reportFailure(resume())
+      },
+    })
+    this.page.show('migrate', migrationScreen.element)
+    checkOutcome('migration', await migrationRun.run(job, likedOrder))
   }
 
   private reportFailure(work: Promise<void>): void {

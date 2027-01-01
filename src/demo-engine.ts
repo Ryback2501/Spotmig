@@ -1,8 +1,9 @@
 import { AccountConnections } from './engine/account-connections.ts'
-import { JobEngine } from './engine/job-engine.ts'
+import { JobEngine, type JobEngineDependencies } from './engine/job-engine.ts'
 import { MigrationProgress } from './engine/migration-progress.ts'
 import { MigrationRun } from './engine/migration-run.ts'
-import type { ProgressListener } from './engine/progress-update.ts'
+import type { MigrationStorage } from './engine/migration-storage.ts'
+import type { MigrationUpdate, ProgressListener, SnapshotUpdate } from './engine/progress-update.ts'
 import { SnapshotJob } from './engine/snapshot-job.ts'
 import { SnapshotProgress } from './engine/snapshot-progress.ts'
 import { DEMO_CLIENT_ID, type DemoOptions, DemoSpotify } from './fake/demo-spotify.ts'
@@ -16,40 +17,50 @@ import { MemoryTokenStorage } from './storage/memory-token-storage.ts'
 export class DemoEngine {
   readonly accountConnections: AccountConnections
   readonly snapshotJob: SnapshotJob
-  readonly migrationRun: MigrationRun
+  private readonly demoSpotify: DemoSpotify
+  private readonly jobEngineDependencies: JobEngineDependencies
+  private readonly migrationStorage: MigrationStorage
 
-  constructor(jobDatabase: JobDatabase, options: DemoOptions, progressListener: ProgressListener) {
+  constructor(
+    jobDatabase: JobDatabase,
+    options: DemoOptions,
+    snapshotListener: ProgressListener<SnapshotUpdate>,
+  ) {
     const clock = new SystemClock()
-    const demoSpotify = new DemoSpotify(clock, options)
+    this.demoSpotify = new DemoSpotify(clock, options)
     const tokenStorageByRole = {
       SOURCE: new MemoryTokenStorage('SOURCE', null),
       DESTINATION: new MemoryTokenStorage('DESTINATION', null),
     }
-    const snapshotStorage = new IndexedDbSnapshotStorage(jobDatabase)
-    const snapshotProgress = new SnapshotProgress(snapshotStorage, progressListener)
-    const dependencies = {
-      httpClient: demoSpotify.httpClient,
-      formClient: demoSpotify.formClient,
+    this.jobEngineDependencies = {
+      httpClient: this.demoSpotify.httpClient,
+      formClient: this.demoSpotify.formClient,
       clientId: DEMO_CLIENT_ID,
-      requestGapMilliseconds: demoSpotify.requestGapMilliseconds,
+      requestGapMilliseconds: this.demoSpotify.requestGapMilliseconds,
       clock,
       random: Math.random,
       tokenStorageByRole,
       jobStorage: new IndexedDbJobStorage(jobDatabase),
     }
-    const jobEngine = new JobEngine(dependencies, snapshotProgress)
+    this.migrationStorage = new IndexedDbMigrationStorage(jobDatabase)
+    const snapshotStorage = new IndexedDbSnapshotStorage(jobDatabase)
+    const snapshotProgress = new SnapshotProgress(snapshotStorage, snapshotListener)
+    const jobEngine = new JobEngine(this.jobEngineDependencies, snapshotProgress)
     this.snapshotJob = new SnapshotJob(jobEngine, snapshotStorage, snapshotProgress)
     this.accountConnections = new AccountConnections(
-      (role) => Promise.resolve(demoSpotify.signIn(role)),
+      (role) => Promise.resolve(this.demoSpotify.signIn(role)),
       tokenStorageByRole,
       jobEngine.accountIdsReaderByRole,
     )
-    const migrationStorage = new IndexedDbMigrationStorage(jobDatabase)
-    const migrationProgress = new MigrationProgress(migrationStorage, progressListener)
-    this.migrationRun = new MigrationRun(
-      new JobEngine(dependencies, migrationProgress),
-      migrationStorage,
-      migrationProgress,
-    )
+  }
+
+  migrationRun(migrationListener: ProgressListener<MigrationUpdate>): MigrationRun {
+    const migrationProgress = new MigrationProgress(this.migrationStorage, migrationListener)
+    const jobEngine = new JobEngine(this.jobEngineDependencies, migrationProgress)
+    return new MigrationRun(jobEngine, this.migrationStorage, migrationProgress)
+  }
+
+  endLimit(): void {
+    this.demoSpotify.endLimit()
   }
 }
