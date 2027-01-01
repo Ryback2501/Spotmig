@@ -1,6 +1,10 @@
-import type { TextKey } from '../i18n/dictionary.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
-import { percentageOf } from '../engine/progress-figures.ts'
+
+interface ShownProgress {
+  readonly name: string
+  readonly counts: string
+  readonly percentage: number
+}
 
 export class ProgressBar {
   readonly element = document.createElement('div')
@@ -9,39 +13,28 @@ export class ProgressBar {
   private readonly percentageText = document.createElement('span')
   private readonly track = document.createElement('div')
   private readonly fill = document.createElement('div')
-  private doneCount = 0
-  private totalCount: number | null = null
 
-  constructor(labelKey: TextKey, pageLanguage: PageLanguage) {
+  constructor(pageLanguage: PageLanguage) {
     this.pageLanguage = pageLanguage
     const figures = document.createElement('div')
     figures.className = 'progress-figures'
+    this.percentageText.className = 'progress-percentage'
     figures.append(this.countText, this.percentageText)
     this.track.className = 'progress-track'
     this.track.role = 'progressbar'
+    this.track.ariaValueMin = '0'
+    this.track.ariaValueMax = '100'
     this.fill.className = 'progress-fill'
     this.track.append(this.fill)
     this.element.append(figures, this.track)
-    pageLanguage.follow(() => {
-      this.track.ariaLabel = pageLanguage.text(labelKey)
-      this.refresh()
-    })
   }
 
-  show(doneCount: number, totalCount: number | null): void {
-    this.doneCount = doneCount
-    this.totalCount = totalCount
-    this.refresh()
-  }
-
-  private refresh(): void {
-    const { pageLanguage, doneCount, totalCount } = this
-    const percentage = totalCount === null ? 0 : percentageOf(doneCount, totalCount)
-    const counts = [doneCount, ...(totalCount === null ? [] : [totalCount])]
-    this.countText.textContent = counts.map((count) => pageLanguage.numberText(count)).join(' / ')
-    this.percentageText.textContent = pageLanguage.percentageText(percentage)
+  show({ name, counts, percentage }: ShownProgress): void {
+    this.countText.textContent = counts
+    this.percentageText.textContent = this.pageLanguage.percentageText(percentage)
     this.fill.style.width = `${percentage}%`
+    this.track.ariaLabel = name
     this.track.ariaValueNow = String(percentage)
-    this.track.ariaValueText = this.countText.textContent
+    this.track.ariaValueText = counts
   }
 }
