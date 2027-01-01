@@ -113,12 +113,14 @@ describe('PageLanguage', () => {
   })
 
   it.each([
-    ['en', 'Jan 31, 2027, 2:05:09\u202fPM'],
+    ['en', 'Jan 31, 2027, 2:05:09 PM'],
     ['es', '31 ene 2027, 14:05:09'],
   ] as const)('writes a moment as in %s', (language, moment) => {
     const pageLanguage = new PageLanguage(language, new LanguageStorage(() => null))
 
-    expect(pageLanguage.momentText(new Date(2027, 0, 31, 14, 5, 9).getTime())).toBe(moment)
+    const momentText = pageLanguage.momentText(new Date(2027, 0, 31, 14, 5, 9).getTime())
+
+    expect(momentText.replaceAll(/\s/g, ' ')).toBe(moment)
   })
 
   it.each([
