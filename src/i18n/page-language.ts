@@ -44,6 +44,13 @@ export class PageLanguage {
     )
   }
 
+  momentText(moment: number): string {
+    return new Intl.DateTimeFormat(this.currentLanguage, {
+      dateStyle: 'medium',
+      timeStyle: 'medium',
+    }).format(moment)
+  }
+
   follow(follower: LanguageFollower): void {
     this.followers.push(follower)
     follower()
