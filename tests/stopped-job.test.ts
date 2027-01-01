@@ -101,6 +101,22 @@ describe('StoppedJob after a sign-in', () => {
     })
   })
 
+  it('does not wait out a rate limit before the job is shown', async () => {
+    const { accountConnections, demoSpotify, jobStorage, stoppedJob } =
+      await stoppedDemo(DESTINATION_NEEDED)
+    await accountConnections.signInAgain('DESTINATION')
+    await jobStorage.saveWait({ end: 1_200_000, reason: 'rate-limit' })
+    const send = vi.spyOn(demoSpotify.httpClient, 'send')
+
+    expect(await stoppedJob.check('signed-in')).toEqual({
+      pause: { state: 'paused' },
+      notices: [],
+      goesOn: true,
+    })
+
+    expect(send).not.toHaveBeenCalled()
+  })
+
   it('waits for Resume when the page is only opened again', async () => {
     const { stoppedJob } = await stoppedDemo(DESTINATION_NEEDED)
 
