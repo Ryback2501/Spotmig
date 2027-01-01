@@ -31,9 +31,10 @@ GitHub Pages. Signing in there needs that address as a second Redirect URI in yo
 The production build opens without a connection once it has been opened. Its service worker, in `src/sw`, saves only the
 app's own files, in a cache named `spotmig:app:` and the id of the build, and deletes only its other caches that start
 with `spotmig:`. It does not touch any other request, so nothing from Spotify and no address of a sign-in is saved.
-`npm run build` gives it the list of files with the hash of each one, and it refuses a file with other contents. A new
-build is used once every tab of the app is closed. The dev server has no service worker. While the browser is offline,
-the page says so, and a saved job can be seen but not continued.
+`npm run build` gives it the list of files with the hash of each one, and it refuses a file with other contents. Files
+that are missing, because another project under the same address deleted them, are saved again when the page opens. A
+new build is used once every tab of the app is closed. The dev server has no service worker. While the browser is
+offline, the page says so, and a saved job can be seen but not continued.
 
 The setup step explains how to create your own Spotify app and takes its Client ID. The Redirect URI it shows is always the
 folder of the page, so `index.html`, `?` and `#` never change it. On `localhost` the page only links to the same page on
