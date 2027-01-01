@@ -6,19 +6,18 @@ import type { AccountTokens } from '../spotify/token-storage.ts'
 import { DelayedHttpClient } from './delayed-http-client.ts'
 import { demoAccount } from './demo-account.ts'
 import { demoDestination } from './demo-destination.ts'
+import { type DemoProblem, requestLimit } from './demo-problems.ts'
 import { largeDemoAccount } from './large-demo-account.ts'
 import type { FakeAccount } from './fake-account.ts'
 import { FakeSpotify } from './fake-spotify.ts'
 import { FakeTokenEndpoint } from './fake-token-endpoint.ts'
 import { FakeTokens } from './fake-tokens.ts'
+import { LimitedHttpClient } from './limited-http-client.ts'
 import { TokenCheckingHttpClient } from './token-checking-http-client.ts'
 
 export const DEMO_CLIENT_ID = 'demo-client-id'
-export const DEMO_PROBLEMS = ['same-account', 'changing', 'unavailable'] as const
-
 export const DEMO_LIBRARY_NAMES = ['large'] as const
 
-type DemoProblem = (typeof DEMO_PROBLEMS)[number]
 type DemoLibraryName = (typeof DEMO_LIBRARY_NAMES)[number]
 
 export interface DemoOptions {
@@ -64,6 +63,7 @@ export class DemoSpotify {
   readonly formClient: FormClient
   readonly requestGapMilliseconds: number
   private readonly fakeTokens: FakeTokens
+  private readonly limitedHttpClient: LimitedHttpClient
   private readonly accountTokenByRole: Readonly<Record<Role, string>>
 
   constructor(clock: Clock, { problem, libraryName }: DemoOptions) {
@@ -79,8 +79,9 @@ export class DemoSpotify {
     this.formClient = new FakeTokenEndpoint(this.fakeTokens)
     const fakeSpotify = new FakeSpotify(source)
     causeProblem(fakeSpotify, problem, demoSource)
+    this.limitedHttpClient = new LimitedHttpClient(fakeSpotify, requestLimit(problem))
     this.httpClient = new DelayedHttpClient(
-      new TokenCheckingHttpClient(fakeSpotify, this.fakeTokens),
+      new TokenCheckingHttpClient(this.limitedHttpClient, this.fakeTokens),
       clock,
       demoSource.responseMilliseconds,
     )
@@ -88,5 +89,9 @@ export class DemoSpotify {
 
   signIn(role: Role): AccountTokens {
     return this.fakeTokens.signIn(role, this.accountTokenByRole[role])
+  }
+
+  endLimit(): void {
+    this.limitedHttpClient.endLimit()
   }
 }

@@ -1,6 +1,7 @@
 import type { Clock } from '../spotify/clock.ts'
 import type { AccountIdsByRole, AccountRefusal, JobAccounts } from './job-accounts.ts'
 import { type JobPause, jobPause } from './job-pause.ts'
+import { resumeTime } from './job-state.ts'
 import type { JobStorage } from './job-storage.ts'
 
 export type JobOutcome =
@@ -11,10 +12,6 @@ export type JobOutcome =
   | { readonly status: 'accounts-refused'; readonly refusal: AccountRefusal }
 
 export type JobWork = (accountIdsByRole: AccountIdsByRole) => Promise<void>
-
-function pauseEnd(pause: JobPause): number | null {
-  return 'notBefore' in pause ? pause.notBefore : null
-}
 
 export class PausableJob {
   private readonly jobStorage: JobStorage
@@ -32,7 +29,7 @@ export class PausableJob {
       return { status: 'version-refused' }
     }
     const earlierPause = await this.jobStorage.pause()
-    const notBefore = earlierPause === null ? null : pauseEnd(earlierPause)
+    const notBefore = earlierPause === null ? null : resumeTime(earlierPause)
     if (notBefore !== null && this.clock.now() < notBefore) {
       return { status: 'refused', notBefore }
     }

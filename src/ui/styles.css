@@ -9,6 +9,7 @@
   --primary-text: #ffffff;
   --secondary-text: #b3b3b3;
   --error: #ff8080;
+  --warning: #ffc266;
   color-scheme: dark;
   background: var(--page-background);
 }
@@ -181,6 +182,10 @@ button[aria-disabled='true'] {
   color: var(--error);
 }
 
+.panel .is-warning {
+  color: var(--warning);
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -215,13 +220,13 @@ button[aria-disabled='true'] {
   background: var(--accent);
 }
 
-.migration-body {
+.job-body {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.migration-progress {
+.job-progress {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -236,9 +241,33 @@ button[aria-disabled='true'] {
   gap: 16px;
 }
 
-.panel .migration-state {
+.job-state-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.job-state-area button[aria-disabled='true'] {
+  background: var(--hover-surface);
+  color: var(--secondary-text);
+}
+
+.panel .job-state:not(.is-warning) {
   color: var(--primary-text);
+}
+
+.job-state,
+.job-countdown {
   font-weight: 700;
+}
+
+.job-countdown {
+  font-variant-numeric: tabular-nums;
+}
+
+.download-failure {
+  flex-basis: 100%;
 }
 
 .migration-announcement {

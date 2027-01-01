@@ -21,10 +21,13 @@ export class SnapshotJob {
   }
 
   run(): Promise<JobOutcome> {
-    const { sourceClient, reportedJob } = this.jobEngine
-    return reportedJob.run(({ SOURCE }) =>
-      takeSourceSnapshot(sourceClient, this.observedStorage, SOURCE),
+    return this.jobEngine.run(({ SOURCE }) =>
+      takeSourceSnapshot(this.jobEngine.sourceClient, this.observedStorage, SOURCE),
     )
+  }
+
+  pause(): void {
+    this.jobEngine.pause()
   }
 
   snapshot(): Promise<SourceSnapshot> {

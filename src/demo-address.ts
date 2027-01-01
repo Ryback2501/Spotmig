@@ -1,4 +1,5 @@
-import { DEMO_LIBRARY_NAMES, DEMO_PROBLEMS, type DemoOptions } from './fake/demo-spotify.ts'
+import { DEMO_PROBLEMS } from './fake/demo-problems.ts'
+import { DEMO_LIBRARY_NAMES, type DemoOptions } from './fake/demo-spotify.ts'
 
 export type DemoAddress =
   | { readonly kind: 'no-demo' }

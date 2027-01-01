@@ -113,6 +113,17 @@ describe('PageLanguage', () => {
   })
 
   it.each([
+    ['en', 'Jan 31, 2027, 2:05:09 PM'],
+    ['es', '31 ene 2027, 14:05:09'],
+  ] as const)('writes a date and time as in %s', (language, dateTime) => {
+    const pageLanguage = new PageLanguage(language, new LanguageStorage(() => null))
+
+    const dateTimeText = pageLanguage.dateTimeText(new Date(2027, 0, 31, 14, 5, 9).getTime())
+
+    expect(dateTimeText.replaceAll(/\s/g, ' ')).toBe(dateTime)
+  })
+
+  it.each([
     ['en', '0 items', '1 item', '1,234 items', '1,000,000 items'],
     ['es', '0 elementos', '1 elemento', '1.234 elementos', '1.000.000 elementos'],
   ] as const)('counts one and many in %s', (language, none, one, many, million) => {

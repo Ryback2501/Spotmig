@@ -1,7 +1,7 @@
 import type { Clock } from './clock.ts'
 import type { UserPause } from './user-pause.ts'
 
-const LONGEST_SLEEP_MILLISECONDS = 1000
+const LONGEST_SLEEP_MILLISECONDS = 100
 const LONGEST_POSTPONED_WAIT_MILLISECONDS = 10_000
 
 export class PausableClock implements Clock {

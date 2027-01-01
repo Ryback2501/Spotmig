@@ -1,4 +1,4 @@
-import { type JobStep, runningStep, type StepContainer } from '../engine/job-step.ts'
+import type { JobStep, StepContainer } from '../engine/job-step.ts'
 import type { PageLanguage } from '../i18n/page-language.ts'
 import { JobStepRow } from './job-step-row.ts'
 import { rowList } from './row-contents.ts'
@@ -19,10 +19,9 @@ export class JobStepList {
     })
   }
 
-  show(steps: readonly JobStep[]): void {
-    const running = runningStep(steps)
+  show(steps: readonly JobStep[], runningStep: JobStep | null): void {
     for (const step of steps) {
-      this.findOrAddRow(step.container).show(step, step === running)
+      this.findOrAddRow(step.container).show(step, step === runningStep)
     }
   }
 

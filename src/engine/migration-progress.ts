@@ -3,7 +3,7 @@ import { isSameContainer, type JobStep, unprocessedSteps } from './job-step.ts'
 import type { MigrationJob } from './migration.ts'
 import type { MigrationStorage } from './migration-storage.ts'
 import { processedCount, totalFigures } from './progress-figures.ts'
-import type { ProgressListener } from './progress-update.ts'
+import type { MigrationUpdate, ProgressListener } from './progress-update.ts'
 import type { JobProgress } from './reported-job.ts'
 import type { CategoryName } from './source-snapshot.ts'
 import { storedStep } from './step-figures.ts'
@@ -19,9 +19,12 @@ function hasSameProgress(one: JobStep, other: JobStep): boolean {
 
 export class MigrationProgress implements JobProgress {
   private readonly migrationStorage: MigrationStorage
-  private readonly progressListener: ProgressListener
+  private readonly progressListener: ProgressListener<MigrationUpdate>
 
-  constructor(migrationStorage: MigrationStorage, progressListener: ProgressListener) {
+  constructor(
+    migrationStorage: MigrationStorage,
+    progressListener: ProgressListener<MigrationUpdate>,
+  ) {
     this.migrationStorage = migrationStorage
     this.progressListener = progressListener
   }

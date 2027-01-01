@@ -30,6 +30,14 @@ export class MigrationRun {
 
   async run(job: MigrationJob, likedOrder: LikedOrder): Promise<JobOutcome> {
     await this.migrationProgress.start(job)
-    return this.jobEngine.reportedJob.run(() => this.migration.run(job, likedOrder))
+    return this.resume(job, likedOrder)
+  }
+
+  resume(job: MigrationJob, likedOrder: LikedOrder): Promise<JobOutcome> {
+    return this.jobEngine.run(() => this.migration.run(job, likedOrder))
+  }
+
+  pause(): void {
+    this.jobEngine.pause()
   }
 }

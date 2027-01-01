@@ -24,4 +24,6 @@ export interface SnapshotUpdate {
 
 export type ProgressUpdate = MigrationUpdate | SnapshotUpdate
 
-export type ProgressListener = (update: ProgressUpdate) => void
+export type ProgressListener<Update extends ProgressUpdate = ProgressUpdate> = (
+  update: Update,
+) => void

@@ -1,15 +1,18 @@
 import type { JobState } from './job-state.ts'
 import { LIBRARY_CATEGORIES } from './library-categories.ts'
-import type { ProgressListener, SnapshotPart } from './progress-update.ts'
+import type { ProgressListener, SnapshotPart, SnapshotUpdate } from './progress-update.ts'
 import type { JobProgress } from './reported-job.ts'
 import { isOwned, listedPlaylists } from './snapshot-playlists.ts'
 import type { Playlist, ReadCategoryName, SnapshotStorage } from './snapshot-storage.ts'
 
 export class SnapshotProgress implements JobProgress {
   private readonly snapshotStorage: SnapshotStorage
-  private readonly progressListener: ProgressListener
+  private readonly progressListener: ProgressListener<SnapshotUpdate>
 
-  constructor(snapshotStorage: SnapshotStorage, progressListener: ProgressListener) {
+  constructor(
+    snapshotStorage: SnapshotStorage,
+    progressListener: ProgressListener<SnapshotUpdate>,
+  ) {
     this.snapshotStorage = snapshotStorage
     this.progressListener = progressListener
   }

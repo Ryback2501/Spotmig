@@ -9,6 +9,13 @@ it.each([
   ['?demo&problem=same-account', { kind: 'demo', problem: 'same-account', libraryName: null }],
   ['?demo&problem=changing', { kind: 'demo', problem: 'changing', libraryName: null }],
   ['?demo&problem=unavailable', { kind: 'demo', problem: 'unavailable', libraryName: null }],
+  ['?demo&problem=rate-limit', { kind: 'demo', problem: 'rate-limit', libraryName: null }],
+  [
+    '?demo&problem=rate-limit-repeated',
+    { kind: 'demo', problem: 'rate-limit-repeated', libraryName: null },
+  ],
+  ['?demo&problem=quota', { kind: 'demo', problem: 'quota', libraryName: null }],
+  ['?demo&problem=quota-unknown', { kind: 'demo', problem: 'quota-unknown', libraryName: null }],
   ['?demo&problem=nonsense', { kind: 'unknown-problem', problemName: 'nonsense' }],
   ['?demo&problem=', { kind: 'unknown-problem', problemName: '' }],
   ['?library=large', { kind: 'no-demo' }],
