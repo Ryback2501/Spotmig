@@ -13,6 +13,7 @@ export class ProblemCausingHttpClient implements HttpClient {
   private requestProblem: RequestProblem | null
   private readonly problemStruck: StrikeListener
   private hasLetOneThrough = false
+  private hasStruck = false
 
   constructor(
     httpClient: HttpClient,
@@ -25,7 +26,9 @@ export class ProblemCausingHttpClient implements HttpClient {
   }
 
   endProblem(): void {
-    this.requestProblem = null
+    if (this.hasStruck) {
+      this.requestProblem = null
+    }
   }
 
   async send(request: HttpRequest): Promise<HttpResponse> {
@@ -37,6 +40,7 @@ export class ProblemCausingHttpClient implements HttpClient {
       this.hasLetOneThrough = true
       return this.httpClient.send(request)
     }
+    this.hasStruck = true
     if (requestProblem.endsByItself) {
       this.endProblem()
     }
