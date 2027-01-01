@@ -6,6 +6,7 @@ import { PausableJob } from '../src/engine/pausable-job.ts'
 import { rateLimitListener, ReportedJob } from '../src/engine/reported-job.ts'
 import { NetworkError } from '../src/spotify/http-client.ts'
 import type { Role } from '../src/spotify/spotify-request.ts'
+import { UserPause } from '../src/spotify/user-pause.ts'
 import { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
 import { type AccountOutcome, jobAccountsParts, SOURCE_IDS } from './account-parts.ts'
 
@@ -19,7 +20,12 @@ function preparedJob(outcomeByRole: Partial<Record<Role, AccountOutcome>> = {}) 
   }
   const jobStorage = new MemoryJobStorage()
   const { jobAccounts } = jobAccountsParts(outcomeByRole, jobStorage)
-  const pausableJob = new PausableJob(jobStorage, new SimulatedClock(), jobAccounts)
+  const pausableJob = new PausableJob({
+    jobStorage,
+    clock: new SimulatedClock(),
+    jobAccounts,
+    userPause: new UserPause(),
+  })
   return { job: new ReportedJob(pausableJob, progress), jobStorage, progress, states }
 }
 

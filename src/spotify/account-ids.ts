@@ -35,6 +35,10 @@ export class AccountIdsReader {
     return (await this.tokenStorage.tokens()) !== null
   }
 
+  signOut(): Promise<void> {
+    return this.tokenStorage.deleteTokens()
+  }
+
   async accountIds(): Promise<AccountIds> {
     const tokens = await this.tokenStorage.tokens()
     return tokens?.accountIds ?? (await this.accountProfile()).accountIds

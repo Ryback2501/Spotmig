@@ -22,7 +22,6 @@ import { DestinationWrites } from './destination-writes.ts'
 import { JobAccounts } from './job-accounts.ts'
 import type { JobStorage } from './job-storage.ts'
 import type { MigrationEngine } from './migration-parts.ts'
-import { jobPause } from './job-pause.ts'
 import { type JobOutcome, type JobWork, PausableJob } from './pausable-job.ts'
 import { type JobProgress, rateLimitListener, ReportedJob } from './reported-job.ts'
 
@@ -69,7 +68,9 @@ export class JobEngine implements MigrationEngine {
       this.userPause,
     )
     const jobAccounts = new JobAccounts(this.accountIdsReaderByRole, jobStorage)
-    this.reportedJob = new ReportedJob(new PausableJob(jobStorage, clock, jobAccounts), jobProgress)
+    const { userPause } = this
+    const pausableJob = new PausableJob({ jobStorage, clock, jobAccounts, userPause })
+    this.reportedJob = new ReportedJob(pausableJob, jobProgress)
   }
 
   pause(): void {
@@ -78,22 +79,9 @@ export class JobEngine implements MigrationEngine {
 
   async run(work: JobWork): Promise<JobOutcome> {
     try {
-      return await this.reportedJob.run(async (accountIdsByRole) => {
-        try {
-          await work(accountIdsByRole)
-        } catch (error) {
-          this.keepUserPause(error)
-          throw error
-        }
-      })
+      return await this.reportedJob.run(work)
     } finally {
       this.userPause.withdraw()
-    }
-  }
-
-  private keepUserPause(error: unknown): void {
-    if (jobPause(error, this.clock.now())?.state === 'sign-in-needed') {
-      this.userPause.stopIfRequested()
     }
   }
 }

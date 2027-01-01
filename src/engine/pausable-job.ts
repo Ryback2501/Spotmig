@@ -1,6 +1,7 @@
 import type { Clock } from '../spotify/clock.ts'
+import type { UserPause } from '../spotify/user-pause.ts'
 import type { AccountIdsByRole, AccountRefusal, JobAccounts } from './job-accounts.ts'
-import { combinedRoles, type JobPause, jobPause } from './job-pause.ts'
+import { type JobPause, jobPause } from './job-pause.ts'
 import { resumeTime } from './job-state.ts'
 import type { JobStorage } from './job-storage.ts'
 
@@ -13,22 +14,39 @@ export type JobOutcome =
 
 export type JobWork = (accountIdsByRole: AccountIdsByRole) => Promise<void>
 
+export interface PausableJobDependencies {
+  readonly jobStorage: JobStorage
+  readonly clock: Clock
+  readonly jobAccounts: JobAccounts
+  readonly userPause: UserPause
+}
+
 export class PausableJob {
   private readonly jobStorage: JobStorage
   private readonly clock: Clock
   private readonly jobAccounts: JobAccounts
+  private readonly userPause: UserPause
 
-  constructor(jobStorage: JobStorage, clock: Clock, jobAccounts: JobAccounts) {
+  constructor({ jobStorage, clock, jobAccounts, userPause }: PausableJobDependencies) {
     this.jobStorage = jobStorage
     this.clock = clock
     this.jobAccounts = jobAccounts
+    this.userPause = userPause
   }
 
   async run(work: JobWork): Promise<JobOutcome> {
     try {
       return await this.runIfAllowed(work)
     } catch (error) {
+      await this.signOutRefusedAccount(error)
       return this.savePauseFor(error)
+    }
+  }
+
+  private async signOutRefusedAccount(error: unknown): Promise<void> {
+    const pause = jobPause(error, this.clock.now())
+    if (pause?.state === 'sign-in-needed') {
+      await this.jobAccounts.signOut(pause.roles)
     }
   }
 
@@ -49,9 +67,12 @@ export class PausableJob {
     if (pause === null) {
       throw error
     }
-    return pause.state === 'sign-in-needed'
-      ? { ...pause, roles: combinedRoles(pause.roles, await this.jobAccounts.missingRoles()) }
-      : pause
+    if (pause.state !== 'sign-in-needed') {
+      return pause
+    }
+    return this.userPause.isPending()
+      ? { state: 'paused' }
+      : { ...pause, roles: await this.jobAccounts.missingRoles() }
   }
 
   private async runIfAllowed(work: JobWork): Promise<JobOutcome> {

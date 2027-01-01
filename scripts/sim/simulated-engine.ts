@@ -80,7 +80,7 @@ export function simulatedEngine(
     DESTINATION: new AccountIdsReader(destinationClient, tokenStorageByRole.DESTINATION),
   }
   const jobAccounts = new JobAccounts(accountIdsReaderByRole, jobStorage)
-  const pausableJob = new PausableJob(jobStorage, clock, jobAccounts)
+  const pausableJob = new PausableJob({ jobStorage, clock, jobAccounts, userPause })
   const backoff = new Backoff(new StoredWait(clock, jobStorage), seededRandom())
   const destinationWrites = new DestinationWrites(destinationClient, backoff, userPause)
   const destinationPlaylists = new DestinationPlaylists(

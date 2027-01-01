@@ -11,7 +11,7 @@ import { SignInNeededError } from '../src/spotify/signed-in-account.ts'
 import { SourceClient } from '../src/spotify/source-client.ts'
 import { type Role, SpotifyRequestError } from '../src/spotify/spotify-request.ts'
 import { TokenRefreshError } from '../src/spotify/token-refresh.ts'
-import { PausedByUserError } from '../src/spotify/user-pause.ts'
+import { PausedByUserError, UserPause } from '../src/spotify/user-pause.ts'
 import { MemoryJobStorage } from '../src/storage/memory-job-storage.ts'
 import {
   type AccountOutcome,
@@ -34,7 +34,9 @@ function preparedJob(
 ) {
   const clock = new SimulatedClock()
   const { jobAccounts, ...parts } = jobAccountsParts(outcomeByRole, jobStorage)
-  return { ...parts, clock, job: new PausableJob(jobStorage, clock, jobAccounts) }
+  const userPause = new UserPause()
+  const job = new PausableJob({ jobStorage, clock, jobAccounts, userPause })
+  return { ...parts, clock, job }
 }
 
 function readAnswered(response: HttpResponse): () => Promise<void> {

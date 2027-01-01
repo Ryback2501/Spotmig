@@ -41,6 +41,10 @@ export class JobAccounts {
     return missingRoles(this.accountIdsReaderByRole)
   }
 
+  async signOut(roles: readonly Role[]): Promise<void> {
+    await Promise.all(roles.map((role) => this.accountIdsReaderByRole[role].signOut()))
+  }
+
   async checkAndStore(): Promise<AccountCheck> {
     const roles = await this.missingRoles()
     if (roles.length > 0) {
