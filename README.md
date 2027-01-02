@@ -1,11 +1,263 @@
 # Spotmig
 
-Spotmig copies a Spotify library from one account (SOURCE) to another (DESTINATION), entirely in
-the browser. It is a static, installable web app with no backend, hosted on GitHub Pages. It never
-modifies the SOURCE account. It is not affiliated with Spotify.
+Spotmig copies a Spotify library from one account, the source, to another one, the destination. Everything happens in
+your browser, with no server in between. The source account is only read, never changed. Spotmig is free, works in
+English and in Spanish, and is not affiliated with Spotify.
 
-**Status:** early development. Spotify app setup, installation, privacy and a first-run checklist
-will be documented here as those parts are built.
+- To use it: [What is migrated](#what-is-migrated) · [What is not migrated](#what-is-not-migrated) ·
+  [Set it up](#set-it-up) · [Install it](#install-it) · [Your first real run](#your-first-real-run) ·
+  [While it runs](#while-it-runs) · [When something goes wrong](#when-something-goes-wrong) ·
+  [When you have finished](#when-you-have-finished) · [Privacy](#privacy)
+- To publish or change it: [Publish your own copy](#publish-your-own-copy) · [Development](#development)
+
+Words in italics are on the page of Spotmig. Words in bold are names of things, or are on the pages of Spotify, GitHub or
+the browser.
+
+## What is migrated
+
+The review step lists everything that was found, and you choose what to migrate:
+
+- **Your own playlists**, with every entry in its exact order, repeated ones included. Podcast episodes inside them are
+  copied too, and so are the name, the description and whether the playlist is public. A collaborative playlist stays
+  collaborative, but you have to invite the others again.
+- **Liked Songs**. You choose between a fast way, which keeps the order roughly, and an exact one, which saves one song at
+  a time and takes much longer.
+- **Albums**, **Artists**, **Podcasts**, **Episodes** and **Audiobooks** that you saved or follow.
+- **Followed playlists**, which belong to somebody else. The destination account follows the same playlists, so nothing
+  in them is copied.
+
+## What is not migrated
+
+- **Playlist folders**: Spotify does not let apps see them. The playlists inside them are copied.
+- **Custom covers** of playlists. Spotify makes a cover from the songs.
+- **Listening history**, and so the recommendations that come from it.
+- **Listening progress** of podcasts and audiobooks.
+- **Local files**: they are on a device, not on Spotify. In a playlist they are skipped, and the others keep their order.
+- Songs and episodes that are no longer available on Spotify.
+- The dates on which you added things. In the destination account, everything has the date of the migration.
+
+Before it starts, the review lists the entries that will be skipped, and why. Nothing is ever deleted from either account.
+
+## Set it up
+
+You need:
+
+- two Spotify accounts: the one to copy from and the one to copy to;
+- **Spotify Premium** in the account that creates the app of step 2. It can be one of the two, or another one;
+- a browser. The setup is easier on a computer, and a phone can do all of it with a published copy.
+
+**1. Open Spotmig.** There are two ways:
+
+- A published copy, at an address such as `https://<user>.github.io/Spotmig/`. Use your own
+  ([how to publish it](#publish-your-own-copy)), or one from a person you trust, because whoever publishes a copy decides
+  what its code does.
+- On your computer, without publishing anything. Install [Git](https://git-scm.com/) and
+  [Node.js](https://nodejs.org/) 22.18 or later, run these commands, and then open `http://127.0.0.1:5173/`. Keep the
+  terminal open while you use the page.
+
+  ```sh
+  git clone https://github.com/Ryback2501/Spotmig.git
+  cd Spotmig
+  npm ci
+  npm run dev
+  ```
+
+**2. Create your own Spotify app.** Spotify lets this page work only through an app of your own. It is an entry in a
+list, not something to install, and it costs nothing more.
+
+1. In Spotmig, press _Open the dashboard_. Spotify's developer dashboard opens at
+   `https://developer.spotify.com/dashboard`. Log in there, and accept the terms if it asks.
+2. Press **Create app**. Write any **App name** and **App description**, such as "My migration".
+3. In Spotmig, press _Copy the Redirect URI_. In Spotify's form, paste it as a **Redirect URI** and add it. It must be
+   the same to the last character, also the `/` at the end.
+4. If the form asks which APIs you will use, choose **Web API**. Accept the terms and press **Save**.
+
+**3. Let both accounts use the app.** In your app on the dashboard, open **User Management**. Add each account with a name
+and the email of that Spotify account, and press **Add user**. The account that owns the app is always allowed, so you can
+leave it out. Spotify allows up to five others.
+
+**4. Give Spotmig the Client ID.** In your app on the dashboard, **Basic Information** shows the **Client ID**: 32 digits
+and small letters. Copy it, paste it in Spotmig under _Client ID of your Spotify app_, and press _Continue_. Spotmig never
+needs the **Client secret**: do not give it to anybody.
+
+**5. Connect both accounts.** Press _Connect the source account_. Spotify's page opens and asks for permission to read.
+Look at which account it shows before you accept, because it offers the one that used this browser last.
+If it is the wrong one, choose **Not you?** there and log in with the other. Then press
+_Connect the destination account_ and do the same with the other account. Spotmig shows the name and the id of each one:
+check that they are not the wrong way round.
+
+Now both accounts are connected, and nothing has been copied yet.
+
+## Install it
+
+Installing is optional: Spotmig does the same in a browser tab. A phone needs a published copy, because it cannot open
+the address of your computer. Install it before you start a migration.
+
+- **Android**, in Chrome: press _Install_ at the top of the page. If it is not there, tap **More** (⋮), **Install and
+  create shortcut** and **Install**.
+- **iPhone and iPad**, in Safari: tap **Share**, which may be inside the page's menu, then **Add to Home Screen**. Leave
+  **Open as Web App** on and tap **Add**. The installed app keeps its own data, so it does not see the Client ID, the
+  sign-ins or a job from the browser.
+- **Computer**, in Chrome or Edge: press _Install_ at the top of the page. If it is not there, it is in Chrome's menu,
+  under **Cast, save, and share** and **Install page as app…**.
+- **Mac**, in Safari: in the menu bar, choose **File** and **Add to Dock**. It keeps its own data too.
+
+## Your first real run
+
+Do it with one small playlist, and look at the result in both accounts before you copy the rest. Choose one of your own
+with about 5 to 20 entries.
+
+Before you start:
+
+- [ ] In the source account, write down how many entries the playlist has, and which are the first and the last one.
+- [ ] In the destination account, check that there is no playlist with the same name, so you will know which is the copy.
+- [ ] In Spotmig, [set it up](#set-it-up) until both accounts are connected.
+
+In Spotmig:
+
+- [ ] Press _Take the snapshot_. It reads the whole library of the source account, and copies nothing.
+- [ ] Press _Continue to the review_.
+- [ ] Under _Try a small one first_, press _Choose only this playlist_ if it names the one you want. If not, leave only
+      your playlist checked in the list.
+- [ ] Open the playlist from its row, and compare its first and last entries with what you wrote down.
+- [ ] Read the total: it counts only your playlist, and says how many entries will be skipped.
+- [ ] Press _Start the migration_, and keep the page open until the result appears.
+- [ ] The result says _Checked: every copied entry matches_. If it says something else, read
+      [When something goes wrong](#when-something-goes-wrong).
+
+In Spotify, with the destination account:
+
+- [ ] The new playlist is in the library, with the same name and description.
+- [ ] It has as many entries as you wrote down, less the skipped ones.
+- [ ] The first, the last and a few in the middle are in the same order as in the source account.
+- [ ] Nothing else in the library has changed.
+
+In Spotify, with the source account:
+
+- [ ] The playlist is the same as before, and nothing else has changed.
+
+If all of it is right, press _Migrate the rest_ and choose what else to copy. If it is not, delete the copy in the
+destination account with Spotify itself, and press _Start again with a new snapshot_ in Spotmig and
+confirm it, to forget the job.
+
+## While it runs
+
+- **Do not change anything in either account until the migration ends.** Do not add, delete or reorder anything, also not
+  from another device. Listening is fine.
+- Keep the page open and the screen on. Phones stop an app that is in the background: the migration waits, and goes on
+  when you come back.
+- You can press _Pause_ at any time, and _Resume_ later.
+- If you reload or close the page, the job is still there when you open it again in the same browser. After closing the
+  tab, you have to sign in to both accounts again.
+- Use one tab only.
+
+## When something goes wrong
+
+The page always says what happened. Nothing that was copied is lost, and going on never copies it twice.
+
+| What you see                                     | What to do                                                                                                                                                                                                                                                        |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spotify's page says INVALID_CLIENT               | Check that the Client ID is right, and that the app on the dashboard has the Redirect URI of the setup step, to the last character.                                                                                                                               |
+| Spotify does not let your app use an account     | Add the account under **User Management**, with the email it has on Spotify, and try again.                                                                                                                                                                       |
+| Both are the same account                        | Connect one of them again, and choose the other account on Spotify's page.                                                                                                                                                                                        |
+| Spotify has limited the requests                 | Nothing: it waits and goes on by itself. If the page says _Paused: the rate limit goes on._, wait a few minutes and press _Resume_.                                                                                                                               |
+| The quota of requests is used up                 | Wait and press _Resume_. Spotmig says from when, if Spotify tells it. It can take long, and Spotify does not publish how long.                                                                                                                                    |
+| There is no connection to Spotify                | Check your connection, then press _Resume_. A blocker of ads or trackers can also be the cause.                                                                                                                                                                   |
+| An account has to sign in again                  | Press the button to sign in, use the same account as before, and go on.                                                                                                                                                                                           |
+| A playlist kept changing while it was being read | Stop changing it, and take a new snapshot.                                                                                                                                                                                                                        |
+| Some items failed                                | Press _Retry the failed items_ before you start another migration. Some are not available in the country of the destination account, and will fail again.                                                                                                         |
+| A copied song is another regional version        | Nothing. It is the same song, as Spotify has it in the country of the destination account.                                                                                                                                                                        |
+| Spotify responded with an error                  | Press _Resume_. If it says the same again, wait a while and try once more.                                                                                                                                                                                        |
+| _Something went wrong_                           | Reload the page: the job is still there, and _Resume_ goes on with it. If the detail says `waiting-for-choice`, somebody changed the copy of a playlist during the migration. All the rest was copied, but this job cannot end: press _Discard_ after the reload. |
+| The browser cannot keep data                     | Do not use a private window, and check that the disk is not full and that the browser lets the page keep data.                                                                                                                                                    |
+| It is open in another tab                        | Go on in that tab, or close it.                                                                                                                                                                                                                                   |
+| A newer version of Spotmig saved the job         | Close every tab of Spotmig, and open it again.                                                                                                                                                                                                                    |
+
+A new job does not know what an earlier one copied. If you _Discard_ a job, or press _Start again with a new snapshot_,
+copying the same playlist makes a second copy of it.
+
+## When you have finished
+
+1. Press _Download the report_ if you want to keep the list of what was not migrated.
+2. Press _Open the apps page of Spotify_, or go to `https://www.spotify.com/account/apps/`. Log in with one account and
+   press **Remove Access** next to your app. Then do the same with the other account.
+3. You can also delete your app on Spotify's developer dashboard, if you will not use Spotmig again.
+4. To delete what Spotmig keeps in the browser, delete the data of its site in the browser's settings. Uninstalling the
+   app may not delete it.
+
+## Privacy
+
+Nothing is sent anywhere except to Spotify. Spotmig has no server, no statistics and no other services. In a published
+copy, the browser also blocks any request of the page to another address. The requests go from your browser to Spotify,
+and covers come from Spotify's image servers. The page itself is downloaded from where it is published, so GitHub sees
+that visit, as with any of its pages, but nothing of your library.
+
+All the rest stays in your browser:
+
+| What                                                                           | Where                                                             | Until when                             |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------- | -------------------------------------- |
+| The sign-ins (Spotify's tokens) of both accounts                               | `sessionStorage`: `spotmig:tokens:SOURCE` and `:DESTINATION`      | You close the tab                      |
+| A sign-in under way, and the Client ID it used                                 | `sessionStorage`: `spotmig:sign-in`, `spotmig:sign-ins-client-id` | You close the tab                      |
+| The job: your library, what was copied, and the names and ids of both accounts | `IndexedDB`: `spotmig`                                            | You press _Discard_ or start a new one |
+| The Client ID                                                                  | `localStorage`: `spotmig:client-id`                               | You delete the data of the site        |
+| The language                                                                   | `localStorage`: `spotmig:language`                                | You delete the data of the site        |
+| The files of the app, to open without a connection                             | Cache: `spotmig:app:` and a version                               | A newer version takes its place        |
+
+Spotmig never sees your passwords: you write them on Spotify's own page. The tokens are never written in the job, or in
+the files you download. Those files have the names of what is in your library, so think before you share one.
+
+**All the sites under one `<user>.github.io` share their data.** For the browser, `https://<user>.github.io/Spotmig/`
+and every other project published by the same user are one site, an "origin". So another page there could read what
+Spotmig keeps: your library, the Client ID and, for example when it is opened in the same tab, the sign-ins. It is not a fault that Spotmig can
+fix. Use a copy only if you trust everything that its owner publishes. If you publish your own, look at what else you
+have there, and do step 2 and step 4 of [When you have finished](#when-you-have-finished) at the end.
+
+## Publish your own copy
+
+GitHub Pages publishes it for free from a public repository. The address is `https://<user>.github.io/Spotmig/`.
+
+### From a fork
+
+1. On this repository's page, press **Fork**. Keep the name `Spotmig` and **Copy the `main` branch only**, and press
+   **Create fork**. If you choose another name, change `id` in `public/manifest.webmanifest` to it: it is the name of the
+   folder in the address.
+2. In your fork, open **Actions**, and turn workflows on. GitHub keeps them off in a new fork.
+3. Open **Settings**, and in **Pages**, under **Build and deployment**, choose **GitHub Actions** as the **Source**.
+4. Open **Settings**, **Secrets and variables**, **Actions**, and the **Variables** tab. Press **New repository
+   variable**, write `PAGES_DEPLOY_ENABLED` as the name and `true` as the value, and press **Add variable**.
+5. Publish it. A commit to `main` starts that, so add any new file there: press **Add file** and **Create new file**,
+   write a name such as `my-copy.txt`, and commit it to `main`. A new file never gets in the way of later updates.
+6. In **Actions**, the run called **Release** builds the app and publishes it. When its job **Deploy (prod, gated)** ends,
+   it shows the address.
+7. Open that address, and add the Redirect URI it shows to your Spotify app, as the next part says.
+
+If **Release** ends and nothing was published, check steps 3 and 4. Then open **Releases** on the page of your fork,
+delete the release that was made, and add another new file as in step 5. Without that, **Release** fails, because that
+version already has a release.
+
+To update your copy later, press **Sync fork** and **Update branch** on the page of your fork. When this repository has a
+new version, that starts **Release** again. Each version is published once: a commit with the same version as before makes
+**Release** fail, and the published copy stays as it was.
+
+### Register the published address
+
+Spotify accepts only the addresses that your app lists. On the
+[dashboard](https://developer.spotify.com/dashboard), open your app, and in **Basic Information** press **Edit**. Add
+`https://<user>.github.io/Spotmig/` under **Redirect URIs**, exactly as the setup step shows it, and press **Save**. An
+app can have several, so the address of your computer can stay.
+
+### From this repository
+
+Only its owner can do this. Steps 3 and 4 of the fork are needed once, before the first version, because **Release** runs
+only when a version is published. Here `PAGES_DEPLOY_ENABLED` already exists with the value `false`: edit it. The secret
+`GH_PAT`, in the **Secrets** tab, holds a token that may write contents and workflows, and lets the checks move `main`.
+
+1. On a branch such as `chore/release-1.0.0`, raise the version in `package.json` and `package-lock.json`, with
+   `npm version --no-git-tag-version 1.0.0`. It must be higher than the last one under **Releases**.
+2. Open a pull request to `dev`. It merges by itself when the checks pass.
+3. Open a pull request from `dev` to `main`. When its checks pass, `main` moves to the same commit, and the pull request
+   closes as merged. Do not press the merge button.
+4. That starts **Release** in **Actions**. It adds the tag, makes the release with a zip of the app, and publishes it.
 
 ## Development
 
@@ -27,6 +279,14 @@ addresses as plain-HTTP redirect URIs.
 
 `npm run preview:pages` serves the production build at `http://127.0.0.1:4173/Spotmig/`, in a folder of its own as on
 GitHub Pages. Signing in there needs that address as a second Redirect URI in your Spotify app.
+
+The unit tests, in `tests/`, need no browser. The end-to-end tests, in `e2e/`, use the browser of Playwright: install it
+once with `npx playwright install chromium`, and on a Linux without its libraries with
+`npx playwright install --with-deps chromium`, which asks for the administrator's password. They build the app, serve it
+on port 4173, which must be free, and use the dev server on port 5173, which they start if it is not running. No test
+needs an account or sends anything to Spotify: a fake Spotify responds instead.
+
+### The production build
 
 The production build opens without a connection once it has been opened. Its service worker, in `src/sw`, saves only the
 app's own files, in a cache named `spotmig:app:` and the id of the build, and deletes only its other caches that start
@@ -51,6 +311,8 @@ The build can be installed as an app: `public/` holds its manifest and icons. Wh
 Install button appears in the header. On iPhone and iPad, instructions take its place. The `id` in the manifest is the
 name of the project's folder, so a copy published under another name must change it.
 
+### The page
+
 The setup step explains how to create your own Spotify app and takes its Client ID. The Redirect URI it shows is always the
 folder of the page, so `index.html`, `?` and `#` never change it. On `localhost` the page only links to the same page on
 `127.0.0.1`. The Client ID is kept in `localStorage`, under `spotmig:client-id`. The Client Secret is never needed.
@@ -74,55 +336,64 @@ The page is in Spanish when that is the browser's preferred language, and in Eng
 chosen in its header is kept in `localStorage`, under `spotmig:language`. Every text is in both `src/i18n/english.ts`
 and `src/i18n/spanish.ts`, and `npm run lint` fails when the Spanish one lacks a text.
 
-`http://127.0.0.1:5173/?demo` opens the page in demo mode, with two demo accounts on a fake Spotify held in memory
-that takes 600 ms to respond. It needs no account and sends nothing to Spotify. It keeps its job in its own IndexedDB
-database, `spotmig:demo`, with what was copied to the destination account, so the demo also goes on after a reload.
-Its accounts are then connected again by themselves. Discarding the job empties the destination account. The large
-library has its own job, in `spotmig:demo:large`. `?demo&problem=same-account` signs the same
-account in on both sides, `problem=changing` changes the playlist "Focus" ("Everything" in the large library) every
-time it is read, and `problem=unavailable` makes Spotify refuse to read the podcasts.
-
-Four more problems limit the requests from the second add of the migration on. `problem=rate-limit` makes it wait 30
-seconds, and then it goes on by itself. `problem=rate-limit-repeated` repeats a limit of 2 seconds until the engine
-gives up. `problem=quota` exhausts the quota for 60 seconds, and `problem=quota-unknown` does not say for how long.
-
-Four others stop the migration, and the page says why. `problem=connection` loses the connection and
-`problem=forbidden` refuses the destination account, both from the second add on. `problem=error` refuses to create
-the second playlist, with status 400. `problem=sign-in` cancels the sign-in of the destination account at the second
-add, and signing in again ends it. Resuming the migration ends all the other problems.
-
-`problem=suspended` behaves like a phone that stops the app in the background: the second add is applied, but its
-answer never comes. Leaving the page and coming back makes the migration check what was copied and go on. With real
-accounts, a request with no answer is given up and checked in the same way after 30 seconds, without counting the time
-that the phone keeps the app stopped.
-
-Three others show in the result, and do not stop the migration. `problem=regional` makes the first 3 tracks of
-"Road trip" come back as other regional versions. `problem=refused-item` makes Spotify refuse the entry at position
-58 of "Road trip" until the failed items are retried. `problem=not-available` leaves out two episodes, as if they
-were not available in the country of the destination account, also when they are retried. In the large library, the
-first two change "Everything", and the third changes nothing because it has no episodes.
+With real accounts, a request with no answer is given up after 30 seconds, without counting the time that a phone keeps
+the app stopped, and the migration then checks what was copied.
 
 In the review, each playlist and category opens to show its entries. A list with thousands of rows keeps at most
 100 of them in the page, and all its rows have the same height, so a long title is cut short with "…". The demo's
 covers are drawings inside their own addresses, so showing them asks no server.
 
 A job runs in one tab only. A second tab of the demo says that it is open elsewhere, and can be used once the first
-is closed. The screen stays on while the snapshot or the migration runs. `problem=no-locks` makes the demo behave
-like a browser that cannot keep a job in one tab, and warns to use only one. `problem=no-wake-lock` makes it behave
-like a browser that cannot keep the screen on.
+is closed. The screen stays on while the snapshot or the migration runs.
 
 When the snapshot starts, the app asks the browser to keep its data. If the browser refuses or cannot be asked, a
 warning says that it may delete an unfinished job. It stays until it is closed, also after a reload, and then does not
-come back for that job. The normal demo asks nothing, and `problem=no-persistence` makes the browser refuse.
+come back for that job.
 
-`problem=newer-job` shows what the page says about a job that a newer version saved, and `problem=no-storage` makes
-the demo behave like a browser that cannot keep data. A problem that strikes at one moment does not strike the same
-job again after a reload.
+### Demo mode
+
+`http://127.0.0.1:5173/?demo` opens the page in demo mode, with two demo accounts on a fake Spotify held in memory
+that takes 600 ms to respond. It needs no account and sends nothing to Spotify. It keeps its job in its own IndexedDB
+database, `spotmig:demo`, with what was copied to the destination account, so the demo also goes on after a reload.
+Its accounts are then connected again by themselves. Discarding the job empties the destination account.
+
+`?demo&problem=<name>` makes something go wrong:
+
+| `problem=`            | What happens                                                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `same-account`        | Signs the same account in on both sides.                                                                                                                                                         |
+| `changing`            | Changes the playlist "Focus" ("Everything" in the large library) every time it is read.                                                                                                          |
+| `unavailable`         | Spotify refuses to read the podcasts.                                                                                                                                                            |
+| `rate-limit`          | Limits the requests for 30 seconds, and then the migration goes on by itself.                                                                                                                    |
+| `rate-limit-repeated` | Repeats a limit of 2 seconds until the engine gives up.                                                                                                                                          |
+| `quota`               | Exhausts the quota for 60 seconds.                                                                                                                                                               |
+| `quota-unknown`       | Exhausts the quota, and does not say for how long.                                                                                                                                               |
+| `connection`          | Loses the connection.                                                                                                                                                                            |
+| `forbidden`           | Refuses the destination account.                                                                                                                                                                 |
+| `sign-in`             | Cancels the sign-in of the destination account. Signing in again ends it.                                                                                                                        |
+| `suspended`           | Behaves like a phone that stops the app in the background: the add is applied, but its answer never comes. Leaving the page and coming back makes the migration check what was copied and go on. |
+| `error`               | Refuses to create the second playlist, with status 400.                                                                                                                                          |
+| `regional`            | The first 3 tracks of "Road trip" ("Everything") come back as other regional versions.                                                                                                           |
+| `refused-item`        | Spotify refuses the entry at position 58 of "Road trip" ("Everything") until the failed items are retried.                                                                                       |
+| `not-available`       | Leaves out two episodes, as if they were not available in the country of the destination account, also when they are retried. The large library has no episodes, so nothing changes there.       |
+| `no-locks`            | Behaves like a browser that cannot keep a job in one tab, and warns to use only one.                                                                                                             |
+| `no-wake-lock`        | Behaves like a browser that cannot keep the screen on.                                                                                                                                           |
+| `no-persistence`      | The browser refuses to keep the data of an unfinished job. The normal demo asks nothing.                                                                                                         |
+| `newer-job`           | Shows what the page says about a job that a newer version saved.                                                                                                                                 |
+| `no-storage`          | Behaves like a browser that cannot keep data.                                                                                                                                                    |
+
+Those from `rate-limit` to `suspended` start at the second add of the migration. From `quota` to `sign-in`, and with
+`rate-limit-repeated` and `error`, the migration stops, and the page says why. Signing in again ends `sign-in`, and
+resuming ends the others. `regional`, `refused-item` and
+`not-available` do not stop it, and show in the result. A problem that strikes at one moment does not strike the same job
+again after a reload.
 
 `?demo&library=large` has another library, with one playlist of 5,000 entries and 3,000 liked songs, and responds in
-20 ms. An unknown problem or library is named on the page, and the demo does not start. The review shows the same
-figures as `npm run sim -- plan` for the same choices, and the migration the same as
-`npm run sim -- migrate --progress`.
+20 ms. It has its own job, in `spotmig:demo:large`, and can be joined with a problem. An unknown problem or library is
+named on the page, and the demo does not start. The review shows the same figures as `npm run sim -- plan` for the same
+choices, and the migration the same as `npm run sim -- migrate --progress`.
+
+### The simulator
 
 The simulator runs the migration engine against a fake Spotify held in memory, with simulated time, so
 it needs no account. Its commands:
@@ -182,19 +453,11 @@ it needs no account. Its commands:
 - `resume-older-jobs` resumes the saved job of each version of the stored data with today's code, and compares
   DESTINATION with an uninterrupted run. It prints one line for each version, with the first difference if
   there is one.
-- `save-interrupted-job` writes the saved job of today's version again. The next part says when to use it.
+- `save-interrupted-job` writes the saved job of today's version again.
+  [When the stored data changes](#when-the-stored-data-changes) says when to use it.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
 - `refresh-race` asks twice at the same moment for an expired access token, and shows that only one refresh
   is sent.
-
-A new version of the app must finish a job that an older one started. `scripts/sim/saved-jobs` therefore keeps one
-file for each version of the stored data (`SCHEMA_VERSION`): the type of every stored record, and the records of a
-demo job that stopped halfway through "Road trip", with the writes its DESTINATION had received. When the type of a
-stored record changes, `npm run test:unit` fails and names the record. Before the first release,
-`save-interrupted-job` may then replace the file of version 1. After it, the files of earlier versions never change:
-the change needs a new `SCHEMA_VERSION`, code that upgrades the older records, and a new file from
-`save-interrupted-job`. The saved jobs copy the usual demo library, so from then on its content stays the same too:
-new demo content goes in another library, as the large one does.
 
 `snapshot`, `plan` and `migrate` can also be told that a request fails. `<selector>` is the number of the
 request in the log, or `create:<n>`, `add:<n>` or `save:<n>` for the n-th playlist creation, add or library
@@ -213,6 +476,32 @@ save, `add:"<playlist>":<n>` for the n-th add to that playlist, or `retry:<n>` f
 `--progress`, in the same three commands, prints a line each time the progress or the state of the job changes.
 `--store indexeddb` keeps the job in IndexedDB, as the browser does, instead of in memory (`--store memory`, the
 default). The database lives in memory too and disappears when the command ends.
+
+The same three commands have options for the sign-ins and the accounts:
+
+- `--expire-at <selector>[,<selector>…]` makes Spotify refuse the token of those requests, and `--rotate` makes
+  every refresh return a new refresh token, so that the old one stops working.
+- `--invalid-grant <source|destination>` refuses that account's tokens from its first request after `/me`, so
+  that it has to sign in again.
+- `--refresh-error <status|network>:<n>` makes the first `n` refreshes fail.
+- `--dump-tokens` prints which tokens each account has at the end, never their values.
+- `--same-account` signs DESTINATION in with SOURCE's account, in `snapshot`, `plan` and `migrate`.
+- `--resume-as <source|destination>:other` makes that account sign in as somebody else when `snapshot`
+  or `migrate` continues, and with the right account after the refusal. It needs another option that makes the
+  job continue, such as `--interrupt-at` or `--resume-after`.
+
+### When the stored data changes
+
+A new version of the app must finish a job that an older one started. `scripts/sim/saved-jobs` therefore keeps one
+file for each version of the stored data (`SCHEMA_VERSION`): the type of every stored record, and the records of a
+demo job that stopped halfway through "Road trip", with the writes its DESTINATION had received. When the type of a
+stored record changes, `npm run test:unit` fails and names the record. Before the first release,
+`save-interrupted-job` may then replace the file of version 1. After it, the files of earlier versions never change:
+the change needs a new `SCHEMA_VERSION`, code that upgrades the older records, and a new file from
+`save-interrupted-job`. The saved jobs copy the usual demo library, so from then on its content stays the same too:
+new demo content goes in another library, as the large one does.
+
+### How the engine works
 
 The progress of a migration counts entries: the job line adds up its steps, and each playlist and library
 category is a step. An entry counts as migrated once its write is confirmed, and the skipped ones count when
@@ -287,15 +576,7 @@ copied stays in DESTINATION.
 An access token lasts one hour. The engine refreshes it when it expires, or when Spotify refuses it with a
 `401`; then it sends the request once more, which does not count toward the 5 times. With `--log-requests`, a
 line such as `refresh  200 ms  SOURCE, refresh token 1  200` shows each refresh, never the token itself. When a
-token cannot be refreshed, the job pauses with `State: sign-in-needed` and the account's role. The same three
-commands have options for this:
-
-- `--expire-at <selector>[,<selector>…]` makes Spotify refuse the token of those requests, and `--rotate` makes
-  every refresh return a new refresh token, so that the old one stops working.
-- `--invalid-grant <source|destination>` refuses that account's tokens from its first request after `/me`, so
-  that it has to sign in again.
-- `--refresh-error <status|network>:<n>` makes the first `n` refreshes fail.
-- `--dump-tokens` prints which tokens each account has at the end, never their values.
+token cannot be refreshed, the job pauses with `State: sign-in-needed` and the account's role.
 
 A job copies between two different accounts, and always the same two. When it starts, it asks Spotify who SOURCE
 and DESTINATION are (`GET /me`), stops with `Job refused` if they are the same account, and stores both ids and names.
@@ -303,10 +584,7 @@ When it continues after an interruption or a pause, it compares them again befor
 stops with `Resume refused` if one of them is somebody else; signing in with the right account continues the
 job. Each id is kept with the account's tokens, so `/me` is read once for each sign-in.
 
-- `--same-account` signs DESTINATION in with SOURCE's account, in `snapshot`, `plan` and `migrate`.
-- `--resume-as <source|destination>:other` makes that account sign in as somebody else when `snapshot`
-  or `migrate` continues, and with the right account after the refusal. It needs another option that makes the
-  job continue, such as `--interrupt-at` or `--resume-after`.
+### No comments in the code
 
 The code has no comments: names, types and small functions explain it, and any other reasoning goes in
 this file. `npm run lint` fails on a comment in any `.ts`, `.js`, `.mjs`, `.cjs`, `.json`, `.css` or
