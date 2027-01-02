@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { currentStep } from './demo-parts.ts'
 import { startMigration } from './migration-parts.ts'
-import { languageButton } from './page-parts.ts'
+import { languageButton, PAGE_ADDRESS } from './page-parts.ts'
 import { expectStoppedJob, waitForMigrated } from './reload-parts.ts'
 
 test.setTimeout(60_000)
@@ -26,7 +26,7 @@ test('the demo goes from the first step to the last, with a reload and another l
   await expect(currentStep(page)).toHaveText(['Resultado'])
   await expect(page.getByText('495 migrados, 3 omitidos, 0 fallidos de 498')).toBeVisible()
   const outsideUrls = requestedUrls.filter(
-    (url) => !url.startsWith('http://127.0.0.1:4173/Spotmig/') && !url.startsWith('data:'),
+    (url) => !url.startsWith(PAGE_ADDRESS) && !url.startsWith('data:'),
   )
   expect(outsideUrls).toEqual([])
 })
