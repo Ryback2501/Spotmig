@@ -18,7 +18,7 @@ import {
   SNAPSHOT_TIMEOUT,
 } from './demo-parts.ts'
 import { languageButton } from './page-parts.ts'
-import { changeTimeSpeed, speedUpTime } from './time-parts.ts'
+import { changeTimeSpeed, REAL_TIME_SPEED, speedUpTime } from './time-parts.ts'
 
 test.setTimeout(60_000)
 
@@ -40,7 +40,7 @@ test('the snapshot is taken, downloaded and left for the review, all in the page
   page.on('request', (request) => requestedUrls.push(request.url()))
   await page.goto('./?demo')
   await connectBothAccounts(page)
-  await changeTimeSpeed(page, 1)
+  await changeTimeSpeed(page, REAL_TIME_SPEED)
   await recordProgress(page)
   const progressBar = page.getByRole('progressbar')
   const readRows = page.getByRole('list', { name: 'Already read' }).getByRole('listitem')

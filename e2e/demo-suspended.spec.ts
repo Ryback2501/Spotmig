@@ -14,7 +14,7 @@ import {
 import { languageButton, overflowingElements } from './page-parts.ts'
 import { expectStoppedJob, migratedCount, waitForMigrated } from './reload-parts.ts'
 import { openReview, START_BUTTON } from './review-parts.ts'
-import { changeTimeSpeed } from './time-parts.ts'
+import { changeTimeSpeed, REAL_TIME_SPEED } from './time-parts.ts'
 import { hidePage, showPage, suspendPage } from './visibility-parts.ts'
 
 const ADVICE = [
@@ -101,12 +101,12 @@ test('a migration that waits for its answer can be reloaded and resumed', async 
 
 test('the countdown is right after 20 seconds away', async ({ page }) => {
   await startMigration(page, './?demo&problem=rate-limit')
-  await changeTimeSpeed(page, 8)
+  await changeTimeSpeed(page, 4)
   await expect(countdown(page)).toBeVisible(FINISH_TIMEOUT)
   const secondsBefore = await secondsLeft(page)
 
-  await suspendPage(page, 2500)
-  await changeTimeSpeed(page, 1)
+  await suspendPage(page, 5000)
+  await changeTimeSpeed(page, REAL_TIME_SPEED)
 
   await expect.poll(() => secondsLeft(page)).toBeLessThanOrEqual(secondsBefore - 20)
   expect(await secondsLeft(page)).toBeGreaterThanOrEqual(secondsBefore - 24)

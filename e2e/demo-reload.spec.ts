@@ -83,7 +83,7 @@ test('ten reloads during one migration still end with everything migrated', asyn
     await changeTimeSpeed(page, 2)
     await button(page, RESUME_BUTTON).click()
     await expect(migrationState(page)).toHaveText('Running')
-    await page.waitForTimeout(400)
+    await page.waitForTimeout(800)
     await page.reload()
     await expectStoppedJob(page)
   }
