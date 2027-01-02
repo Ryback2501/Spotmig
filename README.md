@@ -1,11 +1,213 @@
 # Spotmig
 
-Spotmig copies a Spotify library from one account (SOURCE) to another (DESTINATION), entirely in
-the browser. It is a static, installable web app with no backend, hosted on GitHub Pages. It never
-modifies the SOURCE account. It is not affiliated with Spotify.
+Spotmig copies a Spotify library from one account, the source, to another one, the destination. Everything happens in
+your browser, with no server in between. The source account is only read, never changed. Spotmig is free, works in
+English and in Spanish, and is not affiliated with Spotify.
 
-**Status:** early development. Spotify app setup, installation, privacy and a first-run checklist
-will be documented here as those parts are built.
+- To use it: [What is migrated](#what-is-migrated) · [What is not migrated](#what-is-not-migrated) ·
+  [Set it up](#set-it-up) · [Install it](#install-it) · [Your first real run](#your-first-real-run) ·
+  [While it runs](#while-it-runs) · [When something goes wrong](#when-something-goes-wrong) ·
+  [When you have finished](#when-you-have-finished) · [Privacy](#privacy)
+- To publish or change it: [Publish your own copy](#publish-your-own-copy) · [Development](#development)
+
+Words in italics are on the page of Spotmig. Words in bold are names of things, or are on the pages of Spotify, GitHub or
+the browser.
+
+## What is migrated
+
+The review step lists everything that was found, and you choose what to migrate:
+
+- **Your own playlists**, with every entry in its exact order, repeated ones included. Podcast episodes inside them are
+  copied too, and so are the name, the description and whether the playlist is public. A collaborative playlist stays
+  collaborative, but you have to invite the others again.
+- **Liked Songs**. You choose between a fast way, which keeps the order roughly, and an exact one, which saves one song at
+  a time and takes much longer.
+- **Albums**, **Artists**, **Podcasts**, **Episodes** and **Audiobooks** that you saved or follow.
+- **Followed playlists**, which belong to somebody else. The destination account follows the same playlists, so nothing
+  in them is copied.
+
+## What is not migrated
+
+- **Playlist folders**: Spotify does not let apps see them. The playlists inside them are copied.
+- **Custom covers** of playlists. Spotify makes a cover from the songs.
+- **Listening history**, and so the recommendations that come from it.
+- **Listening progress** of podcasts and audiobooks.
+- **Local files**: they are on a device, not on Spotify. In a playlist they are skipped, and the others keep their order.
+- Songs and episodes that are no longer available on Spotify.
+- The dates on which you added things. In the destination account, everything has the date of the migration.
+
+Before it starts, the review lists the entries that will be skipped, and why. Nothing is ever deleted from either account.
+
+## Set it up
+
+You need:
+
+- two Spotify accounts: the one to copy from and the one to copy to;
+- **Spotify Premium** in the account that creates the app of step 2. It can be one of the two, or another one;
+- a browser. The setup is easier on a computer, and a phone can do all of it with a published copy.
+
+**1. Open Spotmig.** There are two ways:
+
+- A published copy, at an address such as `https://<user>.github.io/Spotmig/`. Use your own
+  ([how to publish it](#publish-your-own-copy)), or one from a person you trust, because whoever publishes a copy decides
+  what its code does.
+- On your computer, without publishing anything. Install [Git](https://git-scm.com/) and
+  [Node.js](https://nodejs.org/) 22.18 or later, run these commands, and then open `http://127.0.0.1:5173/`. Keep the
+  terminal open while you use the page.
+
+  ```sh
+  git clone https://github.com/Ryback2501/Spotmig.git
+  cd Spotmig
+  npm ci
+  npm run dev
+  ```
+
+**2. Create your own Spotify app.** Spotify lets this page work only through an app of your own. It is an entry in a
+list, not something to install, and it costs nothing more.
+
+1. In Spotmig, press _Open the dashboard_. Spotify's developer dashboard opens at
+   `https://developer.spotify.com/dashboard`. Log in there, and accept the terms if it asks.
+2. Press **Create app**. Write any **App name** and **App description**, such as "My migration".
+3. In Spotmig, press _Copy the Redirect URI_. In Spotify's form, paste it as a **Redirect URI** and add it. It must be
+   the same to the last character, also the `/` at the end.
+4. If the form asks which APIs you will use, choose **Web API**. Accept the terms and press **Save**.
+
+**3. Let both accounts use the app.** In your app on the dashboard, open **User Management**. Add each account with a name
+and the email of that Spotify account, and press **Add user**. The account that owns the app is always allowed, so you can
+leave it out. Spotify allows up to five others.
+
+**4. Give Spotmig the Client ID.** In your app on the dashboard, **Basic Information** shows the **Client ID**: 32 digits
+and small letters. Copy it, paste it in Spotmig under _Client ID of your Spotify app_, and press _Continue_. Spotmig never
+needs the **Client secret**: do not give it to anybody.
+
+**5. Connect both accounts.** Press _Connect the source account_. Spotify's page opens and asks for permission to read.
+Look at which account it shows before you accept, because it offers the one that used this browser last. Then press
+_Connect the destination account_ and do the same with the other account. Spotmig shows the name and the id of each one:
+check that they are not the wrong way round.
+
+Now both accounts are connected, and nothing has been copied yet.
+
+## Install it
+
+Installing is optional: Spotmig does the same in a browser tab. A phone needs a published copy, because it cannot open
+the address of your computer. Install it before you start a migration.
+
+- **Android**, in Chrome: press _Install_ at the top of the page. If it is not there, tap **More** (⋮), **Install and
+  create shortcut** and **Install**.
+- **iPhone and iPad**, in Safari: tap **Share**, which may be inside the page's menu, then **Add to Home Screen**. Leave
+  **Open as Web App** on and tap **Add**. The installed app keeps its own data, so it does not see the Client ID, the
+  sign-ins or a job from the browser.
+- **Computer**, in Chrome or Edge: press _Install_ at the top of the page. If it is not there, it is in Chrome's menu,
+  under **Cast, save, and share** and **Install page as app…**.
+- **Mac**, in Safari: in the menu bar, choose **File** and **Add to Dock**. It keeps its own data too.
+
+## Your first real run
+
+Do it with one small playlist, and look at the result in both accounts before you copy the rest. Choose one of your own
+with about 5 to 20 entries.
+
+Before you start:
+
+- [ ] In the source account, write down how many entries the playlist has, and which are the first and the last one.
+- [ ] In the destination account, check that there is no playlist with the same name, so you will know which is the copy.
+- [ ] In Spotmig, [set it up](#set-it-up) until both accounts are connected.
+
+In Spotmig:
+
+- [ ] Press _Take the snapshot_. It reads the whole library of the source account, and copies nothing.
+- [ ] Press _Continue to the review_.
+- [ ] Under _Try a small one first_, press _Choose only this playlist_ if it names the one you want. If not, leave only
+      your playlist checked in the list.
+- [ ] Open the playlist from its row, and compare its first and last entries with what you wrote down.
+- [ ] Read the total: it counts only your playlist, and says how many entries will be skipped.
+- [ ] Press _Start the migration_, and keep the page open until the result appears.
+- [ ] The result says _Checked: every copied entry matches_. If it says something else, read
+      [When something goes wrong](#when-something-goes-wrong).
+
+In Spotify, with the destination account:
+
+- [ ] The new playlist is in the library, with the same name and description.
+- [ ] It has as many entries as you wrote down, less the skipped ones.
+- [ ] The first, the last and a few in the middle are in the same order as in the source account.
+- [ ] Nothing else in the library has changed.
+
+In Spotify, with the source account:
+
+- [ ] The playlist is the same as before, and nothing else has changed.
+
+If all of it is right, press _Migrate the rest_ and choose what else to copy. If it is not, delete the copy in the
+destination account with Spotify itself, and press _Start again with a new snapshot_ in Spotmig to forget the job.
+
+## While it runs
+
+- **Do not change anything in either account until the migration ends.** Do not add, delete or reorder anything, also not
+  from another device. Listening is fine.
+- Keep the page open and the screen on. Phones stop an app that is in the background: the migration waits, and goes on
+  when you come back.
+- You can press _Pause_ at any time, and _Resume_ later.
+- If you reload or close the page, the job is still there when you open it again in the same browser. After closing the
+  tab, you have to sign in to both accounts again.
+- Use one tab only.
+
+## When something goes wrong
+
+The page always says what happened. Nothing that was copied is lost, and going on never copies it twice.
+
+| What you see                                     | What to do                                                                                                                                                |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spotify's page says INVALID_CLIENT               | Check that the Client ID is right, and that the app on the dashboard has the Redirect URI of the setup step, to the last character.                       |
+| Spotify does not let your app use an account     | Add the account under **User Management**, with the email it has on Spotify, and try again.                                                               |
+| Both are the same account                        | Connect one of them again, and choose the other account on Spotify's page.                                                                                |
+| Spotify has limited the requests                 | Nothing. It waits and goes on by itself.                                                                                                                  |
+| The quota of requests is used up                 | Wait and press _Resume_. Spotmig says from when, if Spotify tells it. It can take long, and Spotify does not publish how long.                            |
+| There is no connection to Spotify                | Check your connection, then press _Resume_. A blocker of ads or trackers can also be the cause.                                                           |
+| An account has to sign in again                  | Press the button to sign in, use the same account as before, and go on.                                                                                   |
+| A playlist kept changing while it was being read | Stop changing it, and take a new snapshot.                                                                                                                |
+| Some items failed                                | Press _Retry the failed items_ before you start another migration. Some are not available in the country of the destination account, and will fail again. |
+| A copied song is another regional version        | Nothing. It is the same song, as Spotify has it in the country of the destination account.                                                                |
+| The copy of a playlist was edited                | It is left as it is. Delete it in Spotify if you want to copy the playlist again, in a new job.                                                           |
+| The browser cannot keep data                     | Do not use a private window, and check that the disk is not full and that the browser lets the page keep data.                                            |
+| It is open in another tab                        | Go on in that tab, or close it.                                                                                                                           |
+| A newer version of Spotmig saved the job         | Close every tab of Spotmig, and open it again.                                                                                                            |
+
+A new job does not know what an earlier one copied. If you _Discard_ a job, or press _Start again with a new snapshot_,
+copying the same playlist makes a second copy of it.
+
+## When you have finished
+
+1. Press _Download the report_ if you want to keep the list of what was not migrated.
+2. Press _Open the apps page of Spotify_, or go to `https://www.spotify.com/account/apps/`. Log in with one account and
+   press **Remove Access** next to your app. Then do the same with the other account.
+3. You can also delete your app on Spotify's developer dashboard, if you will not use Spotmig again.
+4. To delete what Spotmig keeps in the browser, delete the data of its site in the browser's settings. Uninstalling the
+   app may not delete it.
+
+## Privacy
+
+Nothing is sent anywhere except to Spotify. Spotmig has no server, no statistics and no other services, and the browser
+blocks any request of the page to another address. The requests go from your browser to Spotify, and covers come from
+Spotify's image servers. The page itself is downloaded from where it is published, so GitHub sees that visit, as with any
+of its pages, but nothing of your library.
+
+All the rest stays in your browser:
+
+| What                                                                           | Where                                                             | Until when                             |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------- | -------------------------------------- |
+| The sign-ins (Spotify's tokens) of both accounts                               | `sessionStorage`: `spotmig:tokens:SOURCE` and `:DESTINATION`      | You close the tab                      |
+| A sign-in under way, and the Client ID it used                                 | `sessionStorage`: `spotmig:sign-in`, `spotmig:sign-ins-client-id` | You close the tab                      |
+| The job: your library, what was copied, and the names and ids of both accounts | `IndexedDB`: `spotmig`                                            | You press _Discard_ or start a new one |
+| The Client ID                                                                  | `localStorage`: `spotmig:client-id`                               | You delete the data of the site        |
+| The language                                                                   | `localStorage`: `spotmig:language`                                | You delete the data of the site        |
+| The files of the app, to open without a connection                             | Cache: `spotmig:app:` and a version                               | A newer version takes its place        |
+
+Spotmig never sees your passwords: you write them on Spotify's own page. The tokens are never written in the job, or in
+the files you download. Those files have the names of what is in your library, so think before you share one.
+
+**All the sites under one `<user>.github.io` share their data.** For the browser, `https://<user>.github.io/Spotmig/`
+and every other project published by the same user are one site, an "origin". So another page there could read what
+Spotmig keeps: your library, the Client ID and, while the tab is open, the sign-ins. It is not a fault that Spotmig can
+fix. Use a copy only if you trust everything that its owner publishes. If you publish your own, look at what else you
+have there, and do step 2 and step 4 of [When you have finished](#when-you-have-finished) at the end.
 
 ## Development
 
