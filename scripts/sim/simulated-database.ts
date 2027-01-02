@@ -33,12 +33,23 @@ export class SimulatedDatabase {
     return new SimulatedDatabase(await JobDatabase.open(environment), environment)
   }
 
+  static async openWith(rawRecords: readonly RawRecord[]): Promise<SimulatedDatabase> {
+    const { jobDatabase, environment } = await SimulatedDatabase.open()
+    await saveRecords(environment, rawRecords)
+    jobDatabase.close()
+    return new SimulatedDatabase(await JobDatabase.open(environment), environment)
+  }
+
   seedNewerJob(): Promise<void> {
     return saveRecords(this.environment, NEWER_JOB)
   }
 
+  records(): Promise<readonly RawRecord[]> {
+    return storedRecords(this.environment)
+  }
+
   async recordLines(): Promise<readonly string[]> {
-    const rawRecords = await storedRecords(this.environment)
+    const rawRecords = await this.records()
     return [
       `Stored records: ${rawRecords.length}`,
       ...rawRecords.map(({ key, record: { schemaVersion, value } }) =>
