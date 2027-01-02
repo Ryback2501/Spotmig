@@ -229,6 +229,10 @@ GitHub Pages publishes it for free from a public repository. The address is `htt
    it shows the address.
 7. Open that address, and add the Redirect URI it shows to your Spotify app, as the next part says.
 
+If **Release** ends and nothing was published, check steps 3 and 4. Then open **Releases** on the page of your fork,
+delete the release that was made, and add another new file as in step 5. Without that, **Release** fails, because that
+version already has a release.
+
 To update your copy later, press **Sync fork** and **Update branch** on the page of your fork. When this repository has a
 new version, that starts **Release** again. Each version is published once: a commit with the same version as before makes
 **Release** fail, and the published copy stays as it was.
