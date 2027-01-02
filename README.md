@@ -185,10 +185,10 @@ copying the same playlist makes a second copy of it.
 
 ## Privacy
 
-Nothing is sent anywhere except to Spotify. Spotmig has no server, no statistics and no other services, and the browser
-blocks any request of the page to another address. The requests go from your browser to Spotify, and covers come from
-Spotify's image servers. The page itself is downloaded from where it is published, so GitHub sees that visit, as with any
-of its pages, but nothing of your library.
+Nothing is sent anywhere except to Spotify. Spotmig has no server, no statistics and no other services. In a published
+copy, the browser also blocks any request of the page to another address. The requests go from your browser to Spotify,
+and covers come from Spotify's image servers. The page itself is downloaded from where it is published, so GitHub sees
+that visit, as with any of its pages, but nothing of your library.
 
 All the rest stays in your browser:
 
@@ -206,7 +206,7 @@ the files you download. Those files have the names of what is in your library, s
 
 **All the sites under one `<user>.github.io` share their data.** For the browser, `https://<user>.github.io/Spotmig/`
 and every other project published by the same user are one site, an "origin". So another page there could read what
-Spotmig keeps: your library, the Client ID and, while the tab is open, the sign-ins. It is not a fault that Spotmig can
+Spotmig keeps: your library, the Client ID and, for example when it is opened in the same tab, the sign-ins. It is not a fault that Spotmig can
 fix. Use a copy only if you trust everything that its owner publishes. If you publish your own, look at what else you
 have there, and do step 2 and step 4 of [When you have finished](#when-you-have-finished) at the end.
 
