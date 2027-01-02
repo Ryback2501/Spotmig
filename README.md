@@ -280,6 +280,12 @@ addresses as plain-HTTP redirect URIs.
 `npm run preview:pages` serves the production build at `http://127.0.0.1:4173/Spotmig/`, in a folder of its own as on
 GitHub Pages. Signing in there needs that address as a second Redirect URI in your Spotify app.
 
+The unit tests, in `tests/`, need no browser. The end-to-end tests, in `e2e/`, use the browser of Playwright: install it
+once with `npx playwright install chromium`, and on a Linux without its libraries with
+`npx playwright install --with-deps chromium`, which asks for the administrator's password. They build the app, serve it
+on port 4173, which must be free, and use the dev server on port 5173, which they start if it is not running. No test
+needs an account or sends anything to Spotify: a fake Spotify responds instead.
+
 ### The production build
 
 The production build opens without a connection once it has been opened. Its service worker, in `src/sw`, saves only the
