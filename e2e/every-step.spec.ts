@@ -15,15 +15,27 @@ const SCREENS = [
   { width: 1440, height: 900 },
 ]
 const LANGUAGES = [
-  { language: 'English', openText: 'Look inside Road trip' },
-  { language: 'Español', openText: 'Ver qué hay en Road trip' },
+  {
+    language: 'English',
+    dialogs: [
+      { name: '4-review-list', openText: 'Look inside Road trip' },
+      { name: '4-review-discard', openText: 'Discard' },
+    ],
+  },
+  {
+    language: 'Español',
+    dialogs: [
+      { name: '4-review-list', openText: 'Ver qué hay en Road trip' },
+      { name: '4-review-discard', openText: 'Descartar' },
+    ],
+  },
 ] as const
 
 test.setTimeout(60_000)
 
 async function takePictures(page: Page, pictureName: string): Promise<void> {
   const { name, outputDir } = test.info().project
-  const isDialogOpen = await page.getByRole('dialog').isVisible()
+  const isDialogOpen = await page.locator('dialog[open]').isVisible()
   for (const screen of SCREENS) {
     await page.setViewportSize(screen)
     const fileName = `${pictureName}-${screen.width}.png`
@@ -38,12 +50,16 @@ async function screenProblems(page: Page): Promise<readonly string[]> {
   const problems: string[] = []
   for (const screen of SCREENS) {
     await page.setViewportSize(screen)
-    problems.push(...(await layoutProblems(page)))
+    const useProblems = [...(await accessibilityProblems(page)), ...(await keyboardProblems(page))]
+    problems.push(
+      ...(await layoutProblems(page)),
+      ...useProblems.map((problem) => `${screen.width} px: ${problem}`),
+    )
   }
-  return [...problems, ...(await accessibilityProblems(page)), ...(await keyboardProblems(page))]
+  return problems
 }
 
-for (const { language, openText } of LANGUAGES) {
+for (const { language, dialogs } of LANGUAGES) {
   for (const { name, open } of STEPS) {
     test(`step ${name} in ${language} fits four widths and can be used by everyone`, async ({
       page,
@@ -57,16 +73,18 @@ for (const { language, openText } of LANGUAGES) {
     })
   }
 
-  test(`an opened list in ${language} fits four widths and can be used by everyone`, async ({
-    page,
-  }) => {
-    await openReview(page)
-    await languageButton(page, language).click()
-    await page.getByRole('button', { name: openText }).click()
-    await expect(page.getByRole('dialog')).toBeVisible()
+  for (const { name, openText } of dialogs) {
+    test(`dialog ${name} in ${language} fits four widths and can be used by everyone`, async ({
+      page,
+    }) => {
+      await openReview(page)
+      await languageButton(page, language).click()
+      await page.getByRole('button', { name: openText, exact: true }).click()
+      await expect(page.locator('dialog[open]')).toBeVisible()
 
-    await takePictures(page, `${language}/4-review-list`)
+      await takePictures(page, `${language}/${name}`)
 
-    expect(await screenProblems(page)).toEqual([])
-  })
+      expect(await screenProblems(page)).toEqual([])
+    })
+  }
 }
