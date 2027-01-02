@@ -209,6 +209,49 @@ Spotmig keeps: your library, the Client ID and, while the tab is open, the sign-
 fix. Use a copy only if you trust everything that its owner publishes. If you publish your own, look at what else you
 have there, and do step 2 and step 4 of [When you have finished](#when-you-have-finished) at the end.
 
+## Publish your own copy
+
+GitHub Pages publishes it for free from a public repository. The address is `https://<user>.github.io/Spotmig/`.
+
+### From a fork
+
+1. On this repository's page, press **Fork**. Keep the name `Spotmig` and **Copy the `main` branch only**, and press
+   **Create fork**. If you choose another name, change `id` in `public/manifest.webmanifest` to it: it is the name of the
+   folder in the address.
+2. In your fork, open **Actions**, and turn workflows on. GitHub keeps them off in a new fork.
+3. Open **Settings**, and in **Pages**, under **Build and deployment**, choose **GitHub Actions** as the **Source**.
+4. Open **Settings**, **Secrets and variables**, **Actions**, and the **Variables** tab. Press **New repository
+   variable**, write `PAGES_DEPLOY_ENABLED` as the name and `true` as the value, and press **Add variable**.
+5. Publish it. A commit to `main` starts that, so add any new file there: press **Add file** and **Create new file**,
+   write a name such as `my-copy.txt`, and commit it to `main`. A new file never gets in the way of later updates.
+6. In **Actions**, the run called **Release** builds the app and publishes it. When its job **Deploy (prod, gated)** ends,
+   it shows the address.
+7. Open that address, and add the Redirect URI it shows to your Spotify app, as the next part says.
+
+To update your copy later, press **Sync fork** and **Update branch** on the page of your fork. When this repository has a
+new version, that starts **Release** again. Each version is published once: a commit with the same version as before makes
+**Release** fail, and the published copy stays as it was.
+
+### Register the published address
+
+Spotify accepts only the addresses that your app lists. On the
+[dashboard](https://developer.spotify.com/dashboard), open your app, and in **Basic Information** press **Edit**. Add
+`https://<user>.github.io/Spotmig/` under **Redirect URIs**, exactly as the setup step shows it, and press **Save**. An
+app can have several, so the address of your computer can stay.
+
+### From this repository
+
+Only its owner can do this. Steps 3 and 4 of the fork are needed once, before the first version, because **Release** runs
+only when a version is published. Here `PAGES_DEPLOY_ENABLED` already exists with the value `false`: edit it. The secret
+`GH_PAT`, in the **Secrets** tab, holds a token that may write contents and workflows, and lets the checks move `main`.
+
+1. On a branch such as `chore/release-1.0.0`, raise the version in `package.json` and `package-lock.json`, with
+   `npm version --no-git-tag-version 1.0.0`. It must be higher than the last one under **Releases**.
+2. Open a pull request to `dev`. It merges by itself when the checks pass.
+3. Open a pull request from `dev` to `main`. When its checks pass, `main` moves to the same commit, and the pull request
+   closes as merged. Do not press the merge button.
+4. That starts **Release** in **Actions**. It adds the tag, makes the release with a zip of the app, and publishes it.
+
 ## Development
 
 Requires Node 22.18 or later, the first 22.x version that runs TypeScript files directly.
