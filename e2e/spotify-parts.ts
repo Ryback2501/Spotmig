@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 
-import type { BrowserContext, Page, Route } from '@playwright/test'
+import { type BrowserContext, expect, type Page, type Route } from '@playwright/test'
 
 import { demoAccount } from '../src/fake/demo-account.ts'
 import { demoDestination } from '../src/fake/demo-destination.ts'
@@ -20,7 +20,7 @@ import {
   SNAPSHOT_TIMEOUT,
   SOURCE_BUTTON,
 } from './demo-parts.ts'
-import { speedUpTime } from './time-parts.ts'
+import { changeTimeSpeed, SNAPSHOT_TIME_SPEED, speedUpTime, REAL_TIME_SPEED } from './time-parts.ts'
 
 export const CLIENT_ID = '0123456789abcdef0123456789abcdef'
 export const SOURCE_SIGN_IN_BUTTON = 'Sign in to the source account'
@@ -273,8 +273,11 @@ export async function signInToBothAccounts(page: Page): Promise<void> {
 export async function openRealReview(page: Page): Promise<void> {
   await speedUpTime(page)
   await signInToBothAccounts(page)
+  await changeTimeSpeed(page, SNAPSHOT_TIME_SPEED)
   await button(page, SNAPSHOT_BUTTON).click()
-  await button(page, REVIEW_BUTTON).click(SNAPSHOT_TIMEOUT)
+  await expect(button(page, REVIEW_BUTTON)).toBeVisible(SNAPSHOT_TIMEOUT)
+  await changeTimeSpeed(page, REAL_TIME_SPEED)
+  await button(page, REVIEW_BUTTON).click()
 }
 
 interface StoredContents {

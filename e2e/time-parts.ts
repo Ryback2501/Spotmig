@@ -1,9 +1,13 @@
 import type { Page } from '@playwright/test'
 
+export const REAL_TIME_SPEED = 1
+export const DEMO_TIME_SPEED = 20
+export const SNAPSHOT_TIME_SPEED = 60
+
 export async function speedUpTime(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+  await page.addInitScript((demoTimeSpeed) => {
     const originalSetTimeout = window.setTimeout.bind(window)
-    let timeSpeed = 20
+    let timeSpeed = demoTimeSpeed
     let shownTime = Number(sessionStorage.getItem('shown-time') ?? Date.now())
     let realTime = performance.now()
     Date.now = () => Math.floor(shownTime + (performance.now() - realTime) * timeSpeed)
@@ -19,7 +23,7 @@ export async function speedUpTime(page: Page): Promise<void> {
         timeSpeed = speed
       },
     })
-  })
+  }, DEMO_TIME_SPEED)
 }
 
 export async function changeTimeSpeed(page: Page, timeSpeed: number): Promise<void> {
