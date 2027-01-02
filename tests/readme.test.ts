@@ -95,6 +95,17 @@ it('names the variable that the release workflow reads before it publishes', () 
   expect(part('Publish your own copy')).toContain('`PAGES_DEPLOY_ENABLED`')
 })
 
+it('gives a way to check everything that is not verified', () => {
+  const [, , ...rows] = part('Not verified yet')
+    .split('\n')
+    .filter((line) => line.startsWith('|'))
+
+  const incompleteRows = rows.filter((row) => !/^\| \S.* \| \S.* \|$/.test(row))
+
+  expect(rows.join()).toMatch(/Signing in from the installed app on Android .*on an iPhone or iPad/)
+  expect(incompleteRows).toEqual([])
+})
+
 it('says every place where the browser keeps data', () => {
   const privacyPart = part('Privacy')
 
