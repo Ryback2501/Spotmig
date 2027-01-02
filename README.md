@@ -36,6 +36,13 @@ that are missing, because another project under the same address deleted them, a
 The dev server has no service worker. While the browser is offline, the page says so, and a saved job can be seen but
 not continued.
 
+The build's page has a Content Security Policy, from `scripts/content-security-policy.ts`, so the browser lets it talk
+only to Spotify. Requests go only to `api.spotify.com` and `accounts.spotify.com`. Images come only from the app, from
+Spotify's image servers or from inside their own address, as the demo's covers do. Scripts and styles come only from the
+app's own files, and plugins, forms and another base address are blocked. Code that needs anything else must change
+that file. The dev server does not use the policy. GitHub Pages sends no rules of its own, so the policy is in the page,
+and other sites can still show the page in a frame.
+
 The app looks for a new build when it opens, and when it is shown again after more than an hour. A message then offers
 to update, and the update reloads every open tab once. While a job runs in any tab, the update waits. A new build is
 also used once every tab of the app is closed.
