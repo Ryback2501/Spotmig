@@ -567,7 +567,8 @@ button[aria-disabled='true'] {
 }
 
 .option-group {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 4px;
   min-width: 0;
   margin: 0;
