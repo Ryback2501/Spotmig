@@ -81,7 +81,8 @@ and small letters. Copy it, paste it in Spotmig under _Client ID of your Spotify
 needs the **Client secret**: do not give it to anybody.
 
 **5. Connect both accounts.** Press _Connect the source account_. Spotify's page opens and asks for permission to read.
-Look at which account it shows before you accept, because it offers the one that used this browser last. Then press
+Look at which account it shows before you accept, because it offers the one that used this browser last.
+If it is the wrong one, choose **Not you?** there and log in with the other. Then press
 _Connect the destination account_ and do the same with the other account. Spotmig shows the name and the id of each one:
 check that they are not the wrong way round.
 
@@ -136,7 +137,8 @@ In Spotify, with the source account:
 - [ ] The playlist is the same as before, and nothing else has changed.
 
 If all of it is right, press _Migrate the rest_ and choose what else to copy. If it is not, delete the copy in the
-destination account with Spotify itself, and press _Start again with a new snapshot_ in Spotmig to forget the job.
+destination account with Spotify itself, and press _Start again with a new snapshot_ in Spotmig and
+confirm it, to forget the job.
 
 ## While it runs
 
