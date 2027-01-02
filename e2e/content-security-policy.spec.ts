@@ -39,7 +39,7 @@ async function openRealReviewWithCovers(page: Page, coverAddress: string): Promi
   await openRealReview(page)
 }
 
-async function firstCover(page: Page): Promise<Locator> {
+async function openFirstCover(page: Page): Promise<Locator> {
   const list = await openList(page, 'Road trip')
   return rowAt(list, 1).locator('.cover')
 }
@@ -135,7 +135,7 @@ test('a snapshot with my accounts works, its covers are shown, and nothing is bl
 
   await openRealReviewWithCovers(page, 'https://i.scdn.co/image/cover')
 
-  const cover = await firstCover(page)
+  const cover = await openFirstCover(page)
   await expect(cover.locator('img')).toHaveJSProperty('naturalWidth', 64)
   expect(blockedRequests).toEqual([])
 })
@@ -145,7 +145,7 @@ test("the covers of Spotify's other image server are shown", async ({ page, cont
 
   await openRealReviewWithCovers(page, 'https://image-cdn-ak.spotifycdn.com/image/cover')
 
-  const cover = await firstCover(page)
+  const cover = await openFirstCover(page)
   await expect(cover.locator('img')).toHaveJSProperty('naturalWidth', 64)
   expect(blockedRequests).toEqual([])
 })
@@ -176,7 +176,7 @@ test.describe('with the service worker', () => {
     const blockedRequests = await recordBlockedRequests(context)
 
     await openReview(page)
-    const cover = await firstCover(page)
+    const cover = await openFirstCover(page)
     await expect(cover.locator('img')).toHaveJSProperty('naturalWidth', 64)
     await page.keyboard.press('Escape')
     await button(page, START_BUTTON).click()
