@@ -12,6 +12,11 @@ import {
 const CLIENT_ID = '0123456789abcdef0123456789abcdef'
 const OTHER_CLIENT_ID = 'fedcba9876543210fedcba9876543210'
 const PHONE = { width: 320, height: 640 }
+const CLIPBOARD_PERMISSIONS = {
+  chromium: ['clipboard-read', 'clipboard-write'],
+  webkit: ['clipboard-read'],
+  firefox: [],
+}
 
 function clientIdField(page: Page): Locator {
   return page.getByRole('textbox', { name: 'Client ID of your Spotify app' })
@@ -28,8 +33,9 @@ for (const path of ['', 'index.html?x=1#y']) {
   test(`the Redirect URI of "/${path}" is the folder, and can be copied`, async ({
     page,
     context,
+    browserName,
   }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await context.grantPermissions(CLIPBOARD_PERMISSIONS[browserName])
     await page.goto(`./${path}`)
 
     await expect(currentStep(page)).toHaveText(['Setup'])
@@ -172,9 +178,11 @@ test('the setup works in Spanish, at 320 px and only with the keyboard', async (
 test('every control of the setup shows its focus, and works with Enter', async ({
   page,
   context,
+  browserName,
 }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await context.grantPermissions(CLIPBOARD_PERMISSIONS[browserName])
   await page.goto('./')
+  await expect(clientIdField(page)).toBeVisible()
   const focusedControl = page.locator(':focus-visible')
   await languageButton(page, 'English').focus()
 

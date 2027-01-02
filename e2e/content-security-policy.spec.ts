@@ -74,11 +74,11 @@ test('a request to another address is blocked', async ({ page, context }) => {
   const outcome = await page.evaluate(() =>
     fetch('https://example.com').then(
       (response) => response.text(),
-      (error: unknown) => String(error),
+      (error: unknown) => error instanceof TypeError,
     ),
   )
 
-  expect(outcome).toBe('TypeError: Failed to fetch')
+  expect(outcome).toBe(true)
   await expect.poll(() => blockedRequests).toEqual(['connect-src https://example.com/'])
 })
 

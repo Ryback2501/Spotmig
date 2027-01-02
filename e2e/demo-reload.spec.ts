@@ -138,7 +138,7 @@ test('Discard is hidden as soon as a job starts or goes on', async ({ page }) =>
   await waitForMigrated(page, 0)
   await page.reload()
   await expectStoppedJob(page)
-  await changeTimeSpeed(page, 1)
+  await changeTimeSpeed(page, 0.1)
 
   await button(page, RESUME_BUTTON).click()
 
