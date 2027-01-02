@@ -150,7 +150,7 @@ test('a double click on Pause does not resume', async ({ page }) => {
   await startMigration(page, './?demo&problem=rate-limit')
   await waitForCountdown(page)
 
-  await button(page, PAUSE_BUTTON).dblclick({ delay: 100 })
+  await button(page, PAUSE_BUTTON).dblclick({ delay: 200 })
 
   await expect(migrationState(page)).toHaveText('Paused')
   await page.waitForTimeout(500)
