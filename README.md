@@ -28,6 +28,8 @@ addresses as plain-HTTP redirect URIs.
 `npm run preview:pages` serves the production build at `http://127.0.0.1:4173/Spotmig/`, in a folder of its own as on
 GitHub Pages. Signing in there needs that address as a second Redirect URI in your Spotify app.
 
+### The production build
+
 The production build opens without a connection once it has been opened. Its service worker, in `src/sw`, saves only the
 app's own files, in a cache named `spotmig:app:` and the id of the build, and deletes only its other caches that start
 with `spotmig:`. It does not touch any other request, so nothing from Spotify and no address of a sign-in is saved.
@@ -50,6 +52,8 @@ also used once every tab of the app is closed.
 The build can be installed as an app: `public/` holds its manifest and icons. Where the browser offers installing, an
 Install button appears in the header. On iPhone and iPad, instructions take its place. The `id` in the manifest is the
 name of the project's folder, so a copy published under another name must change it.
+
+### The page
 
 The setup step explains how to create your own Spotify app and takes its Client ID. The Redirect URI it shows is always the
 folder of the page, so `index.html`, `?` and `#` never change it. On `localhost` the page only links to the same page on
@@ -74,55 +78,63 @@ The page is in Spanish when that is the browser's preferred language, and in Eng
 chosen in its header is kept in `localStorage`, under `spotmig:language`. Every text is in both `src/i18n/english.ts`
 and `src/i18n/spanish.ts`, and `npm run lint` fails when the Spanish one lacks a text.
 
-`http://127.0.0.1:5173/?demo` opens the page in demo mode, with two demo accounts on a fake Spotify held in memory
-that takes 600 ms to respond. It needs no account and sends nothing to Spotify. It keeps its job in its own IndexedDB
-database, `spotmig:demo`, with what was copied to the destination account, so the demo also goes on after a reload.
-Its accounts are then connected again by themselves. Discarding the job empties the destination account. The large
-library has its own job, in `spotmig:demo:large`. `?demo&problem=same-account` signs the same
-account in on both sides, `problem=changing` changes the playlist "Focus" ("Everything" in the large library) every
-time it is read, and `problem=unavailable` makes Spotify refuse to read the podcasts.
-
-Four more problems limit the requests from the second add of the migration on. `problem=rate-limit` makes it wait 30
-seconds, and then it goes on by itself. `problem=rate-limit-repeated` repeats a limit of 2 seconds until the engine
-gives up. `problem=quota` exhausts the quota for 60 seconds, and `problem=quota-unknown` does not say for how long.
-
-Four others stop the migration, and the page says why. `problem=connection` loses the connection and
-`problem=forbidden` refuses the destination account, both from the second add on. `problem=error` refuses to create
-the second playlist, with status 400. `problem=sign-in` cancels the sign-in of the destination account at the second
-add, and signing in again ends it. Resuming the migration ends all the other problems.
-
-`problem=suspended` behaves like a phone that stops the app in the background: the second add is applied, but its
-answer never comes. Leaving the page and coming back makes the migration check what was copied and go on. With real
-accounts, a request with no answer is given up and checked in the same way after 30 seconds, without counting the time
-that the phone keeps the app stopped.
-
-Three others show in the result, and do not stop the migration. `problem=regional` makes the first 3 tracks of
-"Road trip" come back as other regional versions. `problem=refused-item` makes Spotify refuse the entry at position
-58 of "Road trip" until the failed items are retried. `problem=not-available` leaves out two episodes, as if they
-were not available in the country of the destination account, also when they are retried. In the large library, the
-first two change "Everything", and the third changes nothing because it has no episodes.
+With real accounts, a request with no answer is given up after 30 seconds, without counting the time that a phone keeps
+the app stopped, and the migration then checks what was copied.
 
 In the review, each playlist and category opens to show its entries. A list with thousands of rows keeps at most
 100 of them in the page, and all its rows have the same height, so a long title is cut short with "…". The demo's
 covers are drawings inside their own addresses, so showing them asks no server.
 
 A job runs in one tab only. A second tab of the demo says that it is open elsewhere, and can be used once the first
-is closed. The screen stays on while the snapshot or the migration runs. `problem=no-locks` makes the demo behave
-like a browser that cannot keep a job in one tab, and warns to use only one. `problem=no-wake-lock` makes it behave
-like a browser that cannot keep the screen on.
+is closed. The screen stays on while the snapshot or the migration runs.
 
 When the snapshot starts, the app asks the browser to keep its data. If the browser refuses or cannot be asked, a
 warning says that it may delete an unfinished job. It stays until it is closed, also after a reload, and then does not
-come back for that job. The normal demo asks nothing, and `problem=no-persistence` makes the browser refuse.
+come back for that job.
 
-`problem=newer-job` shows what the page says about a job that a newer version saved, and `problem=no-storage` makes
-the demo behave like a browser that cannot keep data. A problem that strikes at one moment does not strike the same
-job again after a reload.
+### Demo mode
+
+`http://127.0.0.1:5173/?demo` opens the page in demo mode, with two demo accounts on a fake Spotify held in memory
+that takes 600 ms to respond. It needs no account and sends nothing to Spotify. It keeps its job in its own IndexedDB
+database, `spotmig:demo`, with what was copied to the destination account, so the demo also goes on after a reload.
+Its accounts are then connected again by themselves. Discarding the job empties the destination account.
+
+`?demo&problem=<name>` makes something go wrong:
+
+| `problem=`            | What happens                                                                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `same-account`        | Signs the same account in on both sides.                                                                                                                                                         |
+| `changing`            | Changes the playlist "Focus" ("Everything" in the large library) every time it is read.                                                                                                          |
+| `unavailable`         | Spotify refuses to read the podcasts.                                                                                                                                                            |
+| `rate-limit`          | Limits the requests for 30 seconds, and then the migration goes on by itself.                                                                                                                    |
+| `rate-limit-repeated` | Repeats a limit of 2 seconds until the engine gives up.                                                                                                                                          |
+| `quota`               | Exhausts the quota for 60 seconds.                                                                                                                                                               |
+| `quota-unknown`       | Exhausts the quota, and does not say for how long.                                                                                                                                               |
+| `connection`          | Loses the connection.                                                                                                                                                                            |
+| `forbidden`           | Refuses the destination account.                                                                                                                                                                 |
+| `sign-in`             | Cancels the sign-in of the destination account. Signing in again ends it.                                                                                                                        |
+| `suspended`           | Behaves like a phone that stops the app in the background: the add is applied, but its answer never comes. Leaving the page and coming back makes the migration check what was copied and go on. |
+| `error`               | Refuses to create the second playlist, with status 400.                                                                                                                                          |
+| `regional`            | The first 3 tracks of "Road trip" ("Everything") come back as other regional versions.                                                                                                           |
+| `refused-item`        | Spotify refuses the entry at position 58 of "Road trip" ("Everything") until the failed items are retried.                                                                                       |
+| `not-available`       | Leaves out two episodes, as if they were not available in the country of the destination account, also when they are retried. The large library has no episodes, so nothing changes there.       |
+| `no-locks`            | Behaves like a browser that cannot keep a job in one tab, and warns to use only one.                                                                                                             |
+| `no-wake-lock`        | Behaves like a browser that cannot keep the screen on.                                                                                                                                           |
+| `no-persistence`      | The browser refuses to keep the data of an unfinished job. The normal demo asks nothing.                                                                                                         |
+| `newer-job`           | Shows what the page says about a job that a newer version saved.                                                                                                                                 |
+| `no-storage`          | Behaves like a browser that cannot keep data.                                                                                                                                                    |
+
+Those from `rate-limit` to `suspended` start at the second add of the migration. From `quota` to `forbidden`, and with
+`rate-limit-repeated` and `error`, the migration stops, and resuming it ends the problem. `regional`, `refused-item` and
+`not-available` do not stop it, and show in the result. A problem that strikes at one moment does not strike the same job
+again after a reload.
 
 `?demo&library=large` has another library, with one playlist of 5,000 entries and 3,000 liked songs, and responds in
-20 ms. An unknown problem or library is named on the page, and the demo does not start. The review shows the same
-figures as `npm run sim -- plan` for the same choices, and the migration the same as
-`npm run sim -- migrate --progress`.
+20 ms. It has its own job, in `spotmig:demo:large`, and can be joined with a problem. An unknown problem or library is
+named on the page, and the demo does not start. The review shows the same figures as `npm run sim -- plan` for the same
+choices, and the migration the same as `npm run sim -- migrate --progress`.
+
+### The simulator
 
 The simulator runs the migration engine against a fake Spotify held in memory, with simulated time, so
 it needs no account. Its commands:
@@ -187,15 +199,6 @@ it needs no account. Its commands:
 - `refresh-race` asks twice at the same moment for an expired access token, and shows that only one refresh
   is sent.
 
-A new version of the app must finish a job that an older one started. `scripts/sim/saved-jobs` therefore keeps one
-file for each version of the stored data (`SCHEMA_VERSION`): the type of every stored record, and the records of a
-demo job that stopped halfway through "Road trip", with the writes its DESTINATION had received. When the type of a
-stored record changes, `npm run test:unit` fails and names the record. Before the first release,
-`save-interrupted-job` may then replace the file of version 1. After it, the files of earlier versions never change:
-the change needs a new `SCHEMA_VERSION`, code that upgrades the older records, and a new file from
-`save-interrupted-job`. The saved jobs copy the usual demo library, so from then on its content stays the same too:
-new demo content goes in another library, as the large one does.
-
 `snapshot`, `plan` and `migrate` can also be told that a request fails. `<selector>` is the number of the
 request in the log, or `create:<n>`, `add:<n>` or `save:<n>` for the n-th playlist creation, add or library
 save, `add:"<playlist>":<n>` for the n-th add to that playlist, or `retry:<n>` for the n-th write of the retry:
@@ -213,6 +216,32 @@ save, `add:"<playlist>":<n>` for the n-th add to that playlist, or `retry:<n>` f
 `--progress`, in the same three commands, prints a line each time the progress or the state of the job changes.
 `--store indexeddb` keeps the job in IndexedDB, as the browser does, instead of in memory (`--store memory`, the
 default). The database lives in memory too and disappears when the command ends.
+
+The same three commands have options for the sign-ins and the accounts:
+
+- `--expire-at <selector>[,<selector>…]` makes Spotify refuse the token of those requests, and `--rotate` makes
+  every refresh return a new refresh token, so that the old one stops working.
+- `--invalid-grant <source|destination>` refuses that account's tokens from its first request after `/me`, so
+  that it has to sign in again.
+- `--refresh-error <status|network>:<n>` makes the first `n` refreshes fail.
+- `--dump-tokens` prints which tokens each account has at the end, never their values.
+- `--same-account` signs DESTINATION in with SOURCE's account, in `snapshot`, `plan` and `migrate`.
+- `--resume-as <source|destination>:other` makes that account sign in as somebody else when `snapshot`
+  or `migrate` continues, and with the right account after the refusal. It needs another option that makes the
+  job continue, such as `--interrupt-at` or `--resume-after`.
+
+### When the stored data changes
+
+A new version of the app must finish a job that an older one started. `scripts/sim/saved-jobs` therefore keeps one
+file for each version of the stored data (`SCHEMA_VERSION`): the type of every stored record, and the records of a
+demo job that stopped halfway through "Road trip", with the writes its DESTINATION had received. When the type of a
+stored record changes, `npm run test:unit` fails and names the record. Before the first release,
+`save-interrupted-job` may then replace the file of version 1. After it, the files of earlier versions never change:
+the change needs a new `SCHEMA_VERSION`, code that upgrades the older records, and a new file from
+`save-interrupted-job`. The saved jobs copy the usual demo library, so from then on its content stays the same too:
+new demo content goes in another library, as the large one does.
+
+### How the engine works
 
 The progress of a migration counts entries: the job line adds up its steps, and each playlist and library
 category is a step. An entry counts as migrated once its write is confirmed, and the skipped ones count when
@@ -287,15 +316,7 @@ copied stays in DESTINATION.
 An access token lasts one hour. The engine refreshes it when it expires, or when Spotify refuses it with a
 `401`; then it sends the request once more, which does not count toward the 5 times. With `--log-requests`, a
 line such as `refresh  200 ms  SOURCE, refresh token 1  200` shows each refresh, never the token itself. When a
-token cannot be refreshed, the job pauses with `State: sign-in-needed` and the account's role. The same three
-commands have options for this:
-
-- `--expire-at <selector>[,<selector>…]` makes Spotify refuse the token of those requests, and `--rotate` makes
-  every refresh return a new refresh token, so that the old one stops working.
-- `--invalid-grant <source|destination>` refuses that account's tokens from its first request after `/me`, so
-  that it has to sign in again.
-- `--refresh-error <status|network>:<n>` makes the first `n` refreshes fail.
-- `--dump-tokens` prints which tokens each account has at the end, never their values.
+token cannot be refreshed, the job pauses with `State: sign-in-needed` and the account's role.
 
 A job copies between two different accounts, and always the same two. When it starts, it asks Spotify who SOURCE
 and DESTINATION are (`GET /me`), stops with `Job refused` if they are the same account, and stores both ids and names.
@@ -303,10 +324,7 @@ When it continues after an interruption or a pause, it compares them again befor
 stops with `Resume refused` if one of them is somebody else; signing in with the right account continues the
 job. Each id is kept with the account's tokens, so `/me` is read once for each sign-in.
 
-- `--same-account` signs DESTINATION in with SOURCE's account, in `snapshot`, `plan` and `migrate`.
-- `--resume-as <source|destination>:other` makes that account sign in as somebody else when `snapshot`
-  or `migrate` continues, and with the right account after the refusal. It needs another option that makes the
-  job continue, such as `--interrupt-at` or `--resume-after`.
+### No comments in the code
 
 The code has no comments: names, types and small functions explain it, and any other reasoning goes in
 this file. `npm run lint` fails on a comment in any `.ts`, `.js`, `.mjs`, `.cjs`, `.json`, `.css` or
