@@ -23,10 +23,14 @@ test.setTimeout(60_000)
 
 async function takePictures(page: Page, pictureName: string): Promise<void> {
   const { name, outputDir } = test.info().project
+  const isDialogOpen = await page.getByRole('dialog').isVisible()
   for (const screen of SCREENS) {
     await page.setViewportSize(screen)
     const fileName = `${pictureName}-${screen.width}.png`
-    await page.screenshot({ path: join(outputDir, 'pictures', name, fileName), fullPage: true })
+    await page.screenshot({
+      path: join(outputDir, 'pictures', name, fileName),
+      fullPage: !isDialogOpen,
+    })
   }
 }
 
