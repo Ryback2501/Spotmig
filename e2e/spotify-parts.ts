@@ -20,6 +20,7 @@ import {
   SNAPSHOT_TIMEOUT,
   SOURCE_BUTTON,
 } from './demo-parts.ts'
+import { speedUpTime } from './time-parts.ts'
 
 export const CLIENT_ID = '0123456789abcdef0123456789abcdef'
 export const SOURCE_SIGN_IN_BUTTON = 'Sign in to the source account'
@@ -270,6 +271,7 @@ export async function signInToBothAccounts(page: Page): Promise<void> {
 }
 
 export async function openRealReview(page: Page): Promise<void> {
+  await speedUpTime(page)
   await signInToBothAccounts(page)
   await button(page, SNAPSHOT_BUTTON).click()
   await button(page, REVIEW_BUTTON).click(SNAPSHOT_TIMEOUT)

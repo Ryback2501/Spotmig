@@ -11,6 +11,7 @@ import {
   SOURCE_BUTTON,
 } from './demo-parts.ts'
 import { languageButton } from './page-parts.ts'
+import { speedUpTime } from './time-parts.ts'
 
 async function breakStorage(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -82,6 +83,7 @@ test('a snapshot that can no longer be kept is paused', async ({ page }) => {
 })
 
 test('a download that fails keeps the finished snapshot on the page', async ({ page }) => {
+  await speedUpTime(page)
   test.setTimeout(60_000)
   await page.goto('./?demo')
   await connectBothAccounts(page)

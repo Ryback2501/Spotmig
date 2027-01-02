@@ -11,11 +11,13 @@ import {
   SOURCE_BUTTON,
 } from './demo-parts.ts'
 import { overflowingElements } from './page-parts.ts'
+import { speedUpTime } from './time-parts.ts'
 
 test.use({ viewport: { width: 320, height: 640 } })
 test.setTimeout(60_000)
 
 test('the demo works at 320 px and only with the keyboard', async ({ page }) => {
+  await speedUpTime(page)
   await page.goto('./?demo')
   const focusedElement = page.locator(':focus')
   await expect(button(page, SOURCE_BUTTON)).toBeVisible()
