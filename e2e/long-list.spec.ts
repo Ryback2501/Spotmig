@@ -139,16 +139,20 @@ test('the last of 5,000 entries shows at once, with at most 100 rows in the page
   expect(await page.locator('li').count()).toBeLessThanOrEqual(100)
 })
 
-test('the list follows a fast scroll on a slow processor, with no blank area', async ({ page }) => {
-  await page.setViewportSize(PHONE)
-  await openReview(page, LARGE_LIBRARY)
-  const list = await openList(page, 'Everything')
-  const session = await page.context().newCDPSession(page)
-  await session.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+test(
+  'the list follows a fast scroll on a slow processor, with no blank area',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await page.setViewportSize(PHONE)
+    await openReview(page, LARGE_LIBRARY)
+    const list = await openList(page, 'Everything')
+    const session = await page.context().newCDPSession(page)
+    await session.send('Emulation.setCPUThrottlingRate', { rate: 4 })
 
-  expect(await blankFrameCount(list)).toBe(0)
-  expect((await visiblePositions(list)).at(0)).toBeGreaterThan(400)
-})
+    expect(await blankFrameCount(list)).toBe(0)
+    expect((await visiblePositions(list)).at(0)).toBeGreaterThan(400)
+  },
+)
 
 test('a list opens with the keyboard, and End and Home reach its last and first row', async ({
   page,
@@ -264,17 +268,21 @@ test('a long playlist name does not hide why an entry is skipped', async ({ page
   expect(await hiddenReasonCount(skippedList, LONG_NAME)).toBe(0)
 })
 
-test('text of twice the size does not hide why an entry is skipped', async ({ page }) => {
-  await page.setViewportSize(PHONE)
-  const session = await page.context().newCDPSession(page)
-  await session.send('Page.setFontSizes', { fontSizes: { standard: 32 } })
-  const skippedList = await openReviewOfLocalEntries(page)
-  await expect(rowAt(skippedList, 1)).toBeAttached()
+test(
+  'text of twice the size does not hide why an entry is skipped',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await page.setViewportSize(PHONE)
+    const session = await page.context().newCDPSession(page)
+    await session.send('Page.setFontSizes', { fontSizes: { standard: 32 } })
+    const skippedList = await openReviewOfLocalEntries(page)
+    await expect(rowAt(skippedList, 1)).toBeAttached()
 
-  expect(await hiddenReasonCount(skippedList, LONG_NAME)).toBe(0)
-  await page.setViewportSize({ width: 700, height: 800 })
-  expect(await hiddenReasonCount(skippedList, LONG_NAME)).toBe(0)
-})
+    expect(await hiddenReasonCount(skippedList, LONG_NAME)).toBe(0)
+    await page.setViewportSize({ width: 700, height: 800 })
+    expect(await hiddenReasonCount(skippedList, LONG_NAME)).toBe(0)
+  },
+)
 
 test('the skipped entries stay in view after a choice, a new language and a new width', async ({
   page,

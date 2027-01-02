@@ -96,15 +96,19 @@ test('a finished migration shows its result without a connection', async ({ page
   await expect(offlineNotice(page)).toBeVisible()
 })
 
-test('a job with my accounts opens without a connection', async ({ page, context }) => {
-  await openSpotifyServer(context)
-  await openRealReview(page)
+test(
+  'a job with my accounts opens without a connection',
+  { tag: '@chromium-only' },
+  async ({ page, context }) => {
+    await openSpotifyServer(context)
+    await openRealReview(page)
 
-  await reloadOffline(page)
+    await reloadOffline(page)
 
-  await expect(currentStep(page)).toHaveText(['Review'])
-  await expect(offlineNotice(page)).toBeVisible()
-})
+    await expect(currentStep(page)).toHaveText(['Review'])
+    await expect(offlineNotice(page)).toBeVisible()
+  },
+)
 
 test('an address with a code and a state is never saved, and opens without a connection', async ({
   page,
@@ -120,16 +124,20 @@ test('an address with a code and a state is never saved, and opens without a con
   await expectOnlyAppFiles(page)
 })
 
-test('nothing from Spotify is saved when I use my accounts', async ({ page, context }) => {
-  const spotifyServer = await openSpotifyServer(context)
-  await page.goto('./')
-  await waitUntilSaved(page)
+test(
+  'nothing from Spotify is saved when I use my accounts',
+  { tag: '@chromium-only' },
+  async ({ page, context }) => {
+    const spotifyServer = await openSpotifyServer(context)
+    await page.goto('./')
+    await waitUntilSaved(page)
 
-  await openRealReview(page)
+    await openRealReview(page)
 
-  expect(spotifyServer.requests('SOURCE').length).toBeGreaterThan(0)
-  await expectOnlyAppFiles(page)
-})
+    expect(spotifyServer.requests('SOURCE').length).toBeGreaterThan(0)
+    await expectOnlyAppFiles(page)
+  },
+)
 
 test('only the old files of this app are deleted', async ({ page }) => {
   await page.route('**/Spotmig/empty.html', (route) =>
@@ -164,28 +172,32 @@ test('files that another site deleted are saved again at the next visit', async 
   await expect(page.getByRole('textbox')).toBeVisible()
 })
 
-test('a page that is not of this build is not saved', async ({ page, context }) => {
-  await context.route('**/Spotmig/index.html', (route) =>
-    route.fulfill({ contentType: 'text/html', body: '<title>an older build</title>' }),
-  )
-  await page.goto('./')
-  const installation = await page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.register('./service-worker.js')
-    const worker = registration.installing ?? registration.active
-    return new Promise((resolve) => {
-      const tellWhenOver = (): void => {
-        if (worker?.state === 'redundant' || worker?.state === 'activated') {
-          resolve(worker.state)
+test(
+  'a page that is not of this build is not saved',
+  { tag: '@chromium-only' },
+  async ({ page, context }) => {
+    await context.route('**/Spotmig/index.html', (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>an older build</title>' }),
+    )
+    await page.goto('./')
+    const installation = await page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.register('./service-worker.js')
+      const worker = registration.installing ?? registration.active
+      return new Promise((resolve) => {
+        const tellWhenOver = (): void => {
+          if (worker?.state === 'redundant' || worker?.state === 'activated') {
+            resolve(worker.state)
+          }
         }
-      }
-      worker?.addEventListener('statechange', tellWhenOver)
-      tellWhenOver()
+        worker?.addEventListener('statechange', tellWhenOver)
+        tellWhenOver()
+      })
     })
-  })
 
-  expect(installation).toBe('redundant')
-  expect(await savedAddresses(page)).toEqual([])
-})
+    expect(installation).toBe('redundant')
+    expect(await savedAddresses(page)).toEqual([])
+  },
+)
 
 test('the development server registers no service worker', async ({ page }) => {
   await page.goto('http://127.0.0.1:5173/?demo')

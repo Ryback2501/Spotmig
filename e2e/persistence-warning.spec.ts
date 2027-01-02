@@ -17,6 +17,7 @@ import {
   openSpotifyServer,
   signInToBothAccounts,
 } from './spotify-parts.ts'
+import { speedUpTime } from './time-parts.ts'
 
 const REFUSING_DEMO = './?demo&problem=no-persistence'
 const WARNING =
@@ -57,6 +58,7 @@ function persistenceRequests(page: Page): Promise<readonly string[]> {
 }
 
 test('a refused request warns me, and the snapshot runs anyway', async ({ page }) => {
+  await speedUpTime(page)
   await page.goto(REFUSING_DEMO)
   await connectBothAccounts(page)
   await expect(warning(page)).toHaveCount(0)

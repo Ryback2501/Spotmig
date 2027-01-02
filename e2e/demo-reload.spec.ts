@@ -140,10 +140,13 @@ test('Discard is hidden as soon as a job starts or goes on', async ({ page }) =>
   await expectStoppedJob(page)
   await changeTimeSpeed(page, 1)
 
-  await button(page, RESUME_BUTTON).click()
+  const resumeText = await button(page, RESUME_BUTTON).evaluate((element: HTMLElement) => {
+    element.click()
+    return element.textContent
+  })
 
+  expect(resumeText).toBe('Resuming…')
   expect(await discardButton(page).isVisible()).toBe(false)
-  await expect(page.getByText('Resuming…')).toBeVisible()
 })
 
 test('a migration after a discarded one is complete, also with a reload', async ({ page }) => {

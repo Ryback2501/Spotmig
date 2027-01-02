@@ -94,6 +94,7 @@ test('a rate limit counts down from 30 seconds, and then the migration goes on b
   page,
 }) => {
   await startMigration(page, './?demo&problem=rate-limit')
+  await changeTimeSpeed(page, 4)
   await waitForCountdown(page)
 
   await expect(migrationState(page)).toContainText('Waiting')
@@ -134,6 +135,15 @@ test('a pause during the countdown stops it at once', async ({ page }) => {
   await button(page, RESUME_BUTTON).click()
 
   await expectCompleteMigration(page)
+})
+
+test('a long press on Pause works, also while the page counts down', async ({ page }) => {
+  await startMigration(page, './?demo&problem=rate-limit')
+  await waitForCountdown(page)
+
+  await button(page, PAUSE_BUTTON).click({ delay: 1500 })
+
+  await expect(migrationState(page)).toHaveText('Paused')
 })
 
 test('a double click on Pause does not resume', async ({ page }) => {

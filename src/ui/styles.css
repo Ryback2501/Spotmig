@@ -469,7 +469,7 @@ button[aria-disabled='true'] {
 }
 
 .entry-dialog {
-  width: min(640px, 100vw);
+  width: min(640px, 100%);
   max-width: none;
   height: min(960px, 100dvh);
   max-height: none;
@@ -567,7 +567,8 @@ button[aria-disabled='true'] {
 }
 
 .option-group {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 4px;
   min-width: 0;
   margin: 0;

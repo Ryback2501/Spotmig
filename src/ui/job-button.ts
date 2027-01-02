@@ -68,7 +68,10 @@ export class JobButton {
 
   refresh(): void {
     this.element.hidden = this.jobState.state === 'finished'
-    this.element.textContent = this.text()
+    const text = this.text()
+    if (this.element.textContent !== text) {
+      this.element.textContent = text
+    }
     this.element.classList.toggle('main-button', isPause(this.jobState))
     this.element.ariaDisabled = this.canAct() ? null : 'true'
   }

@@ -14,7 +14,7 @@ import {
 import { languageButton, overflowingElements } from './page-parts.ts'
 import { expectStoppedJob, migratedCount, waitForMigrated } from './reload-parts.ts'
 import { openReview, START_BUTTON } from './review-parts.ts'
-import { changeTimeSpeed } from './time-parts.ts'
+import { changeTimeSpeed, REAL_TIME_SPEED } from './time-parts.ts'
 import { hidePage, showPage, suspendPage } from './visibility-parts.ts'
 
 const ADVICE = [
@@ -30,13 +30,17 @@ const SPANISH_ADVICE = [
 
 test.setTimeout(60_000)
 
+async function countChange(page: Page): Promise<number> {
+  const countBefore = await migratedCount(page)
+  await page.waitForTimeout(1000)
+  return (await migratedCount(page)) - countBefore
+}
+
 async function startSuspendedMigration(page: Page): Promise<number> {
   await startMigration(page, './?demo&problem=suspended')
   await waitForMigrated(page, 0)
-  await page.waitForTimeout(3000)
+  await expect.poll(() => countChange(page), FINISH_TIMEOUT).toBe(0)
   const stoppedCount = await migratedCount(page)
-  await page.waitForTimeout(1000)
-  expect(await migratedCount(page)).toBe(stoppedCount)
   expect(stoppedCount).toBeLessThan(495)
   return stoppedCount
 }
@@ -97,15 +101,15 @@ test('a migration that waits for its answer can be reloaded and resumed', async 
 
 test('the countdown is right after 20 seconds away', async ({ page }) => {
   await startMigration(page, './?demo&problem=rate-limit')
-  await expect(countdown(page)).toBeVisible(FINISH_TIMEOUT)
   await changeTimeSpeed(page, 4)
+  await expect(countdown(page)).toBeVisible(FINISH_TIMEOUT)
   const secondsBefore = await secondsLeft(page)
 
   await suspendPage(page, 5000)
-  const secondsAfter = await secondsLeft(page)
+  await changeTimeSpeed(page, REAL_TIME_SPEED)
 
-  expect(secondsBefore - secondsAfter).toBeGreaterThanOrEqual(20)
-  expect(secondsBefore - secondsAfter).toBeLessThanOrEqual(24)
+  await expect.poll(() => secondsLeft(page)).toBeLessThanOrEqual(secondsBefore - 20)
+  expect(await secondsLeft(page)).toBeGreaterThanOrEqual(secondsBefore - 24)
   await changeTimeSpeed(page, 20)
   await expectCompleteMigration(page)
 })

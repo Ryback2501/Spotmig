@@ -280,11 +280,30 @@ addresses as plain-HTTP redirect URIs.
 `npm run preview:pages` serves the production build at `http://127.0.0.1:4173/Spotmig/`, in a folder of its own as on
 GitHub Pages. Signing in there needs that address as a second Redirect URI in your Spotify app.
 
-The unit tests, in `tests/`, need no browser. The end-to-end tests, in `e2e/`, use the browser of Playwright: install it
-once with `npx playwright install chromium`, and on a Linux without its libraries with
-`npx playwright install --with-deps chromium`, which asks for the administrator's password. They build the app, serve it
-on port 4173, which must be free, and use the dev server on port 5173, which they start if it is not running. No test
-needs an account or sends anything to Spotify: a fake Spotify responds instead.
+The unit tests, in `tests/`, need no browser. No test needs an account or sends anything to Spotify: a fake Spotify
+responds instead, and the browsers of the end-to-end tests cannot reach the internet.
+
+### The end-to-end tests
+
+The end-to-end tests, in `e2e/`, run in two browser engines of Playwright: Chromium, and WebKit, the engine of every
+iPhone browser. Install both once with `npx playwright install chromium webkit`, and on a Linux without their libraries
+with `npx playwright install --with-deps chromium webkit`, which asks for the administrator's password. The tests build
+the app, serve it on port 4173, which must be free, and use the dev server on port 5173, which they start if it is not
+running. To run them in one engine only, use `npm run test:e2e -- --project=webkit`.
+
+`e2e/every-step.spec.ts` opens every step in both languages, 320, 390, 768 and 1440 px wide. It fails when something
+needs horizontal scrolling, when a control is cut off, covered, without a name, hard to read or out of reach of the
+keyboard, and when a touch target on a phone is smaller than 44 × 44 px. It saves a picture of each step at each width in
+`test-results/pictures/`, to look at the design by eye. The next run replaces them.
+
+WebKit cannot do these checks, so only Chromium runs them. Their tests have the tag `@chromium-only`:
+
+- what the browser itself says about the manifest and about installing the app
+- a fast scroll through a long list on a slow processor
+- text of twice the size, set in the browser
+- with my accounts, opening a job without a connection, and saving nothing from Spotify for offline use
+- refusing to save a page of another build for offline use
+- an update that waits while another tab finishes a sign-in
 
 ### The production build
 

@@ -18,6 +18,7 @@ import {
   SNAPSHOT_TIMEOUT,
 } from './demo-parts.ts'
 import { languageButton } from './page-parts.ts'
+import { changeTimeSpeed, REAL_TIME_SPEED, speedUpTime } from './time-parts.ts'
 
 test.setTimeout(60_000)
 
@@ -34,10 +35,12 @@ test.afterEach(async () => {
 test('the snapshot is taken, downloaded and left for the review, all in the page', async ({
   page,
 }) => {
+  await speedUpTime(page)
   const requestedUrls: string[] = []
   page.on('request', (request) => requestedUrls.push(request.url()))
   await page.goto('./?demo')
   await connectBothAccounts(page)
+  await changeTimeSpeed(page, REAL_TIME_SPEED)
   await recordProgress(page)
   const progressBar = page.getByRole('progressbar')
   const readRows = page.getByRole('list', { name: 'Already read' }).getByRole('listitem')
@@ -49,6 +52,7 @@ test('the snapshot is taken, downloaded and left for the review, all in the page
   await expect(readRows).toHaveCount(1)
   await expect(readRows).toContainText(['Road trip'])
   await expect(button(page, DOWNLOAD_BUTTON)).toBeHidden()
+  await changeTimeSpeed(page, 4)
   await expect(page.getByText('9 / 9')).toBeVisible(SNAPSHOT_TIMEOUT)
   await expect(page.getByText('100%')).toBeVisible()
   await expect(readRows).toContainText(READ_NAMES)
@@ -72,7 +76,9 @@ test('the snapshot is taken, downloaded and left for the review, all in the page
 })
 
 test('switching the language during the snapshot keeps its progress', async ({ page }) => {
+  await speedUpTime(page)
   await page.goto('./?demo')
+  await changeTimeSpeed(page, 4)
   await connectBothAccounts(page)
   await recordProgress(page)
   await button(page, SNAPSHOT_BUTTON).click()

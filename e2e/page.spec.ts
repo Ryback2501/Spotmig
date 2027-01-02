@@ -53,6 +53,7 @@ test('the page marks the current step', async ({ page }) => {
 
 test('the other language changes every text at once, without a reload', async ({ page }) => {
   await page.goto('./')
+  await expect(page.getByRole('textbox')).toBeVisible()
   const englishLines = await textLines(page)
   await page.evaluate(() => document.body.setAttribute('data-same-page', ''))
 
