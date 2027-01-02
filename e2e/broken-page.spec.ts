@@ -79,6 +79,7 @@ test('an element wider than the page is named', async ({ page }) => {
 
   await page.getByRole('heading', { name: 'Spotmig' }).evaluate((element) => {
     element.textContent = 'Spotmig'.repeat(40)
+    element.style.whiteSpace = 'nowrap'
   })
 
   expect(await layoutProblems(page)).toContainEqual(
