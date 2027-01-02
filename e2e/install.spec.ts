@@ -63,38 +63,44 @@ function drawnArea(page: Page, iconAddress: string): Promise<{ reach: number; op
   }, iconAddress)
 }
 
-test('the manifest has no errors, and every address is in the folder of the app', async ({
-  page,
-}) => {
-  await page.goto('./')
-  const session = await page.context().newCDPSession(page)
+test(
+  'the manifest has no errors, and every address is in the folder of the app',
+  { tag: '@chromium-only' },
+  async ({ page }) => {
+    await page.goto('./')
+    const session = await page.context().newCDPSession(page)
 
-  const { url, errors, data = '{}' } = await session.send('Page.getAppManifest')
+    const { url, errors, data = '{}' } = await session.send('Page.getAppManifest')
 
-  expect(errors).toEqual([])
-  expect(url).toBe('http://127.0.0.1:4173/Spotmig/manifest.webmanifest')
-  expect(JSON.parse(data)).toMatchObject({
-    id: 'Spotmig/',
-    name: 'Spotmig',
-    start_url: './',
-    scope: './',
-    display: 'standalone',
-    theme_color: '#000000',
-    background_color: '#000000',
-  })
-})
+    expect(errors).toEqual([])
+    expect(url).toBe('http://127.0.0.1:4173/Spotmig/manifest.webmanifest')
+    expect(JSON.parse(data)).toMatchObject({
+      id: 'Spotmig/',
+      name: 'Spotmig',
+      start_url: './',
+      scope: './',
+      display: 'standalone',
+      theme_color: '#000000',
+      background_color: '#000000',
+    })
+  },
+)
 
-test('the browser finds nothing that stops installing', async ({ playwright }) => {
-  const context = await playwright.chromium.launchPersistentContext('', { channel: 'chromium' })
-  const page = await context.newPage()
-  await page.goto(PAGE_ADDRESS)
-  const session = await context.newCDPSession(page)
+test(
+  'the browser finds nothing that stops installing',
+  { tag: '@chromium-only' },
+  async ({ playwright }) => {
+    const context = await playwright.chromium.launchPersistentContext('', { channel: 'chromium' })
+    const page = await context.newPage()
+    await page.goto(PAGE_ADDRESS)
+    const session = await context.newCDPSession(page)
 
-  const { installabilityErrors } = await session.send('Page.getInstallabilityErrors')
+    const { installabilityErrors } = await session.send('Page.getInstallabilityErrors')
 
-  await context.close()
-  expect(installabilityErrors).toEqual([])
-})
+    await context.close()
+    expect(installabilityErrors).toEqual([])
+  },
+)
 
 test('the icons have the sizes that Android, computers and iPhones ask for', async ({ page }) => {
   await page.goto('./')

@@ -183,36 +183,36 @@ test('the update waits for a migration in another tab', async ({ page, context, 
   await expect(secondPage.getByText(NEW_TEXT)).toBeVisible()
 })
 
-test('the update waits while another tab finishes a sign-in', async ({
-  page,
-  context,
-  appServer,
-}) => {
-  await openSpotifyServer(context)
-  const answers = new EventTarget()
-  const answer = new Promise((resolve) => {
-    answers.addEventListener('sent', resolve)
-  })
-  await context.route('https://accounts.spotify.com/api/token', async (route) => {
-    await answer
-    await route.fallback()
-  })
-  await openFirstVersion(page)
-  await publishNewVersion(appServer)
-  await page.reload()
-  await expect(message(page, READY)).toBeVisible()
-  const secondPage = await context.newPage()
-  await secondPage.goto('./')
-  await enterClientId(secondPage)
-  await button(secondPage, SOURCE_BUTTON).click()
+test(
+  'the update waits while another tab finishes a sign-in',
+  { tag: '@chromium-only' },
+  async ({ page, context, appServer }) => {
+    await openSpotifyServer(context)
+    const answers = new EventTarget()
+    const answer = new Promise((resolve) => {
+      answers.addEventListener('sent', resolve)
+    })
+    await context.route('https://accounts.spotify.com/api/token', async (route) => {
+      await answer
+      await route.fallback()
+    })
+    await openFirstVersion(page)
+    await publishNewVersion(appServer)
+    await page.reload()
+    await expect(message(page, READY)).toBeVisible()
+    const secondPage = await context.newPage()
+    await secondPage.goto('./')
+    await enterClientId(secondPage)
+    await button(secondPage, SOURCE_BUTTON).click()
 
-  await chooseAccount(secondPage, 'Demo Source')
+    await chooseAccount(secondPage, 'Demo Source')
 
-  await expect(message(page, WAITING)).toBeVisible()
-  answers.dispatchEvent(new Event('sent'))
-  await expect(secondPage.getByText('Connected: Demo Source (source)')).toBeVisible()
-  await expect(message(page, READY)).toBeVisible()
-})
+    await expect(message(page, WAITING)).toBeVisible()
+    answers.dispatchEvent(new Event('sent'))
+    await expect(secondPage.getByText('Connected: Demo Source (source)')).toBeVisible()
+    await expect(message(page, READY)).toBeVisible()
+  },
+)
 
 test('a closed message comes back the next time I open the app', async ({ page, appServer }) => {
   await openFirstVersion(page)
