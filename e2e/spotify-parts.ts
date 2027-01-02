@@ -26,6 +26,8 @@ export const SOURCE_SIGN_IN_BUTTON = 'Sign in to the source account'
 export const DESTINATION_SIGN_IN_BUTTON = 'Sign in to the destination account'
 export const OTHER_CLIENT_ID = 'fedcba9876543210fedcba9876543210'
 
+const DEMO_COVER = /data:image[^"]+/g
+
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'DELETE'] as const satisfies readonly HttpMethod[]
 
 interface SentRequest {
@@ -92,6 +94,7 @@ class SpotifyServer {
   private refusal: HttpResponse | null = null
   private apiAnswer = Promise.resolve()
   private lostWriteNumber: number | null = null
+  private coverAddress: string | null = null
   private readonly codes = new Map<string, GivenCode>()
   private readonly accounts = [demoAccount(), demoDestination(), demoOtherAccount()]
   private readonly fakeTokens = new FakeTokens(
@@ -135,6 +138,10 @@ class SpotifyServer {
 
   loseAnswerOfWrite(writeNumber: number): void {
     this.lostWriteNumber = writeNumber
+  }
+
+  showCoversFrom(coverAddress: string): void {
+    this.coverAddress = coverAddress
   }
 
   accessTokens(role: Role): readonly string[] {
@@ -227,8 +234,14 @@ class SpotifyServer {
     const isAnswerLost = method !== 'GET' && this.writeCount() === this.lostWriteNumber
     const response = await this.httpClient.send({ method, url: request.url(), accessToken, body })
     if (!isAnswerLost) {
-      await respond(route, response)
+      await respond(route, this.withCovers(response))
     }
+  }
+
+  private withCovers({ status, body }: HttpResponse): HttpResponse {
+    return this.coverAddress === null
+      ? { status, body }
+      : { status, body: JSON.parse(JSON.stringify(body).replace(DEMO_COVER, this.coverAddress)) }
   }
 }
 
