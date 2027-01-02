@@ -83,7 +83,7 @@ test('an element wider than the page is named', async ({ page }) => {
   })
 
   expect(await layoutProblems(page)).toContainEqual(
-    expect.stringMatching(/^320 px: <h1.*> needs horizontal scrolling$/),
+    expect.stringMatching(/^320 px: <h1 .* needs horizontal scrolling$/),
   )
 })
 
