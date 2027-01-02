@@ -83,7 +83,7 @@ test('ten reloads during one migration still end with everything migrated', asyn
     await changeTimeSpeed(page, 2)
     await button(page, RESUME_BUTTON).click()
     await expect(migrationState(page)).toHaveText('Running')
-    await page.waitForTimeout(800)
+    await page.waitForTimeout(400)
     await page.reload()
     await expectStoppedJob(page)
   }
@@ -138,12 +138,15 @@ test('Discard is hidden as soon as a job starts or goes on', async ({ page }) =>
   await waitForMigrated(page, 0)
   await page.reload()
   await expectStoppedJob(page)
-  await changeTimeSpeed(page, 0.1)
+  await changeTimeSpeed(page, 1)
 
-  await button(page, RESUME_BUTTON).click()
+  const resumeText = await button(page, RESUME_BUTTON).evaluate((element: HTMLElement) => {
+    element.click()
+    return element.textContent
+  })
 
+  expect(resumeText).toBe('Resuming…')
   expect(await discardButton(page).isVisible()).toBe(false)
-  await expect(page.getByText('Resuming…')).toBeVisible()
 })
 
 test('a migration after a discarded one is complete, also with a reload', async ({ page }) => {

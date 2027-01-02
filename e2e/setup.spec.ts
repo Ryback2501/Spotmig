@@ -142,6 +142,7 @@ test('the setup works when the browser refuses to store', async ({ page }) => {
 test('the setup works in Spanish, at 320 px and only with the keyboard', async ({ page }) => {
   await page.setViewportSize(PHONE)
   await page.goto('./')
+  await expect(clientIdField(page)).toBeVisible()
   const focusedElement = page.locator(':focus')
   await languageButton(page, 'Español').press('Enter')
   await languageButton(page, 'English').focus()
