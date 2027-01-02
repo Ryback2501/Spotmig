@@ -99,10 +99,10 @@ test('the browser finds nothing that stops installing', async ({ playwright }) =
 test('the icons have the sizes that Android, computers and iPhones ask for', async ({ page }) => {
   await page.goto('./')
 
-  const icons = await page.evaluate(async () => {
-    const response = await fetch('./manifest.webmanifest')
-    const manifest: { icons: { src: string; sizes: string; purpose: string }[] } =
-      await response.json()
+  const response = await page.request.get('./manifest.webmanifest')
+  const manifest: { icons: { src: string; sizes: string; purpose: string }[] } =
+    await response.json()
+  const icons = await page.evaluate(async (manifestIcons) => {
     const iconWidth = async (address: string): Promise<number> => {
       const image = new Image()
       image.src = address
@@ -112,7 +112,7 @@ test('the icons have the sizes that Android, computers and iPhones ask for', asy
     const appleIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')
     return {
       manifest: await Promise.all(
-        manifest.icons.map(async ({ src, sizes, purpose }) => [
+        manifestIcons.map(async ({ src, sizes, purpose }) => [
           sizes,
           purpose,
           await iconWidth(src),
@@ -120,7 +120,7 @@ test('the icons have the sizes that Android, computers and iPhones ask for', asy
       ),
       apple: await iconWidth(appleIcon?.href ?? ''),
     }
-  })
+  }, manifest.icons)
 
   expect(icons).toEqual({
     manifest: [
