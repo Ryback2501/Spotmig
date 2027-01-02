@@ -369,8 +369,9 @@ Its accounts are then connected again by themselves. Discarding the job empties 
 | `newer-job`           | Shows what the page says about a job that a newer version saved.                                                                                                                                 |
 | `no-storage`          | Behaves like a browser that cannot keep data.                                                                                                                                                    |
 
-Those from `rate-limit` to `suspended` start at the second add of the migration. From `quota` to `forbidden`, and with
-`rate-limit-repeated` and `error`, the migration stops, and resuming it ends the problem. `regional`, `refused-item` and
+Those from `rate-limit` to `suspended` start at the second add of the migration. From `quota` to `sign-in`, and with
+`rate-limit-repeated` and `error`, the migration stops, and the page says why. Signing in again ends `sign-in`, and
+resuming ends the others. `regional`, `refused-item` and
 `not-available` do not stop it, and show in the result. A problem that strikes at one moment does not strike the same job
 again after a reload.
 
@@ -439,7 +440,8 @@ it needs no account. Its commands:
 - `resume-older-jobs` resumes the saved job of each version of the stored data with today's code, and compares
   DESTINATION with an uninterrupted run. It prints one line for each version, with the first difference if
   there is one.
-- `save-interrupted-job` writes the saved job of today's version again. The next part says when to use it.
+- `save-interrupted-job` writes the saved job of today's version again.
+  [When the stored data changes](#when-the-stored-data-changes) says when to use it.
 - `forbidden` tries the requests the app must never make and prints how each one is refused.
 - `refresh-race` asks twice at the same moment for an expired access token, and shows that only one refresh
   is sent.
