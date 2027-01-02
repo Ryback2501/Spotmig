@@ -62,7 +62,7 @@ it('leads through the first real run with the buttons of the page, in their orde
     'Start the migration',
     'Checked: every copied entry matches',
     'Migrate the rest',
-    'Discard',
+    'Start again with a new snapshot',
   ])
 })
 
